@@ -1,9 +1,9 @@
 /* ============================================================
    AfterJob — Local demo store
    ------------------------------------------------------------
-   The MVP prototype is a static front-end, so all state lives in
-   localStorage. In production this module is replaced by the
-   Postgres-backed API layer described in the PRD (see DECISIONS.md).
+   State lives in Cloudflare D1 via js/api.js when a real Better Auth
+   user is signed in; localStorage is the offline/demo cache and the
+   only store on a static demo host.
    ============================================================ */
 
 const AJStore = (() => {
@@ -197,6 +197,7 @@ const AJStore = (() => {
     if (!state.user) return;
     Object.assign(state.user, patch);
     save();
+    if (api()) api().pushBusiness(patch);
   }
 
   function completeOnboarding() {
@@ -205,12 +206,16 @@ const AJStore = (() => {
     state.user.onboardingComplete = true;
     if (!state.user.company) state.user.company = DEMO_COMPANY;
     save();
+    if (api()) api().pushBusiness({
+      onboardingStep: 5, onboardingComplete: true, company: state.user.company,
+    });
   }
 
   function setPlan(plan) {
     if (!state.user) return;
     state.user.plan = plan;
     save();
+    if (api()) api().pushBusiness({ plan });
     track("plan-changed", { plan });
   }
 
@@ -234,6 +239,34 @@ const AJStore = (() => {
     save();
   }
 
+  /* Adopt the server (D1) copy of business, settings and reviews.
+     pushPermission is device-level, so the local value survives. */
+  function adoptServerState(data) {
+    if (!data || !data.business) return;
+    const b = data.business;
+    const prev = state.user || {};
+    state.user = Object.assign({}, prev, {
+      id: (data.user && data.user.id) || prev.id || null,
+      name: (data.user && data.user.name) || prev.name,
+      email: (data.user && data.user.email) || prev.email,
+      company: b.company, vertical: b.vertical, phone: b.phone,
+      plan: b.plan, trialEnds: b.trialEnds, createdAt: b.createdAt,
+      onboardingStep: b.onboardingStep,
+      onboardingComplete: b.onboardingComplete,
+    });
+    if (b.google) state.google = b.google;
+    if (data.settings) {
+      const pushPermission = state.settings.pushPermission;
+      state.settings = Object.assign({}, state.settings, data.settings, { pushPermission });
+    }
+    if (Array.isArray(data.reviews)) state.reviews = data.reviews;
+    save();
+  }
+
+  function api() {
+    return (typeof window !== "undefined" && window.AJApi) || null;
+  }
+
   function signOut() {
     if (state.user) {
       state.user.onboardingStep = 0;
@@ -254,6 +287,7 @@ const AJStore = (() => {
       lastSyncAt: now(),
     };
     save();
+    if (api()) api().pushBusiness({ google: state.google });
     track("google-connected");
   }
 
@@ -261,16 +295,19 @@ const AJStore = (() => {
     state.google.status = "disconnected";
     state.google.lastSyncAt = state.google.lastSyncAt; // history stays read-only
     save();
+    if (api()) api().pushBusiness({ googleStatus: "disconnected" });
   }
 
   function markSynced() {
     state.google.lastSyncAt = now();
     save();
+    if (api()) api().pushBusiness({ googleLastSyncAt: state.google.lastSyncAt });
   }
 
   function setReviewLink(link) {
     state.google.reviewLink = link;
     save();
+    if (api()) api().pushBusiness({ googleReviewLink: link });
   }
 
   /* ---------- reviews ---------- */
@@ -293,6 +330,14 @@ const AJStore = (() => {
     };
     state.reviews.unshift(review);
     save();
+    if (api() && api().enabled()) {
+      api().createReview(review).then((serverReview) => {
+        if (serverReview && serverReview.id) {
+          review.id = serverReview.id;
+          save();
+        }
+      });
+    }
     return review;
   }
 
@@ -305,6 +350,7 @@ const AJStore = (() => {
     if (!r) return null;
     Object.assign(r, patch);
     save();
+    if (api()) api().pushReview(id, patch);
     return r;
   }
 
@@ -359,6 +405,7 @@ const AJStore = (() => {
     if (state.user) {
       state.user.trialEnds = now() - DAY;
       save();
+      if (api()) api().pushBusiness({ trialEnds: state.user.trialEnds });
     }
   }
 
@@ -381,6 +428,7 @@ const AJStore = (() => {
     state.analytics.push({ event, at: now(), meta: meta || {} });
     if (state.analytics.length > 200) state.analytics = state.analytics.slice(-100);
     save();
+    if (api()) api().track(event, meta);
     try { console.info("[AfterJob analytics]", event, meta || ""); } catch (e) {}
   }
 
@@ -389,12 +437,17 @@ const AJStore = (() => {
   function updateSettings(patch) {
     Object.assign(state.settings, patch);
     save();
+    if (api()) {
+      const serverPatch = Object.assign({}, patch);
+      delete serverPatch.pushPermission;
+      if (Object.keys(serverPatch).length) api().pushSettings(serverPatch);
+    }
   }
 
   return {
     init, save, resetDemo, wipeAll,
     get state() { return state; },
-    createUser, adoptAuthUser, clearUser, updateUser, completeOnboarding, setPlan, signOut,
+    createUser, adoptAuthUser, adoptServerState, clearUser, updateUser, completeOnboarding, setPlan, signOut,
     connectGoogle, disconnectGoogle, markSynced, setReviewLink,
     addReview, getReview, updateReview, markRead, markReplied, saveDraft,
     unreadCount, needReplyCount,
