@@ -34,9 +34,9 @@
   //   "binding": "AI"
   // },
   "vars": {
-    // Public base URL of the deployed app. Update when the real domain is
-    // known; BETTER_AUTH_SECRET is a secret and must NOT go here.
-    "BETTER_AUTH_URL": "http://localhost:8787"
+    // Public base URL of the deployed app. Update when a custom domain
+    // is added; BETTER_AUTH_SECRET is a secret and must NOT go here.
+    "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev"
   },
   "observability": {
     "enabled": true
