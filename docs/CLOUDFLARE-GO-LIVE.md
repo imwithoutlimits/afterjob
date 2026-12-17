@@ -38,11 +38,11 @@ That means there are two different meanings of "go live":
 Still external, because Cloudflare cannot replace them:
 
 - **Google Business Profile API** — the reviews themselves, and posting replies.
-- **Stripe** — payments (Checkout, Customer Portal, webhooks into the Worker).
+- **Creem (creem.io)** — payments, not Stripe (checkout + signed webhooks into the Worker; Creem is merchant of record).
 - **Email** — Resend (or Cloudflare Email Routing is inbound-only; sending
   still needs a provider).
 - **SMS** — Twilio (Pro plan).
-- **AI drafts** — Claude/OpenAI API, or evaluate Cloudflare Workers AI.
+- **AI drafts** — try Cloudflare Workers AI first (`env.AI.run(...)`); fall back to Claude/OpenAI only if quality is not good enough.
 - **Web Push** — VAPID keys + a push library in the Worker.
 
 ## Phase 1 — Demo live on Cloudflare (click by click)
@@ -92,7 +92,7 @@ Order of work, each step testable on the preview link before merging:
    notification log — fields per PRD §8).
 6. Google Business Profile OAuth + review sync on a Cron Trigger;
    encrypted refresh tokens in D1; Approve & Post calls the Google reply API.
-7. AI drafts endpoint (server-side key), Stripe Checkout + webhooks,
+7. AI drafts endpoint (Workers AI), Creem checkout + webhooks,
    Resend email, Twilio SMS, Web Push — in that order.
 8. Remove Demo tools, add privacy/terms final copy, custom domain in
    Cloudflare (**Workers & Pages → afterjob → Custom domains → Set up a
