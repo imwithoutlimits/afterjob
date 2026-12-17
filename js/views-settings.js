@@ -1,0 +1,594 @@
+/* ============================================================
+   AfterJob — Settings views (PRD §6.9):
+   Profile · AI Voice · Notifications (email / SMS / push /
+   NOTIFICATION SOUND tone picker) · Integrations · Billing ·
+   Danger zone. Tabs map to /app/settings/:tab, with
+   /app/settings/integrations and /app/settings/billing as the
+   PRD's dedicated routes.
+   ============================================================ */
+
+const AJViewsSettings = (() => {
+  "use strict";
+  const { esc, icon, switchHtml, relTime } = AJUI;
+
+  const TABS = [
+    { id: "profile", label: "Profile", icon: "user" },
+    { id: "voice", label: "AI voice", icon: "mic" },
+    { id: "notifications", label: "Notifications", icon: "bell" },
+    { id: "integrations", label: "Integrations", icon: "link" },
+    { id: "billing", label: "Billing", icon: "dollar" },
+    { id: "danger", label: "Danger zone", icon: "trash" },
+  ];
+
+  /* ---------- tone picker builders (the new feature) ---------- */
+
+  function toneGrid(selectedId, groupLabel, idPrefix) {
+    return `
+      <div class="tone-grid" role="radiogroup" aria-label="${esc(groupLabel)}">
+        ${AJTones.catalog.map((t) => `
+          <button type="button" class="tone-card ${t.id === selectedId ? "selected" : ""}"
+                  role="radio" aria-checked="${t.id === selectedId}"
+                  data-tone="${t.id}" data-prefix="${idPrefix}">
+            <span class="tone-play" data-play="${t.id}" role="button" tabindex="0"
+                  aria-label="Preview ${esc(t.name)}">${icon("play", 13)}</span>
+            <span class="tone-name">${esc(t.name)}</span>
+            <span class="tone-desc">${esc(t.desc)}</span>
+            <span class="tone-check">${icon("check", 12)}</span>
+          </button>`).join("")}
+      </div>`;
+  }
+
+  function wireToneGrid(root, idPrefix, onChange) {
+    root.querySelectorAll(`.tone-card[data-prefix="${idPrefix}"]`).forEach((card) => {
+      const select = () => {
+        root.querySelectorAll(`.tone-card[data-prefix="${idPrefix}"]`).forEach((c) => {
+          c.classList.toggle("selected", c === card);
+          c.setAttribute("aria-checked", c === card ? "true" : "false");
+        });
+        onChange(card.dataset.tone);
+      };
+      card.addEventListener("click", select);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
+      });
+      const playBtn = card.querySelector(`.tone-play[data-play="${card.dataset.tone}"]`);
+      playBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const vol = AJStore.state.settings.volume;
+        AJTones.preview(card.dataset.tone, { volume: AJStore.state.settings.soundEnabled ? vol : 0.8 });
+      });
+      playBtn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault(); e.stopPropagation();
+          playBtn.click();
+        }
+      });
+    });
+  }
+
+  /* ---------- Notifications tab ---------- */
+
+  function proGateCard(feature, text) {
+    return `
+      <div class="card settings-card pro-locked">
+        <div class="pro-lock-head">
+          <h2>${icon("lock", 15)} ${esc(feature)}</h2>
+          <span class="pill pill-amber">Pro</span>
+        </div>
+        <p class="muted">${esc(text)}</p>
+        <a class="btn btn-secondary btn-sm" href="#/app/settings/billing">Upgrade to Pro</a>
+      </div>`;
+  }
+
+  function notificationsTab(root) {
+    const s = AJStore.state.settings;
+    const u = AJStore.state.user || {};
+    const pro = AJStore.hasProFeatures();
+
+    const permText = {
+      default: "Not asked yet — click the button to allow notifications for this site.",
+      granted: "Allowed. Push-style alerts will show even when you're in another tab.",
+      denied: "Blocked. Your browser was denied — unblock this site in browser settings to use push.",
+    }[s.pushPermission] || "";
+
+    return `
+      <div class="card settings-card">
+        <h2>${icon("mail", 15)} Email</h2>
+        <p class="muted">Every plan gets email. Negative alerts are on by default.</p>
+        ${switchHtml("set-email-neg", s.notifyEmailNegative, "Email me on 1–3★ reviews", { hint: "Recommended — this is the one you don't want to miss." })}
+        ${switchHtml("set-email-all", s.notifyEmailEveryNew, "Email me on every new review", { hint: "Handy while volume is low." })}
+      </div>
+
+      ${pro ? `
+      <div class="card settings-card">
+        <h2>${icon("phone", 15)} SMS</h2>
+        <p class="muted">Pro plan. Sent for 1–3★ reviews only, to your phone number.</p>
+        ${u.phone
+          ? switchHtml("set-sms", s.notifySmsNegative, `Text ${esc(u.phone)} on 1–3★ reviews`)
+          : `<p class="inline-hint">${icon("alert", 14)} Add a phone number in <a href="#/app/settings/profile">Profile</a> first — SMS needs a verified number.</p>`}
+      </div>
+
+      <div class="card settings-card">
+        <h2>${icon("bell", 15)} Web push (Pro)</h2>
+        <p class="muted">Install AfterJob as an app, approve straight from the notification. Requires permission from your browser.</p>
+        <div class="push-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="push-perm">${icon("bell", 14)} Enable browser notifications</button>
+          <span class="push-status muted small" id="push-status">${esc(permText)}</span>
+        </div>
+        ${switchHtml("set-push", s.notifyPush, "Push me on 1–3★ reviews", { hint: "You can turn this off without losing email or SMS." })}
+      </div>` : proGateCard("SMS + Web push", "Get texts and lock-screen notifications on 1–3★ reviews — with one-tap approve so a job-site minute is enough.")}
+
+      <div class="card settings-card tone-card-section" id="sound-section">
+        <div class="tone-section-head">
+          <h2>${icon("volume", 15)} Notification sound</h2>
+          <p class="muted">The moment a new review comes in, AfterJob plays your tone — so you know it's a new review before you even look at the screen. Sounds are generated on your device; nothing to download. Saved on this device.</p>
+        </div>
+        ${switchHtml("set-sound", s.soundEnabled, "Play a sound when a new review arrives")}
+        <div class="tone-pickers ${s.soundEnabled ? "" : "is-muted"}">
+          <div class="tone-block">
+            <div class="tone-block-label">Tone for new reviews</div>
+            ${toneGrid(s.tonePositive, "Tone for new reviews", "pos")}
+          </div>
+          ${switchHtml("set-tone-neg", s.toneNegativeEnabled, "Use a distinct tone for negative reviews (1–3★)", { hint: "You'll know it's bad news before you look." })}
+          <div class="tone-block ${s.toneNegativeEnabled ? "" : "is-hidden"}" id="neg-tone-block">
+            <div class="tone-block-label">Tone for negative reviews</div>
+            ${toneGrid(s.toneNegative, "Tone for negative reviews", "neg")}
+          </div>
+          <div class="volume-row">
+            <label class="field-label" for="set-volume">${icon("volume", 13)} Volume</label>
+            <input type="range" id="set-volume" min="0" max="100" value="${Math.round(s.volume * 100)}" aria-label="Notification volume">
+            <span class="volume-val" id="volume-val">${Math.round(s.volume * 100)}%</span>
+          </div>
+          <div class="tone-test-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="test-pos">${icon("star", 14)} Test 5★ alert</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="test-neg">${icon("alert", 14)} Test 3★ alert</button>
+            <span class="muted small">Shows the exact alert a new review triggers — sound included.</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function wireNotificationsTab(root) {
+    const bindSwitch = (id, key, after) => {
+      const el = root.querySelector("#" + id);
+      if (!el) return;
+      el.addEventListener("change", () => {
+        AJStore.updateSettings({ [key]: el.checked });
+        if (after) after(el.checked);
+      });
+    };
+
+    bindSwitch("set-email-neg", "notifyEmailNegative");
+    bindSwitch("set-email-all", "notifyEmailEveryNew");
+    bindSwitch("set-sms", "notifySmsNegative");
+    bindSwitch("set-push", "notifyPush");
+
+    const permBtn = root.querySelector("#push-perm");
+    if (permBtn) {
+      permBtn.addEventListener("click", () => {
+        if (!("Notification" in window)) {
+          AJUI.toast({ kind: "error", title: "Notifications not supported", body: "This browser has no Notification API. Push will stay off here." });
+          AJStore.updateSettings({ pushPermission: "denied" });
+          AJRouter.render();
+          return;
+        }
+        const ask = Notification.permission === "default" ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+        Promise.resolve(ask).then((result) => {
+          AJStore.updateSettings({ pushPermission: result });
+          if (result === "granted") {
+            AJStore.track("push-permission-granted");
+            AJUI.toast({ kind: "success", title: "Notifications allowed", body: "Try it: press “Test 3★ alert” below." });
+          }
+          AJRouter.render();
+        }).catch(() => {});
+      });
+    }
+
+    const section = root.querySelector("#sound-section");
+
+    bindSwitch("set-sound", "soundEnabled", (checked) => {
+      section.querySelector(".tone-pickers").classList.toggle("is-muted", !checked);
+    });
+    bindSwitch("set-tone-neg", "toneNegativeEnabled", (checked) => {
+      const block = section.querySelector("#neg-tone-block");
+      block.classList.toggle("is-hidden", !checked);
+      if (checked) AJTones.preview(AJStore.state.settings.toneNegative, { volume: AJStore.state.settings.volume });
+    });
+
+    wireToneGrid(section, "pos", (id) => {
+      AJStore.updateSettings({ tonePositive: id });
+      AJTones.preview(id, { volume: AJStore.state.settings.volume });
+    });
+    wireToneGrid(section, "neg", (id) => {
+      AJStore.updateSettings({ toneNegative: id });
+      AJTones.preview(id, { volume: AJStore.state.settings.volume });
+    });
+
+    const vol = root.querySelector("#set-volume");
+    if (vol) {
+      vol.addEventListener("input", () => {
+        root.querySelector("#volume-val").textContent = vol.value + "%";
+      });
+      vol.addEventListener("change", () => {
+        const v = Number(vol.value) / 100;
+        AJStore.updateSettings({ volume: v });
+        if (v > 0) AJTones.preview(AJStore.state.settings.tonePositive, { volume: v });
+      });
+    }
+
+    const testPos = root.querySelector("#test-pos");
+    if (testPos) {
+      testPos.addEventListener("click", () => {
+        if (AJNotify) AJNotify.demoAlert(5);
+      });
+    }
+    const testNeg = root.querySelector("#test-neg");
+    if (testNeg) {
+      testNeg.addEventListener("click", () => {
+        if (AJNotify) AJNotify.demoAlert(3);
+      });
+    }
+  }
+
+  /* ---------- Profile tab ---------- */
+
+  function profileTab() {
+    const u = AJStore.state.user || {};
+    return `
+      <div class="card settings-card">
+        <h2>${icon("user", 15)} Profile</h2>
+        <p class="muted">Used across drafts, alerts and your request page.</p>
+        <form id="profile-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="pf-name">Your name</label>
+              <input id="pf-name" type="text" value="${esc(u.name || "")}">
+            </div>
+            <div class="field">
+              <label for="pf-company">Company display name</label>
+              <input id="pf-company" type="text" value="${esc(u.company || "")}" placeholder="Ridgeline Heating &amp; Cooling">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pf-vertical">Trade</label>
+              <select id="pf-vertical">
+                <option value="HVAC" ${u.vertical === "HVAC" ? "selected" : ""}>HVAC</option>
+                <option value="Plumbing" ${u.vertical === "Plumbing" ? "selected" : ""}>Plumbing</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pf-phone">Phone (for SMS + negative-review replies)</label>
+              <input id="pf-phone" type="tel" value="${esc(u.phone || "")}" placeholder="(555) 555-0100">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save profile</button>
+        </form>
+      </div>`;
+  }
+
+  function wireProfileTab(root) {
+    root.querySelector("#profile-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const company = root.querySelector("#pf-company").value.trim();
+      if (!company) {
+        AJUI.toast({ kind: "error", title: "Company name is required", body: "Drafts sign off with it." });
+        return;
+      }
+      AJStore.updateUser({
+        name: root.querySelector("#pf-name").value.trim(),
+        company,
+        vertical: root.querySelector("#pf-vertical").value,
+        phone: root.querySelector("#pf-phone").value.trim(),
+      });
+      AJUI.toast({ kind: "success", title: "Profile saved" });
+    });
+  }
+
+  /* ---------- AI voice tab ---------- */
+
+  function voiceTab() {
+    const s = AJStore.state.settings;
+    return `
+      <div class="card settings-card">
+        <h2>${icon("mic", 15)} AI voice</h2>
+        <p class="muted">Steers every draft: professional, concise, no slang, no emojis — always. Add anything specific about how your shop talks.</p>
+        <form id="voice-form" novalidate>
+          <div class="field">
+            <label for="vf-notes">How we sound</label>
+            <textarea id="vf-notes" rows="4" placeholder="e.g. Plain-spoken and friendly. Mention same-day service when it applies. Sign off with '— Ridgeline crew'.">${esc(s.aiVoiceNotes || "")}</textarea>
+          </div>
+          <div class="field">
+            <label for="vf-example">Example of a reply you like <span class="optional">optional</span></label>
+            <textarea id="vf-example" rows="4" placeholder="Paste one reply you've written that sounds right. New drafts will follow it.">${esc(s.aiVoiceExample || "")}</textarea>
+            <p class="field-hint">If set, drafts follow this example directly. Leave empty for the standard AfterJob voice.</p>
+          </div>
+          <button type="submit" class="btn btn-primary">Save voice</button>
+        </form>
+      </div>`;
+  }
+
+  function wireVoiceTab(root) {
+    root.querySelector("#voice-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      AJStore.updateSettings({
+        aiVoiceNotes: root.querySelector("#vf-notes").value.trim(),
+        aiVoiceExample: root.querySelector("#vf-example").value.trim(),
+      });
+      AJUI.toast({ kind: "success", title: "AI voice saved", body: "Next draft you generate will use it." });
+    });
+  }
+
+  /* ---------- Integrations tab (PRD §5.6) ---------- */
+
+  function integrationsTab() {
+    const g = AJStore.state.google;
+    const connected = g.status === "connected";
+    return `
+      <div class="card settings-card">
+        <h2>${icon("google", 15)} Google Business Profile</h2>
+        <div class="integration-status ${connected ? "is-ok" : "is-off"}">
+          <span class="status-dot"></span>
+          <div>
+            <strong>${connected ? "Connected" : "Disconnected"}</strong>
+            <div class="muted small">
+              ${connected
+                ? `${esc(g.locationName)} · last sync ${relTime(g.lastSyncAt)}`
+                : "Historical reviews stay read-only. No new reviews while disconnected."}
+            </div>
+          </div>
+        </div>
+        <div class="composer-actions">
+          ${connected ? `
+            <button type="button" class="btn btn-secondary btn-sm" id="sync-now">${icon("refresh", 14)} Sync now</button>
+            <button type="button" class="btn btn-ghost" id="disconnect">${icon("x", 14)} Disconnect</button>`
+          : `<button type="button" class="btn btn-primary" id="reconnect">${icon("google", 15)} Reconnect Google</button>`}
+        </div>
+        <p class="field-hint">AfterJob checks for new reviews every 15–30 minutes. Disconnecting stops all new syncs; nothing is ever posted while disconnected.</p>
+      </div>`;
+  }
+
+  function wireIntegrationsTab(root) {
+    const sync = root.querySelector("#sync-now");
+    if (sync) {
+      sync.addEventListener("click", () => {
+        sync.disabled = true;
+        sync.innerHTML = '<span class="spinner spinner-sm"></span> Syncing…';
+        setTimeout(() => {
+          AJStore.markSynced();
+          AJUI.toast({ kind: "info", title: "Sync complete", body: "No new reviews since the last check." });
+          AJRouter.render();
+        }, 900);
+      });
+    }
+    const disc = root.querySelector("#disconnect");
+    if (disc) {
+      disc.addEventListener("click", async () => {
+        const ok = await AJUI.confirm({
+          title: "Disconnect Google?",
+          body: "New reviews stop syncing right away. Your existing reviews stay here, read-only, and a banner will remind you to reconnect.",
+          confirmLabel: "Disconnect",
+          danger: true,
+        });
+        if (ok) {
+          AJStore.disconnectGoogle();
+          AJUI.toast({ kind: "info", title: "Google disconnected", body: "Reconnect any time from this page." });
+          AJRouter.render();
+        }
+      });
+    }
+    const recon = root.querySelector("#reconnect");
+    if (recon) {
+      recon.addEventListener("click", () => {
+        const m = AJUI.modal(`
+          <div class="oauth-head">${icon("google", 22)} <span>Sign in with Google</span></div>
+          <p class="modal-body">Reconnect your Google Business Profile to resume review syncs.</p>
+          <ul class="oauth-scopes">
+            <li>Read reviews and ratings</li>
+            <li>Post public replies you approved</li>
+          </ul>
+          <p class="demo-note">Demo consent screen — no real Google account is involved.</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" id="oa-cancel">Cancel</button>
+            <button type="button" class="btn btn-primary" id="oa-approve">Allow</button>
+          </div>`);
+        m.el.querySelector("#oa-cancel").addEventListener("click", m.close);
+        m.el.querySelector("#oa-approve").addEventListener("click", () => {
+          m.close();
+          AJStore.connectGoogle();
+          AJUI.toast({ kind: "success", title: "Google reconnected", body: "New reviews will sync again." });
+          AJRouter.render();
+        });
+      });
+    }
+  }
+
+  /* ---------- Billing tab (PRD §6.10) ---------- */
+
+  const PLANS = {
+    trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days"] },
+    starter: { label: "Starter", monthly: 59, annual: 590, features: ["Google review inbox", "AI drafts + approve/post", "Email alerts", "Request link + QR"] },
+    pro: { label: "Pro", monthly: 89, annual: 890, features: ["Everything in Starter", "SMS on 1–3★ reviews", "Web push with one-tap approve", "Custom notification tones", "Facebook when ready"] },
+  };
+
+  function billingTab() {
+    const u = AJStore.state.user || {};
+    const plan = PLANS[u.plan || "trial"] ? (u.plan || "trial") : "trial";
+    const daysLeft = AJStore.trialDaysLeft();
+    return `
+      <div class="card settings-card">
+        <h2>${icon("dollar", 15)} Current plan</h2>
+        <div class="billing-current">
+          <div><strong>${PLANS[plan].label}</strong> — $${plan === "trial" ? "0" : PLANS[plan].monthly}/mo
+            ${plan === "trial" && !AJStore.isTrialExpired() ? `<span class="muted">· ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span>` : ""}
+            ${AJStore.isTrialExpired() ? '<span class="pill pill-red">Trial ended</span>' : ""}</div>
+          <span class="muted small">Payment runs through Stripe in production. This demo simulates checkout and webhooks.</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage billing (Stripe portal — demo)</button>
+      </div>
+
+      <div class="billing-cycle" role="group" aria-label="Billing cycle">
+        <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
+        <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
+      </div>
+
+      <div class="pricing-grid settings-pricing">
+        ${["starter", "pro"].map((p) => {
+          const pl = PLANS[p];
+          return `
+          <div class="card price-card ${p === "pro" ? "price-featured" : ""} ${plan === p ? "is-current" : ""}">
+            ${plan === p ? '<div class="pill pill-green price-flag">Current plan</div>' : p === "pro" ? '<div class="pill pill-green price-flag">Most protection</div>' : ""}
+            <h3>${pl.label}</h3>
+            <div class="price" data-price="${p}">$${pl.monthly}<span>/mo</span></div>
+            <ul>${pl.features.map((f) => `<li>${f}</li>`).join("")}</ul>
+            ${plan === p
+              ? '<button type="button" class="btn btn-secondary btn-block" disabled>Your plan</button>'
+              : `<button type="button" class="btn ${p === "pro" ? "btn-primary" : "btn-secondary"} btn-block" data-upgrade="${p}">Switch to ${pl.label}</button>`}
+          </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function wireBillingTab(root) {
+    let cycle = "monthly";
+    root.querySelectorAll("[data-cycle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cycle = btn.dataset.cycle;
+        root.querySelectorAll("[data-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
+        root.querySelectorAll("[data-price]").forEach((el) => {
+          const p = el.dataset.price;
+          el.innerHTML = cycle === "annual"
+            ? `$${PLANS[p].annual}<span>/yr</span>`
+            : `$${PLANS[p].monthly}<span>/mo</span>`;
+        });
+      });
+    });
+
+    root.querySelectorAll("[data-upgrade]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.dataset.upgrade;
+        const amount = cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
+        const m = AJUI.modal(`
+          <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "annual" ? "Annual" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
+          <div class="checkout-summary">
+            <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount}/${cycle === "annual" ? "yr" : "mo"}</strong></div>
+            ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
+          </div>
+          <p class="demo-note">Demo checkout — no card needed, no Stripe call is made. In production this opens Stripe Checkout and AfterJob listens for <code>checkout.session.completed</code>.</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" id="co-cancel">Cancel</button>
+            <button type="button" class="btn btn-primary" id="co-pay">Confirm switch to ${PLANS[p].label}</button>
+          </div>`);
+        m.el.querySelector("#co-cancel").addEventListener("click", m.close);
+        m.el.querySelector("#co-pay").addEventListener("click", () => {
+          m.close();
+          AJStore.setPlan(p);
+          AJUI.toast({ kind: "success", title: `You're on ${PLANS[p].label}`, body: `Webhook received (demo): checkout.session.completed → plan=${p}` });
+          AJRouter.render();
+        });
+      });
+    });
+
+    const portal = root.querySelector("#portal-btn");
+    if (portal) {
+      portal.addEventListener("click", () => {
+        const m = AJUI.modal(`
+          <div class="oauth-head">${icon("external", 18)} <span>Stripe Customer Portal</span></div>
+          <p class="modal-body">In production this opens the hosted Stripe portal where you can update cards, switch plans or cancel. The demo stops here — billing state is local.</p>
+          <div class="modal-actions"><button type="button" class="btn btn-primary" id="pt-ok">Got it</button></div>`);
+        m.el.querySelector("#pt-ok").addEventListener("click", m.close);
+      });
+    }
+  }
+
+  /* ---------- Danger zone ---------- */
+
+  function dangerTab() {
+    return `
+      <div class="card settings-card danger-card">
+        <h2>Reset demo data</h2>
+        <p class="muted">Brings back the sample reviews and clears replies. Keeps your profile and device preferences (including your notification tone).</p>
+        <button type="button" class="btn btn-secondary" id="reset-demo">${icon("refresh", 14)} Reset demo data</button>
+      </div>
+      <div class="card settings-card danger-card">
+        <h2>Delete account</h2>
+        <p class="muted">Removes your profile and all local data, and severs the Google connection. Nothing is recoverable.</p>
+        <button type="button" class="btn btn-danger" id="delete-account">${icon("trash", 14)} Delete account</button>
+      </div>`;
+  }
+
+  function wireDangerTab(root) {
+    root.querySelector("#reset-demo").addEventListener("click", async () => {
+      const ok = await AJUI.confirm({
+        title: "Reset demo data?",
+        body: "Sample reviews and replies are restored. Your profile and notification preferences are kept.",
+        confirmLabel: "Reset demo",
+      });
+      if (ok) {
+        AJStore.resetDemo(true);
+        AJUI.toast({ kind: "success", title: "Demo data reset" });
+        AJRouter.render();
+      }
+    });
+    root.querySelector("#delete-account").addEventListener("click", async () => {
+      const ok = await AJUI.confirm({
+        title: "Delete account?",
+        body: "All local data is wiped and the Google connection is severed. This cannot be undone.",
+        confirmLabel: "Delete everything",
+        danger: true,
+      });
+      if (ok) {
+        AJStore.wipeAll();
+        AJUI.toast({ kind: "info", title: "Account deleted", body: "All local data removed." });
+        AJRouter.go("");
+      }
+    });
+  }
+
+  /* ---------- settings page ---------- */
+
+  function settings(params) {
+    const tab = TABS.some((t) => t.id === params.tab) ? params.tab : "profile";
+    let content = "";
+    if (tab === "profile") content = profileTab();
+    else if (tab === "voice") content = voiceTab();
+    else if (tab === "notifications") content = notificationsTab();
+    else if (tab === "integrations") content = integrationsTab();
+    else if (tab === "billing") content = billingTab();
+    else content = dangerTab();
+
+    const html = `
+      ${AJShell("settings", `
+        <div class="page-head">
+          <div>
+            <h1>Settings</h1>
+            <p class="page-sub">Account, voice, alerts and billing.</p>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <nav class="settings-tabs" aria-label="Settings sections">
+            ${TABS.map((t) => `
+              <a class="settings-tab ${t.id === tab ? "active" : ""} ${t.id === "danger" ? "tab-danger" : ""}"
+                 href="#/app/settings/${t.id}">
+                ${icon(t.icon, 15)} ${t.label}
+              </a>`).join("")}
+          </nav>
+          <div class="settings-content">${content}</div>
+        </div>
+      `)}`;
+
+    return {
+      html,
+      mount(root) {
+        if (tab === "profile") wireProfileTab(root);
+        else if (tab === "voice") wireVoiceTab(root);
+        else if (tab === "notifications") wireNotificationsTab(root);
+        else if (tab === "integrations") wireIntegrationsTab(root);
+        else if (tab === "billing") wireBillingTab(root);
+        else wireDangerTab(root);
+      },
+    };
+  }
+
+  return { settings };
+})();
