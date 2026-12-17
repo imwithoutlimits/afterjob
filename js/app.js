@@ -253,6 +253,9 @@ const AJDemo = (() => {
       AJRouter.render();
     } else if (action === "reset") {
       AJStore.resetDemo(true);
+      if (window.AJApi && AJApi.enabled()) {
+        AJApi.resetDemo().then(() => { AJRouter.render(); updateBadges(); });
+      }
       AJUI.toast({ kind: "success", title: "Demo data reset" });
       AJRouter.render();
     } else {
@@ -315,8 +318,12 @@ const AJDemo = (() => {
      adopt its user, or clear the local profile when signed out. On the
      static demo host there is no backend, so local demo state stands. */
   AJAuth.getSessionUser()
-    .then((authUser) => {
-      if (authUser) AJStore.adoptAuthUser(authUser);
+    .then(async (authUser) => {
+      if (authUser) {
+        AJStore.adoptAuthUser(authUser);
+        // App data lives in D1 now: pull the server copy over the cache.
+        if (window.AJApi) await AJApi.syncFromServer();
+      }
       else if (AJStore.state.user) AJStore.clearUser();
       else return;
       AJRouter.render();
