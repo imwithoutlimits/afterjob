@@ -1,0 +1,45 @@
+{
+  // AfterJob on Cloudflare: one Worker serves the existing static demo
+  // (index.html + css/ + js/ + assets/) and the real API under /api/*.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "afterjob",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    // The demo already lives at the repo root, so serve the root and use
+    // .assetsignore to keep source, docs and config out of the public site.
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "afterjob-db",
+      // TODO(Abayomi): after creating the D1 database (see
+      // docs/CLOUDFLARE-SETUP.md), replace this placeholder with the real
+      // database_id Cloudflare shows you. Local dev works without it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Workers AI: reply drafts will be generated in-house with
+  // env.AI.run(...) instead of an external AI provider. Uncomment this
+  // block in the drafts phase — note it makes `wrangler dev` require a
+  // Cloudflare login (the AI binding runs remotely), so it stays off
+  // while we are only doing auth.
+  // "ai": {
+  //   "binding": "AI"
+  // },
+  "vars": {
+    // Public base URL of the deployed app. Update when the real domain is
+    // known; BETTER_AUTH_SECRET is a secret and must NOT go here.
+    "BETTER_AUTH_URL": "http://localhost:8787"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
