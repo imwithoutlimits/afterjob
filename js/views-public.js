@@ -180,7 +180,7 @@ const AJViewsPublic = (() => {
             </div>
             <div class="field">
               <label for="f-pass">Password</label>
-              <input id="f-pass" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="At least 6 characters" required minlength="6">
+              <input id="f-pass" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="At least 8 characters" required minlength="8">
             </div>
             <div class="form-error" id="auth-error" hidden></div>
             <button type="submit" class="btn btn-primary btn-block">${isSignup ? "Create account" : "Log in"}</button>
@@ -190,7 +190,7 @@ const AJViewsPublic = (() => {
           <p class="auth-alt">
             ${isSignup ? `Already have an account? <a href="#/login">Log in</a>` : `New to AfterJob? <a href="#/signup">Start free 14-day trial</a>`}
           </p>
-          <p class="demo-note">Prototype: any email and a 6+ character password work. All data stays in this browser — nothing is sent anywhere.</p>
+          <p class="demo-note">Real account, stored securely on Cloudflare (Better Auth). On the static demo host with no backend, this falls back to a pretend demo login.</p>
         </div>
       </main>
       ${publicFooter()}`;
@@ -205,19 +205,49 @@ const AJViewsPublic = (() => {
           errEl.hidden = false;
         };
 
-        form.addEventListener("submit", (e) => {
+        const submitBtn = form.querySelector("button[type=submit]");
+        const goAfterAuth = () => {
+          const u = AJStore.state.user;
+          AJRouter.go(u && u.onboardingComplete ? "app/inbox" : "onboarding");
+        };
+
+        form.addEventListener("submit", async (e) => {
           e.preventDefault();
           errEl.hidden = true;
-          const name = (root.querySelector("#f-name") || {}).value || "";
+          const name = ((root.querySelector("#f-name") || {}).value || "").trim();
           const email = (root.querySelector("#f-email").value || "").trim();
           const pass = root.querySelector("#f-pass").value || "";
+          if (isSignup && !name) return fail("Enter your name.");
           if (!email || !/^\S+@\S+\.\S+$/.test(email)) return fail("Enter a valid email address.");
-          if (pass.length < 6) return fail("Password needs at least 6 characters.");
-          AJStore.createUser({ name: name.trim(), email });
-          AJRouter.go("onboarding");
+          if (pass.length < 8) return fail("Password needs at least 8 characters.");
+          submitBtn.disabled = true;
+          try {
+            const authUser = isSignup
+              ? await AJAuth.signUp({ name, email, password: pass })
+              : await AJAuth.signIn({ email, password: pass });
+            AJStore.adoptAuthUser(authUser || { name, email });
+            goAfterAuth();
+          } catch (err) {
+            if (err && err.unavailable) {
+              // Static demo host (no Worker): pretend login, as before.
+              AJStore.createUser({ name, email });
+              AJUI.toast({ kind: "info", title: "Demo mode", body: "No auth backend on this host — pretend login only." });
+              goAfterAuth();
+            } else {
+              fail(err && err.message ? err.message : "Something went wrong. Try again.");
+            }
+          } finally {
+            submitBtn.disabled = false;
+          }
         });
 
-        root.querySelector("#auth-google").addEventListener("click", () => {
+        root.querySelector("#auth-google").addEventListener("click", async () => {
+          if (await AJAuth.available()) {
+            // Real backend present: Google sign-in is not wired yet, and a
+            // pretend login would bypass real auth. Email works today.
+            fail("Google sign-in is not wired up yet — use email and password for now.");
+            return;
+          }
           AJStore.createUser({ name: "Demo Owner", email: "owner@demo.example" });
           AJRouter.go("onboarding");
         });
