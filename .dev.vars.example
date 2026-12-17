@@ -1,0 +1,4 @@
+# Copy this file to .dev.vars for local development. .dev.vars is gitignored.
+# Generate a secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret-at-least-32-chars
+BETTER_AUTH_URL=http://localhost:8787
