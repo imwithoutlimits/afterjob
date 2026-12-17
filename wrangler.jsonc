@@ -19,10 +19,9 @@
     {
       "binding": "DB",
       "database_name": "afterjob-db",
-      // TODO(Abayomi): after creating the D1 database (see
-      // docs/CLOUDFLARE-SETUP.md), replace this placeholder with the real
-      // database_id Cloudflare shows you. Local dev works without it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created 2026-12-17 in Abayomi's Cloudflare account (US East hint).
+      // Migration 0001_better_auth.sql is already applied remotely.
+      "database_id": "331fb23a-c6c8-4f80-b0a6-3b3ea234138e",
       "migrations_dir": "migrations"
     }
   ],
