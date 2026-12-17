@@ -174,8 +174,9 @@ const AJStore = (() => {
 
   /* ---------- user / auth ---------- */
 
-  function createUser({ name, email }) {
+  function createUser({ name, email, id }) {
     state.user = {
+      id: id || null,
       name: name || (email || "Demo Owner").split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
       email: email || "owner@demo.example",
       company: "",
@@ -211,6 +212,26 @@ const AJStore = (() => {
     state.user.plan = plan;
     save();
     track("plan-changed", { plan });
+  }
+
+  /* Adopt a real Better Auth user into the local profile. The local
+     profile still holds demo/onboarding data until step 5 moves it to
+     D1, so a returning user with the same email keeps their company,
+     plan and onboarding state instead of starting over. */
+  function adoptAuthUser(authUser) {
+    if (!authUser) return null;
+    if (state.user && state.user.email === authUser.email) {
+      state.user.id = authUser.id || state.user.id || null;
+      if (authUser.name) state.user.name = authUser.name;
+      save();
+      return state.user;
+    }
+    return createUser({ name: authUser.name, email: authUser.email, id: authUser.id });
+  }
+
+  function clearUser() {
+    state.user = null;
+    save();
   }
 
   function signOut() {
@@ -373,7 +394,7 @@ const AJStore = (() => {
   return {
     init, save, resetDemo, wipeAll,
     get state() { return state; },
-    createUser, updateUser, completeOnboarding, setPlan, signOut,
+    createUser, adoptAuthUser, clearUser, updateUser, completeOnboarding, setPlan, signOut,
     connectGoogle, disconnectGoogle, markSynced, setReviewLink,
     addReview, getReview, updateReview, markRead, markReplied, saveDraft,
     unreadCount, needReplyCount,
