@@ -309,6 +309,20 @@ const AJDemo = (() => {
 
   AJRouter.render();
   updateBadges();
+
+  /* ---- real session restore (Better Auth) ----
+     If the Worker is serving this page, the server session is the truth:
+     adopt its user, or clear the local profile when signed out. On the
+     static demo host there is no backend, so local demo state stands. */
+  AJAuth.getSessionUser()
+    .then((authUser) => {
+      if (authUser) AJStore.adoptAuthUser(authUser);
+      else if (AJStore.state.user) AJStore.clearUser();
+      else return;
+      AJRouter.render();
+      updateBadges();
+    })
+    .catch(() => { /* no backend — demo mode */ });
   window.addEventListener("hashchange", updateBadges);
 
   /* ---- shell wiring after each render ---- */
@@ -328,9 +342,17 @@ const AJDemo = (() => {
     }
     // sign out
     if (e.target.closest("#signout")) {
-      AJStore.signOut();
-      AJUI.toast({ kind: "info", title: "Signed out" });
-      AJRouter.go("");
+      (async () => {
+        try {
+          await AJAuth.signOut();
+          AJStore.clearUser();
+        } catch (err) {
+          if (err && err.unavailable) AJStore.signOut(); // demo host
+          else AJStore.clearUser();
+        }
+        AJUI.toast({ kind: "info", title: "Signed out" });
+        AJRouter.go("");
+      })();
     }
   });
 
