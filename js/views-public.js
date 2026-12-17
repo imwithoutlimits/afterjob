@@ -226,6 +226,9 @@ const AJViewsPublic = (() => {
               ? await AJAuth.signUp({ name, email, password: pass })
               : await AJAuth.signIn({ email, password: pass });
             AJStore.adoptAuthUser(authUser || { name, email });
+            // Load business/settings/reviews from D1 before routing, so
+            // onboarding state reflects the server, not this browser.
+            if (window.AJApi) await AJApi.syncFromServer();
             goAfterAuth();
           } catch (err) {
             if (err && err.unavailable) {
