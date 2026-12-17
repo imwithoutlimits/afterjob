@@ -1,9 +1,11 @@
 import { createAuth, type Env } from "./auth";
+import { handleApi } from "./api";
 
 /**
  * AfterJob Worker.
  *
  * - /api/auth/*  -> Better Auth (sign up, sign in, sessions) on D1
+ * - /api/me, /api/reviews, /api/events -> app data in D1 (see api.ts)
  * - /api/health  -> tiny liveness check (also proves the D1 binding works)
  * - everything else -> the existing static demo, served from Static Assets
  *
@@ -35,7 +37,7 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/")) {
-      return Response.json({ error: "Not found" }, { status: 404 });
+      return handleApi(request, env);
     }
 
     return env.ASSETS.fetch(request);
