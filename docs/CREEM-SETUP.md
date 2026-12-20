@@ -169,3 +169,7 @@ billing in Creem until cancelled there.
 - Tests: `npm run test:billing` (cap incl. concurrent last-spot race,
   duplicate-event idempotency, invalid-signature no-op, lifecycle,
   live-gate). Verified against docs.creem.io on 2026-12-20.
+
+- Deploy note 2026-12-20: Workers Builds connected, production branch
+  `experiment/cloudflare-better-auth`, `BETTER_AUTH_SECRET` set by owner.
+  This commit triggers the first real build; live verification follows.
