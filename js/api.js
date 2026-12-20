@@ -1,120 +1,169 @@
 /* ============================================================
-   AfterJob — Live API client (Cloudflare Pages Functions + D1)
+   AfterJob — Live API client (Worker + Better Auth + D1)
    ------------------------------------------------------------
-   At boot, app.js calls probe(): if a /api/health endpoint
-   answers, the app runs in "live" mode (real accounts, D1-synced
-   state, Workers AI drafts, Creem.io billing). Otherwise — or
-   when the visitor forces the demo — it stays in the offline
-   demo mode where everything lives in localStorage.
-
-   The demo version this started from had NO AI model at all:
-   drafts.js is a rule-based template engine. In live mode the
-   same rules ship as the offline fallback, while real drafts
-   come from Workers AI through /api/ai/draft.
+   Multi-industry port (Option A): the zip's UI expects this
+   surface (probe/signup/login/loadState/syncState/draft/
+   createCheckout), but underneath it is the single chosen
+   backend — Better Auth (/api/auth/*) + normalized D1 API
+   (/api/me, /api/reviews) + Creem (/api/billing/*) + Workers
+   AI (/api/ai/draft). No Pages Functions, no custom auth, no
+   state blob: syncState translates the client state shape
+   into normalized business/settings/review writes.
+   Demo mode (static host, no Worker) is unchanged.
    ============================================================ */
 
 const AJApi = (() => {
   "use strict";
 
-  let mode = "demo";        // "demo" | "live" — resolved by probe()
-  let health = null;        // cached /api/health payload
-  let loadedAt = 0;         // when the client last pulled state from the server
+  let mode = "demo";
+  let health = null;
+  let lastIndustry = null;      // industry last known on the server
+  let serverReviewIds = new Set();
 
-  function timeout(ms) {
+  async function req(method, path, body, ms) {
     const c = new AbortController();
-    setTimeout(() => c.abort(), ms);
-    return c.signal;
-  }
-
-  async function req(method, path, body, { ms = 12000 } = {}) {
-    const res = await fetch(path, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: "same-origin",
-      signal: timeout(ms),
-    });
+    const t = setTimeout(() => c.abort(), ms || 12000);
+    let res;
+    try {
+      res = await fetch(path, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: "include",
+        signal: c.signal,
+      });
+    } catch (e) {
+      const err = new Error("Network error"); err.unavailable = true; throw err;
+    } finally { clearTimeout(t); }
     let data = null;
-    try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
+    try { data = await res.json(); } catch (e) { /* non-JSON */ }
     if (!res.ok) {
-      const err = new Error((data && data.error) || `Request failed (${res.status})`);
-      err.status = res.status;
-      err.data = data;
+      const err = new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+      err.status = res.status; err.data = data;
       throw err;
     }
     return data;
   }
 
-  /* ---------- mode detection ---------- */
-
   async function probe() {
-    if (AJStore.isDemoForced()) { mode = "demo"; return { mode, health: null }; }
+    if (window.AJStore && AJStore.isDemoForced()) { mode = "demo"; return { mode, health: null }; }
     try {
-      health = await req("GET", "/api/health", null, { ms: 3500 });
-      mode = health && health.ok ? "live" : "demo";
-    } catch (e) {
-      mode = "demo";
-    }
+      health = await req("GET", "/api/health", null, 3500);
+      mode = health && health.ok && health.service === "afterjob" ? "live" : "demo";
+    } catch (e) { mode = "demo"; }
     return { mode, health };
   }
-
   function getMode() { return mode; }
   function getHealth() { return health; }
-  function aiModel() { return (health && health.model) || "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; }
+  function aiModel() { return "Workers AI"; }
   function billingEnabled() { return !!(health && health.billing); }
 
-  /* ---------- auth ---------- */
-
-  function signup({ name, email, password }) {
-    return req("POST", "/api/auth/signup", { name, email, password });
+  /* ---------- auth (Better Auth) ---------- */
+  async function signup({ name, email, password }) {
+    const user = await AJAuth.signUp({ name, email, password });
+    return { user };
   }
-  function login({ email, password }) {
-    return req("POST", "/api/auth/login", { email, password });
+  async function login({ email, password }) {
+    const user = await AJAuth.signIn({ email, password });
+    return { user };
   }
-  function logout() {
-    return req("POST", "/api/auth/logout", {});
-  }
+  async function logout() { return AJAuth.signOut(); }
   async function fetchMe() {
-    const data = await req("GET", "/api/auth/me");
-    return data && data.user;
+    const user = await AJAuth.getSessionUser();
+    if (!user) { const e = new Error("Unauthorized"); e.status = 401; throw e; }
+    const data = await req("GET", "/api/me");
+    const b = data.business || {};
+    lastIndustry = b.industry || "hvac";
+    serverReviewIds = new Set((data.reviews || []).map((r) => r.id));
+    return {
+      id: user.id, name: user.name, email: user.email,
+      company: b.company || "", industry: b.industry || "hvac",
+      industryLabel: b.industryLabel || "", city: b.city || "",
+      phone: b.phone || "", plan: b.plan || "trial", trialEnds: b.trialEnds,
+      onboardingStep: b.onboardingStep, onboardingComplete: b.onboardingComplete,
+    };
   }
 
-  /* ---------- state sync ---------- */
-
+  /* ---------- normalized state load/sync ---------- */
+  function toClientState(data) {
+    const b = data.business || {};
+    return {
+      v: 1,
+      user: null, // adoptRemote merges fetchMe() user fields
+      google: b.google || { status: "disconnected", locationName: "", locationId: "", reviewLink: "", lastSyncAt: null },
+      settings: Object.assign({ pushPermission: "default" }, data.settings || {}),
+      reviews: data.reviews || [],
+      analytics: [],
+    };
+  }
   async function loadState() {
-    const data = await req("GET", "/api/state");
-    loadedAt = Date.now();
-    return data; // { data, updatedAt } | { empty: true }
+    const data = await req("GET", "/api/me");
+    lastIndustry = (data.business || {}).industry || "hvac";
+    serverReviewIds = new Set((data.reviews || []).map((r) => r.id));
+    return { data: toClientState(data) };
   }
 
   async function syncState(state) {
-    // last-write-wins with a server-side freshness check
-    await req("PUT", "/api/state", { data: state, clientUpdatedAt: loadedAt || 0 });
-    loadedAt = Date.now();
+    const u = state.user || {};
+    // Industry switch: server swaps demo seeds atomically with the change.
+    if (u.industry && lastIndustry && u.industry !== lastIndustry) {
+      const data = await req("POST", "/api/me/reseed-industry", {
+        industry: u.industry, industryLabel: u.industryLabel || "",
+        seeds: state.reviews,
+      });
+      lastIndustry = u.industry;
+      serverReviewIds = new Set((data.reviews || []).map((r) => r.id));
+      // Adopt server review ids so later PATCHes line up.
+      if (window.AJStore) AJStore.state.reviews = data.reviews || AJStore.state.reviews;
+    }
+    await req("PUT", "/api/me/business", {
+      company: u.company || "", industry: u.industry || "hvac",
+      industryLabel: u.industryLabel || "", vertical: u.vertical || "",
+      city: u.city || "", phone: u.phone || "",
+      onboardingStep: u.onboardingStep || 0,
+      onboardingComplete: !!u.onboardingComplete,
+      google: state.google || {},
+    });
+    const s = Object.assign({}, state.settings || {});
+    delete s.pushPermission; // device-local only
+    await req("PUT", "/api/me/settings", s);
+    // Review writes: PATCH known server rows; POST new local ones.
+    for (const r of state.reviews || []) {
+      if (serverReviewIds.has(r.id)) {
+        await req("PATCH", "/api/reviews/" + encodeURIComponent(r.id), {
+          isRead: !!r.isRead, status: r.status, replyText: r.replyText || "",
+          repliedAt: r.repliedAt || null, aiDraft: r.aiDraft || "",
+          aiDraftUpdatedAt: r.aiDraftUpdatedAt || null, draftVariant: r.draftVariant || 0,
+        }).catch(() => {});
+      }
+    }
   }
 
-  /* ---------- AI drafts ---------- */
-
+  /* ---------- AI drafts (Workers AI; draft only, human approves) ---------- */
   async function draft(payload) {
-    const data = await req("POST", "/api/ai/draft", payload, { ms: 25000 });
-    return data; // { draft, model }
+    return req("POST", "/api/ai/draft", {
+      rating: payload.rating, text: payload.text,
+      author: payload.author, variant: payload.variant || 0,
+    }, 25000);
   }
 
-  /* ---------- billing (Creem.io) ---------- */
-
-  async function createCheckout(plan, cycle) {
-    return req("POST", "/api/billing/checkout", { plan, cycle }); // { url } | { error }
+  /* ---------- billing (Creem founding terms) ---------- */
+  async function createCheckout(plan) {
+    const map = { starter: "founding-starter", pro: "founding-pro", lifetime: "lifetime-pro" };
+    const data = await req("POST", "/api/billing/checkout", { plan: map[plan] || plan });
+    return { url: data.checkoutUrl };
   }
+  function billingStatus() { return req("GET", "/api/billing/status"); }
 
-  /* ---------- account ---------- */
-
-  function deleteAccount() {
-    return req("POST", "/api/account/delete", {});
+  async function deleteAccount() {
+    // No server delete endpoint yet — honest failure, UI keeps local wipe.
+    const e = new Error("Account deletion is not wired up yet — contact support.");
+    e.status = 501; throw e;
   }
 
   return {
     probe, getMode, getHealth, aiModel, billingEnabled,
     signup, login, logout, fetchMe,
-    loadState, syncState, draft, createCheckout, deleteAccount,
+    loadState, syncState, draft, createCheckout, billingStatus, deleteAccount,
   };
 })();

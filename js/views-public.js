@@ -136,7 +136,7 @@ const AJViewsPublic = (() => {
         <section class="section section-alt" id="pricing">
           <div class="container">
             <h2 class="section-title">Pricing</h2>
-            <p class="section-sub">One shop. One price. Every industry. Cancel any time. Annual billing gets 2 months free.</p>
+            <p class="section-sub">Founding 20: founding prices locked for life. One shop. One price. Every industry. Cancel any time.</p>
             <div class="pricing-grid">
               <div class="card price-card">
                 <h3>Trial</h3>
@@ -150,7 +150,8 @@ const AJViewsPublic = (() => {
               </div>
               <div class="card price-card">
                 <h3>Starter</h3>
-                <div class="price">$59<span>/mo</span></div>
+                <div class="price">$29<span>/mo founding</span></div>
+                <p class="muted small">Public price $59/mo — founding price locked for life.</p>
                 <ul>
                   <li>Google review inbox</li>
                   <li>AI drafts + approve/post</li>
@@ -162,7 +163,8 @@ const AJViewsPublic = (() => {
               <div class="card price-card price-featured">
                 <div class="pill pill-green price-flag">Most protection</div>
                 <h3>Pro</h3>
-                <div class="price">$89<span>/mo</span></div>
+                <div class="price">$49<span>/mo founding</span></div>
+                <p class="muted small">Public price $89/mo — founding price locked for life. Or $999 lifetime Pro (10 spots).</p>
                 <ul>
                   <li>Everything in Starter</li>
                   <li>SMS on 1–3★ reviews</li>
@@ -248,10 +250,11 @@ const AJViewsPublic = (() => {
           if (!email || !/^\S+@\S+\.\S+$/.test(email)) return fail("Enter a valid email address.");
           if (pass.length < (live ? 8 : 6)) return fail(`Password needs at least ${live ? 8 : 6} characters.`);
           btn.disabled = true;
-          btn.textContent = live ? "Creating account…" : "Signing up…";
+          btn.textContent = live ? (isSignup ? "Creating account…" : "Logging in…") : "Signing up…";
           try {
             if (live) {
-              await AJApi.signup({ name: name.trim(), email, password: pass });
+              if (isSignup) await AJApi.signup({ name: name.trim(), email, password: pass });
+              else await AJApi.login({ email, password: pass });
               await bootLiveSession();
             } else {
               AJStore.createUser({ name: name.trim(), email });

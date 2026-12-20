@@ -20,16 +20,16 @@
       "binding": "DB",
       "database_name": "afterjob-db",
       // Created 2026-12-17 in Abayomi's Cloudflare account (US East hint).
-      // Migration 0001_better_auth.sql is already applied remotely.
+      // Migrations 0001+0002 applied remotely; 0003 (Creem) + 0004 (multi-industry) NOT yet — owner approval pending.
       "database_id": "331fb23a-c6c8-4f80-b0a6-3b3ea234138e",
       "migrations_dir": "migrations"
     }
   ],
-  // Workers AI: reply drafts will be generated in-house with
-  // env.AI.run(...) instead of an external AI provider. Uncomment this
-  // block in the drafts phase — note it makes `wrangler dev` require a
-  // Cloudflare login (the AI binding runs remotely), so it stays off
-  // while we are only doing auth.
+  // Workers AI: reply drafts generated in-house (src/ai.ts). Enabling
+  // the binding makes `wrangler dev` require a Cloudflare login (the AI
+  // binding runs remotely); without it /api/ai/draft returns a clean
+  // 502 and the client uses its offline template engine. Uncomment
+  // before deploying if AI drafts should be live at launch:
   // "ai": {
   //   "binding": "AI"
   // },
@@ -37,6 +37,13 @@
     // Public base URL of the deployed app. Update when a custom domain
     // is added; BETTER_AUTH_SECRET is a secret and must NOT go here.
     "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev"
+    // Creem product IDs (not secret) are set as dashboard variables per
+    // docs/CREEM-SETUP.md: CREEM_PRODUCT_FOUNDING_STARTER ($29/mo founding),
+    // CREEM_PRODUCT_FOUNDING_PRO ($49/mo founding),
+    // CREEM_PRODUCT_LIFETIME_PRO ($999 one-time, 10 spots).
+    // CREEM_API_KEY + CREEM_WEBHOOK_SECRET are dashboard SECRETS, never here.
+    // CREEM_LIVE_PAYMENTS_APPROVED must stay unset until Abayomi's explicit
+    // go-live approval (live-payment gate in src/billing.ts).
   },
   "observability": {
     "enabled": true

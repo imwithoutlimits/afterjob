@@ -268,3 +268,36 @@ mapping (§3) is unchanged and tracked in the open questions below.
 - Google reply API for true in-app posting; until then Copy-reply flow
 - Email/SMS provider (Resend/Twilio) wiring behind the existing toggles
 - Multiple locations per account (post-MVP, per PRD §16)
+
+---
+
+# Option A port (branch `feature/multi-industry`, 2026-12-20)
+
+## D21 — Single backend: Worker + Better Auth + normalized D1 (supersedes D17, D19 details)
+
+**Decision.** The multi-industry frontend/catalog (D14–D16, D18, D20 stand)
+is ported onto the previously chosen backend. D17's Pages Functions +
+custom PBKDF2 auth + `app_states` JSON blob are **removed**: identity is
+Better Auth on D1 (`user/session/account/verification`), app data is
+normalized (`business/settings/review/analytics_event`), and the industry
+identity lands as validated columns (`business.industry`,
+`industry_label`, `city`, migration 0004) — the multi-industry shape,
+without losing per-review ownership/audit. `js/api.js` is an adapter from
+the UI's expected surface to `/api/auth/*`, `/api/me`, `/api/reviews`,
+`/api/billing/*`, `/api/ai/draft`.
+
+**Billing.** D19's Creem choice stands; its product shape does not.
+Encoded founding terms: Starter $29/mo, Pro $49/mo locked for life
+(public $59/$89), 14-day trial, $999 lifetime Pro capped at 10 spots via
+the `founding_lifetime_spot` ledger (migration 0003). Entitlement only
+from verified webhooks; live payments gated behind explicit owner
+approval (`CREEM_LIVE_PAYMENTS_APPROVED`). See docs/CREEM-SETUP.md.
+
+**AI.** D18 stands, moved into `src/ai.ts`: Workers AI draft, PRD rules,
+industry vocabulary from the server registry (`src/industries.ts`),
+15/min atomic rate limit, 402 on expired trial, 502 → offline template
+fallback. Draft only — a human approves every reply; nothing auto-posts.
+
+**Hold points.** Nothing here is deployed or merged. Remote migrations
+0003+0004, merge to experiment, Workers Builds deployment +
+`BETTER_AUTH_SECRET`, and live payments each await Abayomi's approval.

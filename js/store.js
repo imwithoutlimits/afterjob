@@ -5,9 +5,9 @@
    behavior, unchanged. Used by the public demo and by any install
    without the Cloudflare backend.
 
-   LIVE MODE (Cloudflare Pages + D1): the same state shape is
-   loaded from and persisted to the /api/state endpoint. The
-   store stays dumb — app.js wires a persist hook to js/api.js.
+   LIVE MODE (Worker + Better Auth + D1): js/api.js translates this
+   state shape to/from the normalized /api/me + /api/reviews API.
+   The store stays dumb — app.js wires a persist hook to js/api.js.
    ============================================================ */
 
 const AJStore = (() => {

@@ -439,8 +439,8 @@ const AJViewsSettings = (() => {
 
   const PLANS = {
     trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days"] },
-    starter: { label: "Starter", monthly: 59, annual: 590, features: ["Google review inbox", "AI drafts + approve/post", "Email alerts", "Request link + QR"] },
-    pro: { label: "Pro", monthly: 89, annual: 890, features: ["Everything in Starter", "SMS on 1–3★ reviews", "Web push with one-tap approve", "Custom notification tones", "Facebook when ready"] },
+    starter: { label: "Starter (founding)", monthly: 29, annual: 29, features: ["Google review inbox", "AI drafts + approve/post", "Email alerts", "Request link + QR"] },
+    pro: { label: "Pro (founding)", monthly: 49, annual: 49, features: ["Everything in Starter", "SMS on 1–3★ reviews", "Web push with one-tap approve", "Custom notification tones", "Facebook when ready"] },
   };
 
   function billingTab() {
@@ -459,15 +459,15 @@ const AJViewsSettings = (() => {
           <span class="muted small">${live
             ? (billingLive
               ? "Payments run through Creem (creem.io), merchant of record — cards, invoices and taxes handled there."
-              : "Live mode: billing is not configured yet (set CREEM_API_KEY + product IDs — see docs/SETUP-CLOUDFLARE.md).")
+              : "Live mode: billing is not configured yet (set CREEM_API_KEY + product IDs — see docs/CREEM-SETUP.md).")
             : "Demo mode: checkout is simulated locally, no payment is made."}</span>
         </div>
-        ${live ? '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage subscription (Creem)</button>' : '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage billing (Stripe portal — demo)</button>'}
+        ${live ? '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage subscription (Creem)</button>' : '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage billing (demo)</button>'}
       </div>
 
       <div class="billing-cycle" role="group" aria-label="Billing cycle">
         <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
-        <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
+        <button type="button" class="chip" data-cycle="lifetime">Lifetime Pro <span class="chip-note">$999 · 10 spots</span></button>
       </div>
 
       <div class="pricing-grid settings-pricing">
@@ -495,9 +495,9 @@ const AJViewsSettings = (() => {
         root.querySelectorAll("[data-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
         root.querySelectorAll("[data-price]").forEach((el) => {
           const p = el.dataset.price;
-          el.innerHTML = cycle === "annual"
-            ? `$${PLANS[p].annual}<span>/yr</span>`
-            : `$${PLANS[p].monthly}<span>/mo</span>`;
+          el.innerHTML = cycle === "lifetime"
+            ? `$999<span> once · Pro for life</span>`
+            : `$${PLANS[p].monthly}<span>/mo founding</span>`;
         });
       });
     });
@@ -507,11 +507,11 @@ const AJViewsSettings = (() => {
         const p = btn.dataset.upgrade;
         const live = AJStore.getMode() === "live" && AJApi.billingEnabled();
         if (!live) {
-          const amount = cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
+          const amount = cycle === "lifetime" ? 999 : PLANS[p].monthly;
           const m = AJUI.modal(`
-            <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "annual" ? "Annual" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
+            <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "lifetime" ? "Lifetime" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
             <div class="checkout-summary">
-              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount}/${cycle === "annual" ? "yr" : "mo"}</strong></div>
+              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount}${cycle === "lifetime" ? " once" : "/mo"}</strong></div>
               ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
             </div>
             <p class="demo-note">Demo checkout — no card needed, no payment call is made. In live mode this opens a Creem.io checkout.</p>
@@ -533,7 +533,7 @@ const AJViewsSettings = (() => {
         btn.disabled = true;
         btn.textContent = "Opening checkout…";
         try {
-          const res = await AJApi.createCheckout(p, cycle);
+          const res = await AJApi.createCheckout(cycle === "lifetime" ? "lifetime" : p);
           if (res && res.url) {
             window.location.href = res.url;
             return;
@@ -553,10 +553,10 @@ const AJViewsSettings = (() => {
       portal.addEventListener("click", () => {
         const live = AJStore.getMode() === "live";
         const m = AJUI.modal(`
-          <div class="oauth-head">${icon("external", 18)} <span>${live ? "Creem customer portal" : "Stripe Customer Portal"}</span></div>
+          <div class="oauth-head">${icon("external", 18)} <span>${live ? "Creem customer portal" : "Billing portal (demo)"}</span></div>
           <p class="modal-body">${live
-            ? "Creem hosts the customer portal (update card, invoices, cancel). Connect a portal link once your Creem account has one — see docs/SETUP-CLOUDFLARE.md."
-            : "In production this opens the hosted Stripe portal where you can update cards, switch plans or cancel. The demo stops here — billing state is local."}</p>
+            ? "Creem hosts the customer portal (update card, invoices, cancel). Connect a portal link once your Creem account has one — see docs/CREEM-SETUP.md."
+            : "In production this opens the Creem customer portal where you can update cards, switch plans or cancel. The demo stops here — billing state is local."}</p>
           <div class="modal-actions"><button type="button" class="btn btn-primary" id="pt-ok">Got it</button></div>`);
         m.el.querySelector("#pt-ok").addEventListener("click", m.close);
       });
