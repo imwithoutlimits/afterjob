@@ -1,114 +1,66 @@
 /* ============================================================
-   AfterJob — Local demo store
+   AfterJob — State store (demo + live)
    ------------------------------------------------------------
-   State lives in Cloudflare D1 via js/api.js when a real Better Auth
-   user is signed in; localStorage is the offline/demo cache and the
-   only store on a static demo host.
+   DEMO MODE: all state lives in localStorage — the MVP prototype
+   behavior, unchanged. Used by the public demo and by any install
+   without the Cloudflare backend.
+
+   LIVE MODE (Cloudflare Pages + D1): the same state shape is
+   loaded from and persisted to the /api/state endpoint. The
+   store stays dumb — app.js wires a persist hook to js/api.js.
    ============================================================ */
 
 const AJStore = (() => {
   "use strict";
 
   const KEY = "afterjob.state.v1";
-  const DEMO_COMPANY = "Ridgeline Heating & Cooling";
-  const DEMO_REVIEW_LINK =
-    "https://search.google.com/local/writereview?placeid=ChIJ-demo-ridgeline-hvac-boise";
+  const DEMO_KEY = "afterjob.forcedemo"; // set → always use demo mode, even on a live deploy
 
   let state = null;
+  let mode = "demo"; // "demo" | "live"
+  let persistHook = null; // fn(state) — set by app.js in live mode
+  let persistTimer = null;
 
   /* ---------- seed data ---------- */
 
   const DAY = 24 * 60 * 60 * 1000;
   const now = () => Date.now();
 
-  function seedReviews() {
-    const M = 60 * 1000, H = 60 * M;
-    return [
-      {
-        id: "rv-seed-01", platform: "google", rating: 5,
-        author: "Dana R.",
-        text: "Mike showed up right when the text said he would. Replaced the blower motor and had the AC running again before my kids got home from school. Fair price, clean work.",
-        createdAt: now() - 20 * M, isRead: true, status: "replied",
-        replyText: "Thank you for the kind words, Dana! Mike will be glad to hear the AC was back up before the school run. We appreciate you trusting us with your home — call us anytime. — The team at " + DEMO_COMPANY,
-        repliedAt: now() - 6 * M, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-02", platform: "google", rating: 1,
-        author: "Carlos M.",
-        text: "Three-hour arrival window blew past five hours. Tech seemed distracted and left the old thermostat in my garage. Bill didn't match the estimate either.",
-        createdAt: now() - 2 * H, isRead: false, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-03", platform: "google", rating: 2,
-        author: "Priya S.",
-        text: "AC was 'fixed' on Tuesday and quit again Friday. Took two more days to get someone back out. Disappointed for what we paid.",
-        createdAt: now() - 5 * H, isRead: false, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-04", platform: "google", rating: 5,
-        author: "Jon & Kate W.",
-        text: "Burst pipe at 7am and they had someone here by 8:30. Kept us updated the whole time. Lifesavers.",
-        createdAt: now() - 1 * DAY, isRead: true, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-05", platform: "google", rating: 4,
-        author: "Tom B.",
-        text: "Good work on the furnace tune-up. Only complaint is I had to call twice to get an appointment slot that worked for me.",
-        createdAt: now() - 2 * DAY, isRead: true, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-06", platform: "google", rating: 3,
-        author: "Elaine F.",
-        text: "Water heater installed fine, but they tracked mud through the hallway without shoe covers. Little things matter.",
-        createdAt: now() - 3 * DAY, isRead: true, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-07", platform: "google", rating: 5,
-        author: "Marcus D.",
-        text: "Honest people. Told me my capacitor was fine when another company said I needed a whole new unit. Customer for life.",
-        createdAt: now() - 6 * DAY, isRead: true, status: "replied",
-        replyText: "Marcus, thank you — honest diagnostics are the standard we hold ourselves to. We're grateful for the trust and we'll be here next season. — The team at " + DEMO_COMPANY,
-        repliedAt: now() - 6 * DAY + 3 * H, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-08", platform: "google", rating: 1,
-        author: "R. Villanueva",
-        text: "Charged $189 diagnostic, then quoted $2,400 to repair a 6-year-old furnace. Second opinion: $180 part. Do your homework before calling these folks.",
-        createdAt: now() - 9 * DAY, isRead: true, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-09", platform: "google", rating: 4,
-        author: "Hannah K.",
-        text: "Solid experience overall. Explained the options without upselling me once. Cleanup could have been a bit better.",
-        createdAt: now() - 14 * DAY, isRead: true, status: "needs-reply",
-        replyText: "", repliedAt: null, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-      {
-        id: "rv-seed-10", platform: "google", rating: 5,
-        author: "Ben O.",
-        text: "Fast, polite, and the invoice matched the estimate to the dollar. Thank you for squeezing us in during the heat wave.",
-        createdAt: now() - 21 * DAY, isRead: true, status: "replied",
-        replyText: "Ben, we're glad the invoice matched to the dollar — that's how it should work every time. Thanks for the trust during a busy week. — The team at " + DEMO_COMPANY,
-        repliedAt: now() - 20 * DAY, aiDraft: "", aiDraftUpdatedAt: null, draftVariant: 0,
-      },
-    ];
+  function currentIndustryId() {
+    const u = state && state.user;
+    if (u && u.industry) return u.industry;
+    if (u && u.vertical === "Plumbing") return "plumbing";
+    if (u && u.vertical === "HVAC") return "hvac";
+    return AJIndustries.DEFAULT_ID;
   }
 
-  function seedState() {
+  function industry() {
+    return AJIndustries.get(currentIndustryId());
+  }
+
+  function companyName() {
+    const u = state && state.user;
+    if (u && u.company) return u.company;
+    return industry().sampleCompany;
+  }
+
+  function demoReviewLink(industryId) {
+    const ind = AJIndustries.get(industryId || AJIndustries.DEFAULT_ID);
+    const slug = (ind.sampleCompany + " " + ind.sampleCity)
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return `https://search.google.com/local/writereview?placeid=ChIJ-demo-${slug}`;
+  }
+
+  function seedState(industryId) {
+    const ind = AJIndustries.get(industryId || AJIndustries.DEFAULT_ID);
     return {
       v: 1,
-      user: null, // { name, email, company, vertical, phone, plan, createdAt, trialEnds, onboardingStep, onboardingComplete }
+      user: null, // { name, email, company, industry, industryLabel, vertical, city, phone, plan, createdAt, trialEnds, onboardingStep, onboardingComplete }
       google: {
         status: "disconnected", // disconnected | connected
         locationName: "",
         locationId: "",
-        reviewLink: DEMO_REVIEW_LINK,
+        reviewLink: demoReviewLink(ind.id),
         lastSyncAt: null,
       },
       settings: {
@@ -127,8 +79,8 @@ const AJStore = (() => {
         aiVoiceNotes: "",
         aiVoiceExample: "",
       },
-      reviews: seedReviews(),
-      analytics: [], // minimal event log (PRD §12), demo only
+      reviews: AJIndustries.seedReviews(ind.id, ind.sampleCompany),
+      analytics: [], // minimal event log (PRD §12)
     };
   }
 
@@ -137,6 +89,12 @@ const AJStore = (() => {
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { /* storage full/blocked — demo keeps working in memory */ }
+    if (mode === "live" && persistHook) {
+      clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        try { persistHook(state); } catch (e) { /* never break the UI on sync errors */ }
+      }, 700);
+    }
   }
 
   function init() {
@@ -144,23 +102,88 @@ const AJStore = (() => {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.v === 1) { state = parsed; return; }
+        if (parsed && parsed.v === 1) {
+          state = parsed;
+          migrate(state);
+          return;
+        }
       }
     } catch (e) { /* fall through to seed */ }
     state = seedState();
     save();
   }
 
+  /* older v1 states (HVAC-only prototype) gain the new fields */
+  function migrate(s) {
+    if (!s.user) return;
+    if (!s.user.industry) s.user.industry = AJIndustries.DEFAULT_ID;
+    if (s.user.city === undefined) s.user.city = "";
+    if (s.user.industryLabel === undefined) s.user.industryLabel = "";
+  }
+
+  /* ---------- live-mode state loading ---------- */
+
+  function setMode(m) { mode = m === "live" ? "live" : "demo"; }
+  function getMode() { return mode; }
+  function isDemoForced() {
+    try { return localStorage.getItem(DEMO_KEY) === "1"; } catch (e) { return false; }
+  }
+  function forceDemo() {
+    try { localStorage.setItem(DEMO_KEY, "1"); } catch (e) {}
+  }
+  function clearForceDemo() {
+    try { localStorage.removeItem(DEMO_KEY); } catch (e) {}
+  }
+
+  function setPersistHook(fn) { persistHook = fn; }
+
+  function adoptRemote(remoteState, remoteUser) {
+    if (remoteState && remoteState.v === 1) {
+      state = remoteState;
+      migrate(state);
+    }
+    if (remoteUser) {
+      if (!state.user) state.user = {};
+      Object.assign(state.user, {
+        name: remoteUser.name || state.user.name,
+        email: remoteUser.email || state.user.email,
+        plan: remoteUser.plan || state.user.plan || "trial",
+        trialEnds: remoteUser.trialEnds || state.user.trialEnds,
+        industry: remoteUser.industry || state.user.industry,
+        company: remoteUser.company || state.user.company,
+        city: remoteUser.city !== undefined ? remoteUser.city : state.user.city,
+        phone: remoteUser.phone !== undefined ? remoteUser.phone : state.user.phone,
+      });
+      migrate(state);
+    }
+    save();
+  }
+
+  /* Replace the sample inbox with one industry's reviews (used by
+     onboarding step 1 and the Settings profile industry switch).
+     Keeps the user + device settings; refreshes the sample review
+     link unless the owner already set a real one. */
+  function reseedIndustry(industryId, company) {
+    const id = industryId || currentIndustryId();
+    state.reviews = AJIndustries.seedReviews(id, company || companyName());
+    if (!state.google.reviewLink || state.google.reviewLink.indexOf("ChIJ-demo-") === 0) {
+      state.google.reviewLink = demoReviewLink(id);
+    }
+    save();
+    return state.reviews;
+  }
+
   function resetDemo(keepUser) {
     const user = keepUser ? state.user : null;
     const settings = state.settings;
-    state = seedState();
+    state = seedState(currentIndustryId());
     if (keepUser) {
       state.user = Object.assign({}, user, { onboardingStep: 5, onboardingComplete: true });
       state.google.status = "connected";
-      state.google.locationName = (user && user.company ? user.company : DEMO_COMPANY) + " — primary location";
+      state.google.locationName = companyName() + (state.user.city ? ` — ${state.user.city}` : " — primary location");
       state.google.locationId = "ChIJ-demo-loc-1";
       state.google.lastSyncAt = now();
+      state.reviews = AJIndustries.seedReviews(currentIndustryId(), companyName());
     } else {
       state.settings = settings; // keep device-level preferences (tones, toggles)
     }
@@ -169,18 +192,20 @@ const AJStore = (() => {
 
   function wipeAll() {
     try { localStorage.removeItem(KEY); } catch (e) {}
-    state = seedState();
+    state = seedState(currentIndustryId());
   }
 
   /* ---------- user / auth ---------- */
 
-  function createUser({ name, email, id }) {
+  function createUser({ name, email }) {
     state.user = {
-      id: id || null,
       name: name || (email || "Demo Owner").split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
       email: email || "owner@demo.example",
       company: "",
+      industry: AJIndustries.DEFAULT_ID,
+      industryLabel: "",
       vertical: "HVAC",
+      city: "",
       phone: "",
       plan: "trial",
       createdAt: now(),
@@ -196,75 +221,23 @@ const AJStore = (() => {
   function updateUser(patch) {
     if (!state.user) return;
     Object.assign(state.user, patch);
+    if (patch.industry) state.user.vertical = AJIndustries.get(patch.industry).label;
     save();
-    if (api()) api().pushBusiness(patch);
   }
 
   function completeOnboarding() {
     if (!state.user) return;
     state.user.onboardingStep = 5;
     state.user.onboardingComplete = true;
-    if (!state.user.company) state.user.company = DEMO_COMPANY;
+    if (!state.user.company) state.user.company = industry().sampleCompany;
     save();
-    if (api()) api().pushBusiness({
-      onboardingStep: 5, onboardingComplete: true, company: state.user.company,
-    });
   }
 
   function setPlan(plan) {
     if (!state.user) return;
     state.user.plan = plan;
     save();
-    if (api()) api().pushBusiness({ plan });
     track("plan-changed", { plan });
-  }
-
-  /* Adopt a real Better Auth user into the local profile. The local
-     profile still holds demo/onboarding data until step 5 moves it to
-     D1, so a returning user with the same email keeps their company,
-     plan and onboarding state instead of starting over. */
-  function adoptAuthUser(authUser) {
-    if (!authUser) return null;
-    if (state.user && state.user.email === authUser.email) {
-      state.user.id = authUser.id || state.user.id || null;
-      if (authUser.name) state.user.name = authUser.name;
-      save();
-      return state.user;
-    }
-    return createUser({ name: authUser.name, email: authUser.email, id: authUser.id });
-  }
-
-  function clearUser() {
-    state.user = null;
-    save();
-  }
-
-  /* Adopt the server (D1) copy of business, settings and reviews.
-     pushPermission is device-level, so the local value survives. */
-  function adoptServerState(data) {
-    if (!data || !data.business) return;
-    const b = data.business;
-    const prev = state.user || {};
-    state.user = Object.assign({}, prev, {
-      id: (data.user && data.user.id) || prev.id || null,
-      name: (data.user && data.user.name) || prev.name,
-      email: (data.user && data.user.email) || prev.email,
-      company: b.company, vertical: b.vertical, phone: b.phone,
-      plan: b.plan, trialEnds: b.trialEnds, createdAt: b.createdAt,
-      onboardingStep: b.onboardingStep,
-      onboardingComplete: b.onboardingComplete,
-    });
-    if (b.google) state.google = b.google;
-    if (data.settings) {
-      const pushPermission = state.settings.pushPermission;
-      state.settings = Object.assign({}, state.settings, data.settings, { pushPermission });
-    }
-    if (Array.isArray(data.reviews)) state.reviews = data.reviews;
-    save();
-  }
-
-  function api() {
-    return (typeof window !== "undefined" && window.AJApi) || null;
   }
 
   function signOut() {
@@ -281,33 +254,28 @@ const AJStore = (() => {
     const u = state.user;
     state.google = {
       status: "connected",
-      locationName: (u && u.company ? u.company : DEMO_COMPANY) + " — primary location",
+      locationName: companyName() + (u && u.city ? ` — ${u.city}` : " — primary location"),
       locationId: "ChIJ-demo-loc-1",
-      reviewLink: state.google.reviewLink || DEMO_REVIEW_LINK,
+      reviewLink: state.google.reviewLink || demoReviewLink(currentIndustryId()),
       lastSyncAt: now(),
     };
     save();
-    if (api()) api().pushBusiness({ google: state.google });
     track("google-connected");
   }
 
   function disconnectGoogle() {
     state.google.status = "disconnected";
-    state.google.lastSyncAt = state.google.lastSyncAt; // history stays read-only
     save();
-    if (api()) api().pushBusiness({ googleStatus: "disconnected" });
   }
 
   function markSynced() {
     state.google.lastSyncAt = now();
     save();
-    if (api()) api().pushBusiness({ googleLastSyncAt: state.google.lastSyncAt });
   }
 
   function setReviewLink(link) {
     state.google.reviewLink = link;
     save();
-    if (api()) api().pushBusiness({ googleReviewLink: link });
   }
 
   /* ---------- reviews ---------- */
@@ -330,14 +298,6 @@ const AJStore = (() => {
     };
     state.reviews.unshift(review);
     save();
-    if (api() && api().enabled()) {
-      api().createReview(review).then((serverReview) => {
-        if (serverReview && serverReview.id) {
-          review.id = serverReview.id;
-          save();
-        }
-      });
-    }
     return review;
   }
 
@@ -350,7 +310,6 @@ const AJStore = (() => {
     if (!r) return null;
     Object.assign(r, patch);
     save();
-    if (api()) api().pushReview(id, patch);
     return r;
   }
 
@@ -405,7 +364,6 @@ const AJStore = (() => {
     if (state.user) {
       state.user.trialEnds = now() - DAY;
       save();
-      if (api()) api().pushBusiness({ trialEnds: state.user.trialEnds });
     }
   }
 
@@ -413,7 +371,7 @@ const AJStore = (() => {
 
   function aiCallsInLastMinute() {
     const cutoff = now() - 60000;
-    return state.reviews.length >= 0 ? (state.analytics || []).filter((e) => e.event === "ai-draft" && e.at > cutoff).length : 0;
+    return (state.analytics || []).filter((e) => e.event === "ai-draft" && e.at > cutoff).length;
   }
 
   function logAiCall() {
@@ -422,13 +380,12 @@ const AJStore = (() => {
     save();
   }
 
-  /* ---------- analytics (PRD §12, minimal + demo only) ---------- */
+  /* ---------- analytics (PRD §12, minimal) ---------- */
 
   function track(event, meta) {
     state.analytics.push({ event, at: now(), meta: meta || {} });
     if (state.analytics.length > 200) state.analytics = state.analytics.slice(-100);
     save();
-    if (api()) api().track(event, meta);
     try { console.info("[AfterJob analytics]", event, meta || ""); } catch (e) {}
   }
 
@@ -437,23 +394,22 @@ const AJStore = (() => {
   function updateSettings(patch) {
     Object.assign(state.settings, patch);
     save();
-    if (api()) {
-      const serverPatch = Object.assign({}, patch);
-      delete serverPatch.pushPermission;
-      if (Object.keys(serverPatch).length) api().pushSettings(serverPatch);
-    }
   }
 
   return {
     init, save, resetDemo, wipeAll,
     get state() { return state; },
-    createUser, adoptAuthUser, adoptServerState, clearUser, updateUser, completeOnboarding, setPlan, signOut,
+    createUser, updateUser, completeOnboarding, setPlan, signOut,
     connectGoogle, disconnectGoogle, markSynced, setReviewLink,
     addReview, getReview, updateReview, markRead, markReplied, saveDraft,
     unreadCount, needReplyCount,
     isPro, hasProFeatures, isTrialExpired, trialDaysLeft, expireTrialNow,
     aiCallsInLastMinute, logAiCall,
     track, updateSettings,
-    DEMO_COMPANY,
+    // multi-industry + live mode
+    industry, companyName, currentIndustryId, setMode, getMode,
+    isDemoForced, forceDemo, clearForceDemo, adoptRemote, setPersistHook,
+    reseedIndustry,
+    DAY,
   };
 })();

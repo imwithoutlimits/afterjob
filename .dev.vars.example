@@ -1,4 +1,11 @@
-# Copy this file to .dev.vars for local development. .dev.vars is gitignored.
-# Generate a secret with: openssl rand -base64 32
-BETTER_AUTH_SECRET=replace-with-a-long-random-secret-at-least-32-chars
-BETTER_AUTH_URL=http://localhost:8787
+# Copy to .dev.vars for local development (wrangler dev) — NEVER commit .dev.vars.
+# Test-mode values from creem.io (dashboard → developers, test mode).
+
+CREEM_API_KEY=creem_test_xxxxxxxxxxxxxxxxxxxx
+CREEM_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxxxxxxxxx
+CREEM_API_BASE=https://test-api.creem.io
+
+CREEM_PRODUCT_STARTER_MONTHLY=prod_xxxxxxxxxxxx
+CREEM_PRODUCT_STARTER_ANNUAL=prod_xxxxxxxxxxxx
+CREEM_PRODUCT_PRO_MONTHLY=prod_xxxxxxxxxxxx
+CREEM_PRODUCT_PRO_ANNUAL=prod_xxxxxxxxxxxx

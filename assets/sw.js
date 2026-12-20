@@ -6,13 +6,15 @@
    keys (see DECISIONS.md).
    ============================================================ */
 
-const VERSION = "afterjob-v2";
+const VERSION = "afterjob-v3";
 const PRECACHE = [
   "./",
   "./index.html",
   "./css/styles.css",
   "./js/tones.js",
+  "./js/industries.js",
   "./js/store.js",
+  "./js/api.js",
   "./js/drafts.js",
   "./js/ui.js",
   "./js/router.js",

@@ -148,3 +148,123 @@ plain-language prototype version to be replaced by reviewed legal text.
 - Do we accept "in-app tone guaranteed; OS-push sound per platform defaults" for
   launch, or invest in an Android channel-based sound (and possibly a native
   wrapper) before the Pro push launch?
+
+---
+
+# Multi-industry + live release (branch `multi-industry-live`)
+
+## D14 — Scope expansion: one catalog serves every local-business vertical
+
+**Decision.** AfterJob is no longer HVAC/plumbing-specific. `js/industries.js`
+holds a catalog of **17 verticals + "Other local business"**: home services
+(HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning,
+painting), health & beauty (dental, med spa, chiro/physio, salon), auto & pets
+(auto repair, veterinary), fitness & food (gym, restaurant) and a generic
+fallback. Every entry carries vocabulary (`noun`, `jobNoun`), a sample company
+and city, 8–10 seeded reviews, per-trade issue keywords, closing lines for
+positive replies, request-message templates and a voice-note placeholder.
+
+**Why.** The product idea (reviews in → AI draft → approve) is identical across
+local businesses; only the language differs. One catalog object per vertical
+means adding an industry = adding data, not code. The founder named dental,
+med spas, solar and roofers explicitly and asked us *not* to limit the list —
+the "Other" entry with generic seeds covers anything unlisted.
+
+**Tailoring mechanics.** Onboarding writes `user.industry`; `AJStore.industry()`
+resolves it; drafts/seeded inbox/demo pools/request messages all read from the
+catalog. Switching industry in Settings re-tailors vocabulary immediately and
+offers to replace the sample reviews.
+
+## D15 — Onboarding order and the single-location field
+
+**Decision.** Steps are now Welcome → **Your business** (business name, industry
+dropdown grouped by category, city/region, phone, voice notes) → Connect Google →
+Your location (confirms `{company} — {city}`) → Plan. Location is a free-text
+city/region: the MVP is single-location by design and the Google sync is
+simulated, so a full address picker would be theater.
+
+**Why.** The founder asked for name → industry → location onboarding with the
+dashboard tailored from those inputs. Collecting industry *before* the Google
+step lets the simulated "pull reviews" deliver the industry's own sample inbox.
+
+## D16 — Demo stays; live mode rides the same code
+
+**Decision.** The app detects its environment at boot: `GET /api/health` (3.5s
+timeout) answers → **live mode** (Cloudflare accounts + D1 sync + Workers AI +
+Creem). No answer, or the visitor opened `#/demo` / "Try the live demo"
+(`afterjob.forcedemo` in localStorage) → **demo mode**: the original
+everything-local experience, now industry-aware. The shell shows a
+"Live · Cloudflare" or "Demo mode" chip; Demo tools exist only in demo mode.
+
+**Why.** Prospects must be able to try before signup (founder requirement), and
+the offline engine doubles as the AI fallback in live mode — one codebase, two
+modes, no build step, no framework.
+
+## D17 — Live backend: Pages Functions + D1, zero npm dependencies
+
+**Decision.** The backend is Cloudflare Pages Functions (`functions/`) with a D1
+binding: PBKDF2-SHA256 password hashing (120k iterations, WebCrypto), sessions
+as SHA-256-hashed opaque tokens in HttpOnly `SameSite=Lax` cookies (30-day
+sliding expiry), the whole client state blob stored per user in `app_states`
+(last-write-wins with a staleness check → 409 carrying the server copy),
+profile fields mirrored into `users` for AI/billing consistency.
+
+**Why.** The stack the founder chose is Cloudflare end-to-end. D1 + WebCrypto
+covers auth and storage without introducing any npm dependency or build step —
+the repo stays auditable vanilla JS. OAuth (Google) and email verification are
+the known gaps for production hardening.
+
+## D18 — AI in live mode: Cloudflare Workers AI with honest fallback
+
+**Decision.** `/api/ai/draft` calls Workers AI — default model
+`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, overridable via the `AI_MODEL` var —
+with the PRD §6.4 rules as the system prompt plus industry vocabulary and the
+owner's voice notes/example. 15 calls/minute per user enforced in D1; an expired
+trial gets 402. Any AI failure (binding missing, model down, local dev) returns
+502 and the client silently regenerates with the offline template engine, marking
+the composer "Draft (offline template)".
+
+**Why.** The founder asked what AI the demo used and to use Cloudflare for AI.
+Answer recorded here for posterity: **the demo used no AI model at all** —
+`js/drafts.js` is a rule-based template engine. Workers AI keeps everything on
+the founder's Cloudflare bill with no third-party key; the fallback guarantees
+the product works even when the model isn't reachable.
+
+## D19 — Payments via Creem.io (merchant of record)
+
+**Decision.** Settings → Billing → upgrade calls `/api/billing/checkout`, which
+creates a Creem checkout session (`POST {api}.creem.io/v1/checkouts`,
+`x-api-key` header) for one of four products (Starter/Pro × monthly/annual,
+IDs in `CREEM_PRODUCT_*` secrets), passing `{userId, plan, cycle}` in
+`metadata` and the user's email. The browser redirects to `checkout_url` and
+returns to `/#/app/settings/billing`. `/api/billing/webhook` verifies the
+`creem-signature` header (HMAC-SHA256 of the raw body with the webhook secret),
+de-duplicates by event id in `webhook_events`, and applies:
+`checkout.completed`/`subscription.active`/`paid`/`update` → plan set;
+`canceled`/`scheduled_cancel` → status only (access to period end);
+`past_due`/`unpaid` → status only; `expired` → plan back to trial.
+
+**Why.** Creem is the founder's chosen payment provider and acts as merchant of
+record (cards, invoices, taxes). Webhooks are authoritative; the client-side
+plan switch exists only in demo mode. The endpoint degrades with a clear
+operator-facing error until products/secrets are configured.
+
+## D20 — Honest live-mode boundaries (Google, posting, email/SMS)
+
+**Decision.** In live mode: the Google connect step is still simulated and
+labeled "being finalized"; real reviews enter via the **Add review** manual
+entry; Approve & Post marks replied and offers **Copy reply** (no Google reply
+API yet); SMS/email toggles persist but have no server delivery yet. Demo
+boundaries are unchanged and labeled "(demo)".
+
+**Why.** Shipping a live app that pretends to sync Google would fail the first
+real customer. Every simulated piece states what it is; the PRD's production
+mapping (§3) is unchanged and tracked in the open questions below.
+
+## Open questions added by this release
+
+- Google Business Profile OAuth + sync cadence for live mode (scopes/quotas per
+  PRD §16) — the next milestone
+- Google reply API for true in-app posting; until then Copy-reply flow
+- Email/SMS provider (Resend/Twilio) wiring behind the existing toggles
+- Multiple locations per account (post-MVP, per PRD §16)

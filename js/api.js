@@ -1,97 +1,120 @@
 /* ============================================================
-   AfterJob — App-data API client (step 5)
+   AfterJob — Live API client (Cloudflare Pages Functions + D1)
    ------------------------------------------------------------
-   Talks to the Worker's /api/me, /api/reviews and /api/events
-   endpoints, which store the business profile, settings and
-   reviews in Cloudflare D1. On a static demo host (no Worker)
-   every call fails as "unavailable" and the app keeps working
-   from localStorage exactly as before.
+   At boot, app.js calls probe(): if a /api/health endpoint
+   answers, the app runs in "live" mode (real accounts, D1-synced
+   state, Workers AI drafts, Creem.io billing). Otherwise — or
+   when the visitor forces the demo — it stays in the offline
+   demo mode where everything lives in localStorage.
+
+   The demo version this started from had NO AI model at all:
+   drafts.js is a rule-based template engine. In live mode the
+   same rules ship as the offline fallback, while real drafts
+   come from Workers AI through /api/ai/draft.
    ============================================================ */
 
 const AJApi = (() => {
   "use strict";
 
-  async function request(path, options) {
-    let res;
-    try {
-      res = await fetch(path, Object.assign(
-        { credentials: "include", headers: { "content-type": "application/json" } },
-        options || {},
-      ));
-    } catch (e) {
-      const err = new Error("Network error");
-      err.unavailable = true;
-      throw err;
-    }
-    if (res.status === 404 || res.status === 405 || res.status === 501) {
-      const err = new Error("No app-data backend on this host");
-      err.unavailable = true;
-      throw err;
-    }
-    const data = await res.json().catch(() => ({}));
+  let mode = "demo";        // "demo" | "live" — resolved by probe()
+  let health = null;        // cached /api/health payload
+  let loadedAt = 0;         // when the client last pulled state from the server
+
+  function timeout(ms) {
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  }
+
+  async function req(method, path, body, { ms = 12000 } = {}) {
+    const res = await fetch(path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "same-origin",
+      signal: timeout(ms),
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
     if (!res.ok) {
-      const err = new Error(data.error || data.message || "Request failed");
+      const err = new Error((data && data.error) || `Request failed (${res.status})`);
       err.status = res.status;
+      err.data = data;
       throw err;
     }
     return data;
   }
 
-  /* Only sync when a real Better Auth user is signed in. Demo users
-     (pretend login on a static host) have no server account. */
-  function enabled() {
-    return !!(window.AJStore && AJStore.state.user && AJStore.state.user.id);
-  }
+  /* ---------- mode detection ---------- */
 
-  function fire(promise) {
-    if (promise && promise.catch) promise.catch(() => { /* local copy stays */ });
-  }
-
-  /* Pull the server copy of everything and adopt it. Returns true when
-     server state was applied. */
-  async function syncFromServer() {
-    if (!enabled()) return false;
+  async function probe() {
+    if (AJStore.isDemoForced()) { mode = "demo"; return { mode, health: null }; }
     try {
-      const data = await request("/api/me");
-      AJStore.adoptServerState(data);
-      return true;
+      health = await req("GET", "/api/health", null, { ms: 3500 });
+      mode = health && health.ok ? "live" : "demo";
     } catch (e) {
-      return false;
+      mode = "demo";
     }
+    return { mode, health };
+  }
+
+  function getMode() { return mode; }
+  function getHealth() { return health; }
+  function aiModel() { return (health && health.model) || "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; }
+  function billingEnabled() { return !!(health && health.billing); }
+
+  /* ---------- auth ---------- */
+
+  function signup({ name, email, password }) {
+    return req("POST", "/api/auth/signup", { name, email, password });
+  }
+  function login({ email, password }) {
+    return req("POST", "/api/auth/login", { email, password });
+  }
+  function logout() {
+    return req("POST", "/api/auth/logout", {});
+  }
+  async function fetchMe() {
+    const data = await req("GET", "/api/auth/me");
+    return data && data.user;
+  }
+
+  /* ---------- state sync ---------- */
+
+  async function loadState() {
+    const data = await req("GET", "/api/state");
+    loadedAt = Date.now();
+    return data; // { data, updatedAt } | { empty: true }
+  }
+
+  async function syncState(state) {
+    // last-write-wins with a server-side freshness check
+    await req("PUT", "/api/state", { data: state, clientUpdatedAt: loadedAt || 0 });
+    loadedAt = Date.now();
+  }
+
+  /* ---------- AI drafts ---------- */
+
+  async function draft(payload) {
+    const data = await req("POST", "/api/ai/draft", payload, { ms: 25000 });
+    return data; // { draft, model }
+  }
+
+  /* ---------- billing (Creem.io) ---------- */
+
+  async function createCheckout(plan, cycle) {
+    return req("POST", "/api/billing/checkout", { plan, cycle }); // { url } | { error }
+  }
+
+  /* ---------- account ---------- */
+
+  function deleteAccount() {
+    return req("POST", "/api/account/delete", {});
   }
 
   return {
-    enabled,
-    syncFromServer,
-    pushBusiness(patch) {
-      if (!enabled()) return;
-      fire(request("/api/me/business", { method: "PUT", body: JSON.stringify(patch) }));
-    },
-    pushSettings(patch) {
-      if (!enabled()) return;
-      fire(request("/api/me/settings", { method: "PUT", body: JSON.stringify(patch) }));
-    },
-    pushReview(id, patch) {
-      if (!enabled() || !id) return;
-      fire(request("/api/reviews/" + encodeURIComponent(id),
-        { method: "PATCH", body: JSON.stringify(patch) }));
-    },
-    createReview(review) {
-      if (!enabled()) return Promise.resolve(null);
-      return request("/api/reviews", { method: "POST", body: JSON.stringify(review) })
-        .then((d) => d.review)
-        .catch(() => null);
-    },
-    resetDemo() {
-      if (!enabled()) return Promise.resolve(false);
-      return request("/api/me/reset-demo", { method: "POST", body: "{}" })
-        .then((data) => { AJStore.adoptServerState(data); return true; })
-        .catch(() => false);
-    },
-    track(event, meta) {
-      if (!enabled()) return;
-      fire(request("/api/events",
-        { method: "POST", body: JSON.stringify({ event, meta: meta || {} }) }));
-    },
+    probe, getMode, getHealth, aiModel, billingEnabled,
+    signup, login, logout, fetchMe,
+    loadState, syncState, draft, createCheckout, deleteAccount,
   };
 })();

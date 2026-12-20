@@ -612,3 +612,47 @@ input:disabled, textarea:disabled, select:disabled { background: #F1F5F9; color:
   .modal-actions { flex-direction: column-reverse; }
   .modal-actions .btn { width: 100%; }
 }
+
+/* ============================================================
+   Multi-industry additions (industry strip, mode chips,
+   onboarding industry preview)
+   ============================================================ */
+
+.ind-strip {
+  display: flex; flex-wrap: wrap; gap: 9px; justify-content: center;
+  margin: 18px 0 10px;
+}
+.ind-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); padding: 8px 13px;
+  font-size: 13px; font-weight: 600; color: var(--ink);
+  text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ind-chip .icon { color: var(--brand); }
+.ind-chip:hover { border-color: var(--brand); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(15, 27, 45, 0.08); }
+
+.mode-chip {
+  border-radius: var(--r-input); padding: 7px 10px; font-size: 11.5px;
+  font-weight: 700; letter-spacing: 0.02em; text-align: center; margin-bottom: 8px;
+}
+.mode-live { background: rgba(16, 185, 129, 0.15); color: #6EE7B7; }
+.mode-demo { background: rgba(245, 158, 11, 0.16); color: #FCD34D; }
+
+.ob-ind-preview {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--bg); border: 1px dashed var(--border);
+  border-radius: var(--r-input); padding: 11px 12px; margin-top: 8px; font-size: 13px;
+}
+.ob-ind-icon {
+  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px;
+  background: var(--brand); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+.center { text-align: center; }
+
+@media (max-width: 640px) {
+  .ind-strip { gap: 7px; }
+  .ind-chip { padding: 7px 11px; font-size: 12.5px; }
+}

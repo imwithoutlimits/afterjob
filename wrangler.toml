@@ -1,0 +1,37 @@
+# AfterJob — Cloudflare Pages + Functions + D1 + Workers AI
+# Docs: docs/SETUP-CLOUDFLARE.md
+
+name = "afterjob"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "."          # the repo root IS the static site (index.html + assets)
+
+# ---------- D1 database ----------
+# Create it first:  wrangler d1 create afterjob-db
+# then paste the returned database_id here and run db/schema.sql (see SETUP doc).
+[[d1_databases]]
+binding = "DB"
+database_name = "afterjob-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# ---------- Workers AI ----------
+[ai]
+binding = "AI"
+
+# ---------- non-secret configuration ----------
+[vars]
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# Alternative text models (change AI_MODEL to try): @cf/openai/gpt-oss-120b, @cf/meta/llama-3.1-8b-instruct-fp8
+
+# Creem product IDs are not secret, but they differ per deployment —
+# create the four products in your Creem dashboard (see SETUP doc), then set:
+#   CREEM_PRODUCT_STARTER_MONTHLY = "prod_..."
+#   CREEM_PRODUCT_STARTER_ANNUAL  = "prod_..."
+#   CREEM_PRODUCT_PRO_MONTHLY     = "prod_..."
+#   CREEM_PRODUCT_PRO_ANNUAL      = "prod_..."
+# Either uncomment them here or (recommended) set with:
+#   wrangler pages secret put CREEM_PRODUCT_STARTER_MONTHLY
+#
+# Secrets (never in this file — set with `wrangler pages secret put …`):
+#   CREEM_API_KEY            — from creem.io/dashboard/developers
+#   CREEM_WEBHOOK_SECRET     — from the Creem webhook settings
+#   CREEM_API_BASE           — only for test mode: https://test-api.creem.io
