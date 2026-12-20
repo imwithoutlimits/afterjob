@@ -18,3 +18,8 @@ tsconfig.json
 README.md
 DECISIONS.md
 LICENSE
+functions/
+db/
+scripts/
+tests/
+wrangler.toml

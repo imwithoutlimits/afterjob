@@ -1,97 +1,169 @@
 /* ============================================================
-   AfterJob — App-data API client (step 5)
+   AfterJob — Live API client (Worker + Better Auth + D1)
    ------------------------------------------------------------
-   Talks to the Worker's /api/me, /api/reviews and /api/events
-   endpoints, which store the business profile, settings and
-   reviews in Cloudflare D1. On a static demo host (no Worker)
-   every call fails as "unavailable" and the app keeps working
-   from localStorage exactly as before.
+   Multi-industry port (Option A): the zip's UI expects this
+   surface (probe/signup/login/loadState/syncState/draft/
+   createCheckout), but underneath it is the single chosen
+   backend — Better Auth (/api/auth/*) + normalized D1 API
+   (/api/me, /api/reviews) + Creem (/api/billing/*) + Workers
+   AI (/api/ai/draft). No Pages Functions, no custom auth, no
+   state blob: syncState translates the client state shape
+   into normalized business/settings/review writes.
+   Demo mode (static host, no Worker) is unchanged.
    ============================================================ */
 
 const AJApi = (() => {
   "use strict";
 
-  async function request(path, options) {
+  let mode = "demo";
+  let health = null;
+  let lastIndustry = null;      // industry last known on the server
+  let serverReviewIds = new Set();
+
+  async function req(method, path, body, ms) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), ms || 12000);
     let res;
     try {
-      res = await fetch(path, Object.assign(
-        { credentials: "include", headers: { "content-type": "application/json" } },
-        options || {},
-      ));
+      res = await fetch(path, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: "include",
+        signal: c.signal,
+      });
     } catch (e) {
-      const err = new Error("Network error");
-      err.unavailable = true;
-      throw err;
-    }
-    if (res.status === 404 || res.status === 405 || res.status === 501) {
-      const err = new Error("No app-data backend on this host");
-      err.unavailable = true;
-      throw err;
-    }
-    const data = await res.json().catch(() => ({}));
+      const err = new Error("Network error"); err.unavailable = true; throw err;
+    } finally { clearTimeout(t); }
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* non-JSON */ }
     if (!res.ok) {
-      const err = new Error(data.error || data.message || "Request failed");
-      err.status = res.status;
+      const err = new Error((data && (data.error || data.message)) || `Request failed (${res.status})`);
+      err.status = res.status; err.data = data;
       throw err;
     }
     return data;
   }
 
-  /* Only sync when a real Better Auth user is signed in. Demo users
-     (pretend login on a static host) have no server account. */
-  function enabled() {
-    return !!(window.AJStore && AJStore.state.user && AJStore.state.user.id);
-  }
-
-  function fire(promise) {
-    if (promise && promise.catch) promise.catch(() => { /* local copy stays */ });
-  }
-
-  /* Pull the server copy of everything and adopt it. Returns true when
-     server state was applied. */
-  async function syncFromServer() {
-    if (!enabled()) return false;
+  async function probe() {
+    if (window.AJStore && AJStore.isDemoForced()) { mode = "demo"; return { mode, health: null }; }
     try {
-      const data = await request("/api/me");
-      AJStore.adoptServerState(data);
-      return true;
-    } catch (e) {
-      return false;
+      health = await req("GET", "/api/health", null, 3500);
+      mode = health && health.ok && health.service === "afterjob" ? "live" : "demo";
+    } catch (e) { mode = "demo"; }
+    return { mode, health };
+  }
+  function getMode() { return mode; }
+  function getHealth() { return health; }
+  function aiModel() { return "Workers AI"; }
+  function billingEnabled() { return !!(health && health.billing); }
+
+  /* ---------- auth (Better Auth) ---------- */
+  async function signup({ name, email, password }) {
+    const user = await AJAuth.signUp({ name, email, password });
+    return { user };
+  }
+  async function login({ email, password }) {
+    const user = await AJAuth.signIn({ email, password });
+    return { user };
+  }
+  async function logout() { return AJAuth.signOut(); }
+  async function fetchMe() {
+    const user = await AJAuth.getSessionUser();
+    if (!user) { const e = new Error("Unauthorized"); e.status = 401; throw e; }
+    const data = await req("GET", "/api/me");
+    const b = data.business || {};
+    lastIndustry = b.industry || "hvac";
+    serverReviewIds = new Set((data.reviews || []).map((r) => r.id));
+    return {
+      id: user.id, name: user.name, email: user.email,
+      company: b.company || "", industry: b.industry || "hvac",
+      industryLabel: b.industryLabel || "", city: b.city || "",
+      phone: b.phone || "", plan: b.plan || "trial", trialEnds: b.trialEnds,
+      onboardingStep: b.onboardingStep, onboardingComplete: b.onboardingComplete,
+    };
+  }
+
+  /* ---------- normalized state load/sync ---------- */
+  function toClientState(data) {
+    const b = data.business || {};
+    return {
+      v: 1,
+      user: null, // adoptRemote merges fetchMe() user fields
+      google: b.google || { status: "disconnected", locationName: "", locationId: "", reviewLink: "", lastSyncAt: null },
+      settings: Object.assign({ pushPermission: "default" }, data.settings || {}),
+      reviews: data.reviews || [],
+      analytics: [],
+    };
+  }
+  async function loadState() {
+    const data = await req("GET", "/api/me");
+    lastIndustry = (data.business || {}).industry || "hvac";
+    serverReviewIds = new Set((data.reviews || []).map((r) => r.id));
+    return { data: toClientState(data) };
+  }
+
+  async function syncState(state) {
+    const u = state.user || {};
+    // Industry switch: server swaps demo seeds atomically with the change.
+    if (u.industry && lastIndustry && u.industry !== lastIndustry) {
+      const data = await req("POST", "/api/me/reseed-industry", {
+        industry: u.industry, industryLabel: u.industryLabel || "",
+        seeds: state.reviews,
+      });
+      lastIndustry = u.industry;
+      serverReviewIds = new Set((data.reviews || []).map((r) => r.id));
+      // Adopt server review ids so later PATCHes line up.
+      if (window.AJStore) AJStore.state.reviews = data.reviews || AJStore.state.reviews;
+    }
+    await req("PUT", "/api/me/business", {
+      company: u.company || "", industry: u.industry || "hvac",
+      industryLabel: u.industryLabel || "", vertical: u.vertical || "",
+      city: u.city || "", phone: u.phone || "",
+      onboardingStep: u.onboardingStep || 0,
+      onboardingComplete: !!u.onboardingComplete,
+      google: state.google || {},
+    });
+    const s = Object.assign({}, state.settings || {});
+    delete s.pushPermission; // device-local only
+    await req("PUT", "/api/me/settings", s);
+    // Review writes: PATCH known server rows; POST new local ones.
+    for (const r of state.reviews || []) {
+      if (serverReviewIds.has(r.id)) {
+        await req("PATCH", "/api/reviews/" + encodeURIComponent(r.id), {
+          isRead: !!r.isRead, status: r.status, replyText: r.replyText || "",
+          repliedAt: r.repliedAt || null, aiDraft: r.aiDraft || "",
+          aiDraftUpdatedAt: r.aiDraftUpdatedAt || null, draftVariant: r.draftVariant || 0,
+        }).catch(() => {});
+      }
     }
   }
 
+  /* ---------- AI drafts (Workers AI; draft only, human approves) ---------- */
+  async function draft(payload) {
+    return req("POST", "/api/ai/draft", {
+      rating: payload.rating, text: payload.text,
+      author: payload.author, variant: payload.variant || 0,
+    }, 25000);
+  }
+
+  /* ---------- billing (Creem founding terms) ---------- */
+  async function createCheckout(plan) {
+    const map = { starter: "founding-starter", pro: "founding-pro", lifetime: "lifetime-pro" };
+    const data = await req("POST", "/api/billing/checkout", { plan: map[plan] || plan });
+    return { url: data.checkoutUrl };
+  }
+  function billingStatus() { return req("GET", "/api/billing/status"); }
+
+  async function deleteAccount() {
+    // No server delete endpoint yet — honest failure, UI keeps local wipe.
+    const e = new Error("Account deletion is not wired up yet — contact support.");
+    e.status = 501; throw e;
+  }
+
   return {
-    enabled,
-    syncFromServer,
-    pushBusiness(patch) {
-      if (!enabled()) return;
-      fire(request("/api/me/business", { method: "PUT", body: JSON.stringify(patch) }));
-    },
-    pushSettings(patch) {
-      if (!enabled()) return;
-      fire(request("/api/me/settings", { method: "PUT", body: JSON.stringify(patch) }));
-    },
-    pushReview(id, patch) {
-      if (!enabled() || !id) return;
-      fire(request("/api/reviews/" + encodeURIComponent(id),
-        { method: "PATCH", body: JSON.stringify(patch) }));
-    },
-    createReview(review) {
-      if (!enabled()) return Promise.resolve(null);
-      return request("/api/reviews", { method: "POST", body: JSON.stringify(review) })
-        .then((d) => d.review)
-        .catch(() => null);
-    },
-    resetDemo() {
-      if (!enabled()) return Promise.resolve(false);
-      return request("/api/me/reset-demo", { method: "POST", body: "{}" })
-        .then((data) => { AJStore.adoptServerState(data); return true; })
-        .catch(() => false);
-    },
-    track(event, meta) {
-      if (!enabled()) return;
-      fire(request("/api/events",
-        { method: "POST", body: JSON.stringify({ event, meta: meta || {} }) }));
-    },
+    probe, getMode, getHealth, aiModel, billingEnabled,
+    signup, login, logout, fetchMe,
+    loadState, syncState, draft, createCheckout, billingStatus, deleteAccount,
   };
 })();

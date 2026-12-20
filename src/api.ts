@@ -1,4 +1,5 @@
 import { createAuth, type Env } from "./auth";
+import { isIndustryId } from "./industries";
 
 /**
  * AfterJob app-data API (step 5).
@@ -43,9 +44,19 @@ function businessOut(r: Row) {
   return {
     company: r.company,
     vertical: r.vertical,
+    industry: r.industry ?? "hvac",
+    industryLabel: r.industry_label ?? "",
+    city: r.city ?? "",
     phone: r.phone,
     plan: r.plan,
     trialEnds: r.trial_ends_at,
+    billing: {
+      status: r.billing_status ?? "trial",
+      planKey: r.billing_plan_key ?? null,
+      priceCents: r.plan_price_cents ?? null,
+      foundingLifetime: !!r.founding_lifetime,
+      currentPeriodEndAt: r.current_period_end_at ?? null,
+    },
     onboardingStep: r.onboarding_step,
     onboardingComplete: !!r.onboarding_complete,
     createdAt: r.created_at,
@@ -139,9 +150,45 @@ async function insertSeedReviews(env: Env, businessId: string, now: number) {
   );
 }
 
+
+/* Industry demo seeds arrive from the client catalog (js/industries.js)
+   because the full catalog lives there. They are demo data for the
+   owner's OWN business only: capped, validated, labelled via
+   external_id prefix "demo-seed-". Real Google reviews (later phase)
+   use platform external ids and are never touched by reseeding. */
+async function insertDemoSeeds(env: Env, businessId: string, seeds: unknown, now: number) {
+  if (!Array.isArray(seeds)) return 0;
+  const rows = seeds.slice(0, 12).filter((r: any) => r && typeof r.text === "string" && r.text);
+  const stmt = env.DB.prepare(
+    `INSERT INTO review (id, business_id, platform, external_id, rating, author, text,
+       is_read, status, reply_text, replied_at, review_created_at, created_at, updated_at)
+     VALUES (?, ?, 'google', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  await env.DB.batch(rows.map((r: any, i: number) => {
+    const replied = r.status === "replied" && typeof r.replyText === "string" && r.replyText;
+    const created = typeof r.createdAt === "number" ? r.createdAt : now - (i + 1) * 3600000;
+    return stmt.bind(id("rv"), businessId, `demo-seed-${i + 1}`,
+      Math.max(1, Math.min(5, Number(r.rating) | 0 || 5)),
+      String(r.author || "Google user").slice(0, 80),
+      String(r.text).slice(0, 2000),
+      r.isRead ? 1 : 0, replied ? "replied" : "needs-reply",
+      replied ? String(r.replyText).slice(0, 2000) : "",
+      replied ? created + 3600000 : null, created, now, now);
+  }));
+  return rows.length;
+}
+
+async function reseedDemo(env: Env, businessId: string, seeds: unknown, now: number) {
+  await env.DB.prepare(
+    "DELETE FROM review WHERE business_id = ? AND (external_id LIKE 'seed-%' OR external_id LIKE 'demo-seed-%')",
+  ).bind(businessId).run();
+  const n = await insertDemoSeeds(env, businessId, seeds, now);
+  if (!n) await insertSeedReviews(env, businessId, now);
+}
+
 /* ---------- business bootstrap ---------- */
 
-async function ensureBusiness(env: Env, userId: string): Promise<Row> {
+export async function ensureBusiness(env: Env, userId: string): Promise<Row> {
   const existing = await env.DB.prepare("SELECT * FROM business WHERE user_id = ?")
     .bind(userId).first<Row>();
   if (existing) return existing;
@@ -180,8 +227,12 @@ async function fullState(env: Env, user: { id: string; name: string; email: stri
 /* ---------- field whitelists for updates ---------- */
 
 const BUSINESS_FIELDS: Record<string, string> = {
-  company: "company", vertical: "vertical", phone: "phone", plan: "plan",
-  trialEnds: "trial_ends_at", onboardingStep: "onboarding_step",
+  company: "company", vertical: "vertical", phone: "phone",
+  industry: "industry", industryLabel: "industry_label", city: "city",
+  // NOTE: plan / trial_ends_at are deliberately NOT client-writable.
+  // Entitlement is set only by verified Creem webhooks (src/billing.ts);
+  // a signed-in user must not be able to grant themselves Pro.
+  onboardingStep: "onboarding_step",
   onboardingComplete: "onboarding_complete",
   googleStatus: "google_status", googleLocationName: "google_location_name",
   googleLocationId: "google_location_id", googleReviewLink: "google_review_link",
@@ -264,6 +315,9 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       flat.googleReviewLink = g.reviewLink;
       flat.googleLastSyncAt = g.lastSyncAt;
     }
+    if ("industry" in flat && !isIndustryId(flat.industry)) {
+      return json({ error: "Unknown industry" }, 400);
+    }
     await applyPatch(env, "business", "id", businessId, BUSINESS_FIELDS, flat);
     return json({ ok: true });
   }
@@ -274,9 +328,18 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/api/me/reset-demo" && request.method === "POST") {
+    await reseedDemo(env, businessId, body.seeds, Date.now());
+    return json(await fullState(env, user));
+  }
+
+  // Industry switch / onboarding tailoring: set industry + swap demo seeds.
+  if (path === "/api/me/reseed-industry" && request.method === "POST") {
+    if (!isIndustryId(body.industry)) return json({ error: "Unknown industry" }, 400);
     const now = Date.now();
-    await env.DB.prepare("DELETE FROM review WHERE business_id = ?").bind(businessId).run();
-    await insertSeedReviews(env, businessId, now);
+    await env.DB.prepare(
+      "UPDATE business SET industry = ?, industry_label = ?, updated_at = ? WHERE id = ?",
+    ).bind(body.industry, String(body.industryLabel || "").slice(0, 80), now, businessId).run();
+    await reseedDemo(env, businessId, body.seeds, now);
     return json(await fullState(env, user));
   }
 

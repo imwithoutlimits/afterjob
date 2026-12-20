@@ -7,8 +7,19 @@ export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   AI?: Ai;
+  AI_MODEL?: string; // optional Workers AI model override (var, not secret)
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
+  // Creem billing (src/billing.ts). API key + webhook secret are Cloudflare
+  // secrets, never vars/repo. Product IDs are not secret but live in vars
+  // so test/live catalogs can differ. CREEM_LIVE_PAYMENTS_APPROVED must
+  // stay unset until Abayomi's explicit go-live approval (live-payment gate).
+  CREEM_API_KEY?: string;
+  CREEM_WEBHOOK_SECRET?: string;
+  CREEM_PRODUCT_FOUNDING_STARTER?: string;
+  CREEM_PRODUCT_FOUNDING_PRO?: string;
+  CREEM_PRODUCT_LIFETIME_PRO?: string;
+  CREEM_LIVE_PAYMENTS_APPROVED?: string;
 }
 
 /**

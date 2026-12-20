@@ -58,6 +58,8 @@ const AJViewsInbox = (() => {
     const reviews = st.reviews;
     const shown = applyFilter(reviews);
     const needReply = AJStore.needReplyCount();
+    const ind = AJStore.industry();
+    const live = AJStore.getMode() === "live";
 
     const listHtml = firstLoad
       ? skeletonRows(6)
@@ -67,7 +69,7 @@ const AJViewsInbox = (() => {
           ? `<div class="empty-state"><h3>No reviews match this filter</h3><p>Try another filter above.</p></div>`
           : `<div class="empty-state">
                <h3>No reviews yet.</h3>
-               <p>After your next job, send customers your request link.</p>
+               <p>After your next ${esc(ind.jobNoun)}, send ${esc(ind.noun)}s your request link${live ? " — or add a review you've already received." : "."}</p>
                <a class="btn btn-primary" href="#/app/request">Get your request link</a>
              </div>`;
 
@@ -78,6 +80,7 @@ const AJViewsInbox = (() => {
             <h1>Inbox</h1>
             <p class="page-sub">${needReply ? `${needReply} review${needReply === 1 ? "" : "s"} need${needReply === 1 ? "s" : ""} a reply` : "You're all caught up"}${g.lastSyncAt ? ` · last sync ${relTime(g.lastSyncAt)}` : ""}</p>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="add-review-btn" title="Paste a real review you received">${icon("plus", 14)} Add review</button>
         </div>
         ${banners.join("")}
         <div class="filter-chips" role="tablist" aria-label="Inbox filters">
@@ -191,27 +194,62 @@ const AJViewsInbox = (() => {
           return AJStore.aiCallsInLastMinute() >= 15;
         }
 
-        function generateDraft(variant) {
+        /* Draft generation. Live mode: the Workers AI endpoint first,
+           the offline rule engine as fallback. Demo mode: rule engine
+           only (it IS the demo's "AI"). */
+        async function generateDraft(variant) {
           if (rateLimited()) {
             AJUI.toast({ kind: "error", title: "Draft limit reached", body: "AI calls are rate-limited to 15/minute (PRD §9). Try again in a minute." });
             return null;
           }
-          const text = AJDrafts.generate(r, variant);
           AJStore.logAiCall();
+          let text = null;
+          let source = "template";
+          if (AJStore.getMode() === "live" && navigator.onLine) {
+            const st = AJStore.state;
+            try {
+              const res = await AJApi.draft({
+                rating: r.rating,
+                text: r.text,
+                author: r.author,
+                variant,
+                company: AJStore.companyName(),
+                industry: AJStore.currentIndustryId(),
+                industryLabel: AJStore.industry().label,
+                city: (st.user && st.user.city) || "",
+                phone: (st.user && st.user.phone) || "",
+                voiceNotes: st.settings.aiVoiceNotes || "",
+                voiceExample: st.settings.aiVoiceExample || "",
+              });
+              if (res && res.draft) { text = res.draft; source = "ai"; }
+            } catch (err) {
+              // 402 (trial over) is a gating answer, not an outage — rethrow to caller view
+              if (err.status === 402) throw err;
+              // anything else (AI down, network) → fall back to the template engine
+            }
+          }
+          if (!text) text = AJDrafts.generate(r, variant);
           AJStore.saveDraft(r.id, text);
-          AJStore.updateReview(r.id, { draftVariant: variant });
-          return text;
+          AJStore.updateReview(r.id, { draftVariant: variant, draftSource: source });
+          return { text, source };
         }
 
         if (needsDraft && canPost) {
           if (ta) { ta.disabled = true; }
-          setTimeout(() => {
+          setTimeout(async () => {
             if (AJRouter.currentPath() !== "app/inbox/" + r.id) return; // user navigated away
-            const text = generateDraft(0);
-            if (ta && text) {
-              ta.value = text;
-              ta.disabled = false;
-              if (meta) meta.textContent = "AI draft · editable";
+            try {
+              const res = await generateDraft(0);
+              if (ta && res && res.text) {
+                ta.value = res.text;
+                ta.disabled = false;
+                if (meta) meta.textContent = res.source === "ai" ? "AI draft · editable" : "Draft (offline template) · editable";
+              }
+            } catch (err) {
+              if (ta) ta.disabled = false;
+              if (err && err.status === 402) {
+                AJUI.toast({ kind: "error", title: "Trial ended", body: "Renew your plan to generate AI drafts.", actions: [{ label: "Choose plan", primary: true, onClick: () => AJRouter.go("app/settings/billing") }] });
+              }
             }
           }, 700);
         }
@@ -237,7 +275,19 @@ const AJViewsInbox = (() => {
             setTimeout(() => {
               AJStore.saveDraft(r.id, text);
               AJStore.markReplied(r.id, text, "in-app");
-              AJUI.toast({ kind: "success", title: "Reply posted (demo)", body: "Marked as replied. On production this posts through the Google reply API." });
+              if (AJStore.getMode() === "live") {
+                AJUI.toast({
+                  kind: "success",
+                  title: "Reply approved & marked",
+                  body: "Marked as replied. Google auto-posting is in final review — press Copy reply and paste it on Google today.",
+                  actions: [{ label: "Copy reply", primary: true, onClick: async () => {
+                    const ok = await AJUI.copyText(text);
+                    AJUI.toast(ok ? { kind: "success", title: "Copied — paste it in Google" } : { kind: "error", title: "Copy failed" });
+                  } }],
+                });
+              } else {
+                AJUI.toast({ kind: "success", title: "Reply posted (demo)", body: "Marked as replied. On production this posts through the Google reply API." });
+              }
               AJRouter.render();
             }, 600);
           });
@@ -245,13 +295,24 @@ const AJViewsInbox = (() => {
 
         const regen = root.querySelector("#regen");
         if (regen) {
-          regen.addEventListener("click", () => {
+          regen.addEventListener("click", async () => {
             const variant = (r.draftVariant || 0) + 1;
-            const text = generateDraft(variant);
-            if (text) {
-              ta.value = text;
-              if (meta) meta.textContent = "AI draft · editable";
-              AJUI.toast({ kind: "info", title: "New draft ready", body: "Regenerated with a different wording. Review before posting." });
+            regen.disabled = true;
+            try {
+              const res = await generateDraft(variant);
+              if (res && res.text) {
+                ta.value = res.text;
+                if (meta) meta.textContent = res.source === "ai" ? "AI draft · editable" : "Draft (offline template) · editable";
+                AJUI.toast({ kind: "info", title: "New draft ready", body: "Regenerated with a different wording. Review before posting." });
+              }
+            } catch (err) {
+              if (err && err.status === 402) {
+                AJUI.toast({ kind: "error", title: "Trial ended", body: "Renew your plan to generate AI drafts.", actions: [{ label: "Choose plan", primary: true, onClick: () => AJRouter.go("app/settings/billing") }] });
+              } else {
+                AJUI.toast({ kind: "error", title: "Could not regenerate", body: "Try again in a moment." });
+              }
+            } finally {
+              regen.disabled = false;
             }
           });
         }
@@ -335,14 +396,11 @@ const AJViewsInbox = (() => {
   function requestPage() {
     const st = AJStore.state;
     const u = st.user || {};
-    const company = u.company || AJStore.DEMO_COMPANY;
+    const company = AJStore.companyName();
+    const ind = AJStore.industry();
     const link = st.google.reviewLink;
 
-    const messages = [
-      `Thanks for choosing ${company}! If we earned it, a quick Google review means the world to us: ${link}`,
-      `It was a pleasure taking care of the job. Could you spare 30 seconds to share your experience? ${link}`,
-      `We'd love your feedback! Drop us a Google review here: ${link} — it helps neighbors find us.`,
-    ];
+    const messages = ind.requestMsgs(company, link);
 
     const html = `
       ${AJShell("request", `

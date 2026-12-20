@@ -1,4 +1,15 @@
 # Copy this file to .dev.vars for local development. .dev.vars is gitignored.
 # Generate a secret with: openssl rand -base64 32
-BETTER_AUTH_SECRET=replace-with-a-long-random-secret-at-least-32-chars
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
 BETTER_AUTH_URL=http://localhost:8787
+
+# Creem billing (docs/CREEM-SETUP.md). Test-mode values only locally.
+# API key + webhook secret are secrets: Cloudflare secrets in production,
+# never committed. Product IDs come from the Creem dashboard (Products).
+CREEM_API_KEY=creem_test_replace_me
+CREEM_WEBHOOK_SECRET=replace-me
+CREEM_PRODUCT_FOUNDING_STARTER=prod_replace_me
+CREEM_PRODUCT_FOUNDING_PRO=prod_replace_me
+CREEM_PRODUCT_LIFETIME_PRO=prod_replace_me
+# LIVE-PAYMENT GATE: do NOT set CREEM_LIVE_PAYMENTS_APPROVED=true until
+# Abayomi gives separate, explicit go-live approval. Unset = test mode only.

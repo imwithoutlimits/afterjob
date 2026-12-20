@@ -8,5 +8,6 @@ node_modules/
 .vscode/
 .idea/
 dist/
-.wrangler/
 .dev.vars
+*.bak
+.wrangler/
