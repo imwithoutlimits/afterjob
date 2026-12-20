@@ -20,19 +20,20 @@
       "binding": "DB",
       "database_name": "afterjob-db",
       // Created 2026-12-17 in Abayomi's Cloudflare account (US East hint).
-      // Migrations 0001+0002 applied remotely; 0003 (Creem) + 0004 (multi-industry) NOT yet — owner approval pending.
+      // Migrations 0001-0004 applied remotely (0003 Creem + 0004 multi-industry on 2026-12-20).
       "database_id": "331fb23a-c6c8-4f80-b0a6-3b3ea234138e",
       "migrations_dir": "migrations"
     }
   ],
-  // Workers AI: reply drafts generated in-house (src/ai.ts). Enabling
-  // the binding makes `wrangler dev` require a Cloudflare login (the AI
-  // binding runs remotely); without it /api/ai/draft returns a clean
-  // 502 and the client uses its offline template engine. Uncomment
-  // before deploying if AI drafts should be live at launch:
-  // "ai": {
-  //   "binding": "AI"
-  // },
+  // Workers AI: reply drafts generated in-house (src/ai.ts, env.AI).
+  // Enabled 2026-12-20 by Abayomi's approval, before first deploy.
+  // Local dev note: the AI binding runs remotely, so `wrangler dev`
+  // needs a Cloudflare login / remote proxy (`wrangler dev --remote`)
+  // for live drafts; without it /api/ai/draft returns a clean 502 and
+  // the client falls back to its offline template engine.
+  "ai": {
+    "binding": "AI"
+  },
   "vars": {
     // Public base URL of the deployed app. Update when a custom domain
     // is added; BETTER_AUTH_SECRET is a secret and must NOT go here.
