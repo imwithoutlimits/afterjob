@@ -1,0 +1,33 @@
+AfterJob Lead Saver update — apply on top of feature/multi-industry @ b3fddc6
+Unzip at the repo root; paths are preserved. Read docs/LEAD-SAVER-SETUP.md first.
+
+MODIFIED  .assetsignore
+MODIFIED  .dev.vars.example
+MODIFIED  README.md
+MODIFIED  assets/sw.js
+NEW       css/leadsaver.css
+NEW       docs/LEAD-SAVER-DECISIONS.md
+NEW       docs/LEAD-SAVER-SETUP.md
+MODIFIED  index.html
+NEW       js/api-leadsaver.js
+MODIFIED  js/store.js
+NEW       js/views-leadsaver.js
+NEW       migrations/0005_lead_saver.sql
+NEW       n8n/1-afterjob-missed-call.json
+NEW       n8n/2-afterjob-inbound-sms.json
+NEW       n8n/3-afterjob-review-requests.json
+NEW       n8n/4-afterjob-status-callback.json
+MODIFIED  package.json
+MODIFIED  src/auth.ts
+NEW       src/automation-api.ts
+NEW       src/entitlement.ts
+NEW       src/gbp.ts
+NEW       src/internal.ts
+NEW       src/lead-saver.ts
+NEW       src/lib/ai-run.ts
+NEW       src/lib/sms.ts
+NEW       src/posts.ts
+NEW       src/review-requests.ts
+MODIFIED  src/worker.ts
+NEW       tests/leadsaver.test.mjs
+MODIFIED  wrangler.jsonc
