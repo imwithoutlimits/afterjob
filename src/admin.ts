@@ -1,6 +1,6 @@
 import { createAuth, type Env } from "./auth";
 import { isAdminEmail } from "./lib/admin-auth";
-import { resolveAgencyGroupId, setAgencyGroupId } from "./lib/agency";
+import { agencyStateOut, resolveAgencyGroupId, setAgencyGroupId } from "./lib/agency";
 
 /**
  * Admin dashboard API — members/accounts overview for the owner only.
@@ -42,6 +42,11 @@ function memberOut(r: Row) {
           currentPeriodEndAt: r.current_period_end_at ?? null,
           onboardingComplete: !!r.onboarding_complete,
           googleStatus: r.google_status || "disconnected",
+          googleLocationName: r.google_location_name || "",
+          googleReviewLink: r.google_review_link || "",
+          agencyAdded: r.agency_status === "verified",
+          agencyAddedAt: r.agency_added_at ?? null,
+          agency: agencyStateOut(r),
           createdAt: r.business_created_at,
         }
       : null,
@@ -61,6 +66,42 @@ export async function handleAdminApi(request: Request, env: Env): Promise<Respon
     return json({ ok: true, agencyGroupId: id });
   }
 
+  if (url.pathname === "/api/admin/agency/review" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as Row;
+    const businessId = String(body.businessId || "");
+    const action = String(body.action || "");
+    if (!businessId || !["verify", "reject"].includes(action)) {
+      return json({ error: "businessId and action verify|reject are required" }, 400);
+    }
+    const business = await env.DB.prepare("SELECT * FROM business WHERE id = ?")
+      .bind(businessId).first<Row>();
+    if (!business) return json({ error: "Business not found" }, 404);
+    if (business.agency_status !== "pending_verification") {
+      return json({ error: "This business is not pending agency verification" }, 409);
+    }
+    const now = Date.now();
+    const actor = session.user.email;
+    if (action === "verify") {
+      await env.DB.prepare(
+        `UPDATE business SET agency_status = 'verified', agency_verified_at = ?,
+           agency_rejected_at = NULL, agency_rejection_note = '',
+           agency_reviewed_by = ?, agency_reviewed_at = ?, updated_at = ?
+         WHERE id = ? AND agency_status = 'pending_verification'`,
+      ).bind(now, actor, now, now, businessId).run();
+    } else {
+      const note = String(body.note || "").trim().slice(0, 500) ||
+        "It looks like AfterJob has not been added yet, or it was not added correctly. Please try again with the Agency Group ID, or contact us and we'll help you get it done correctly.";
+      await env.DB.prepare(
+        `UPDATE business SET agency_status = 'rejected', agency_verified_at = NULL,
+           agency_rejected_at = ?, agency_rejection_note = ?,
+           agency_reviewed_by = ?, agency_reviewed_at = ?, updated_at = ?
+         WHERE id = ? AND agency_status = 'pending_verification'`,
+      ).bind(now, note, actor, now, now, businessId).run();
+    }
+    const fresh = await env.DB.prepare("SELECT * FROM business WHERE id = ?").bind(businessId).first<Row>();
+    return json({ ok: true, businessId, agency: agencyStateOut(fresh || {}) });
+  }
+
   if (url.pathname !== "/api/admin/members" || request.method !== "GET") {
     return json({ error: "Not found" }, 404);
   }
@@ -74,7 +115,12 @@ export async function handleAdminApi(request: Request, env: Env): Promise<Respon
             b.id AS business_id, b.company, b.industry, b.industry_label, b.city,
             b.plan, b.billing_status, b.billing_plan_key, b.plan_price_cents,
             b.founding_lifetime, b.trial_ends_at, b.current_period_end_at,
-            b.onboarding_complete, b.google_status, b.created_at AS business_created_at
+            b.onboarding_complete, b.google_status, b.google_location_name,
+            b.google_review_link, b.agency_status, b.agency_added_at,
+            b.agency_verified_at, b.agency_rejected_at, b.agency_rejection_note,
+            b.agency_profile_name, b.agency_profile_link, b.agency_reviewed_by,
+            b.agency_reviewed_at,
+            b.created_at AS business_created_at
        FROM user u
        LEFT JOIN business b ON b.user_id = u.id
       ORDER BY u.created_at DESC
@@ -105,12 +151,16 @@ export async function handleAdminApi(request: Request, env: Env): Promise<Respon
       all.filter((m) => m.business?.foundingLifetime).length,
     ),
     lifetimeSpotsTotal: 10,
+    agencyAdded: all.filter((m) => m.business?.agency?.status === "verified").length,
+    agencyPending: all.filter((m) => m.business?.agency?.status === "pending_verification").length,
+    agencyRejected: all.filter((m) => m.business?.agency?.status === "rejected").length,
+    agencyNotAdded: all.filter((m) => m.business && m.business.agency?.status === "not_added").length,
   };
 
   let members = all;
   if (q) {
     members = members.filter((m) =>
-      [m.email, m.name, m.business?.company, m.business?.industry, m.business?.city]
+      [m.email, m.name, m.business?.company, m.business?.industry, m.business?.city, m.business?.agency?.profileName]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -124,6 +174,10 @@ export async function handleAdminApi(request: Request, env: Env): Promise<Respon
       if (status === "founding")
         return !!m.business?.planKey && FOUNDING_KEYS.includes(String(m.business.planKey));
       if (status === "lifetime") return !!m.business?.foundingLifetime;
+      if (status === "agency-added" || status === "agency-verified") return m.business?.agency?.status === "verified";
+      if (status === "agency-pending") return m.business?.agency?.status === "pending_verification";
+      if (status === "agency-rejected") return m.business?.agency?.status === "rejected";
+      if (status === "agency-not-added") return !!m.business && m.business.agency?.status === "not_added";
       return s === status;
     });
   }

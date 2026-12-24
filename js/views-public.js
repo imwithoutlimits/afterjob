@@ -784,7 +784,7 @@ const AJViewsPublic = (() => {
           </div>
           <button type="button" class="btn btn-primary btn-lg" id="ob-google">${icon("google", 18)} Continue with Google</button>
           <p class="ob-note">This step is required — AfterJob needs Google to pull your reviews.${isLive() ? " Google sync is being finalized; for now the inbox is preloaded with sample data for your industry and manual import." : " This is a demo, so no real Google account is touched."}</p>
-          <div data-agency-card></div>
+          <div data-agency-card data-agency-context="prompt"></div>
         </div>`;
     } else if (step === 3) {
       const g = AJStore.state.google;

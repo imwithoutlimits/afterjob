@@ -1,5 +1,6 @@
 import { createAuth, type Env } from "./auth";
 import { isIndustryId } from "./industries";
+import { agencyClaimedAt, agencyStateOut, normalizeAgencyStatus, resolveAgencyGroupId } from "./lib/agency";
 
 /**
  * AfterJob app-data API (step 5).
@@ -57,6 +58,7 @@ function businessOut(r: Row) {
       foundingLifetime: !!r.founding_lifetime,
       currentPeriodEndAt: r.current_period_end_at ?? null,
     },
+    agency: agencyStateOut(r),
     onboardingStep: r.onboarding_step,
     onboardingComplete: !!r.onboarding_complete,
     createdAt: r.created_at,
@@ -302,6 +304,64 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
 
   if (path === "/api/me" && request.method === "GET") {
     return json(await fullState(env, user));
+  }
+
+  if (path === "/api/me/agency" && request.method === "GET") {
+    return json({
+      agencyGroupId: await resolveAgencyGroupId(env),
+      ...agencyStateOut(business),
+      programmaticVerification: {
+        available: false,
+        reason: "Google Business Profile API agency-membership verification is not available yet; AfterJob verifies manually in the agency account.",
+      },
+    });
+  }
+
+  if (path === "/api/me/agency" && request.method === "POST") {
+    const action = String(body.action || (body.added === true ? "claim" : body.added === false ? "reset" : ""));
+    const now = Date.now();
+    const currentStatus = normalizeAgencyStatus(business.agency_status);
+
+    if (action === "reset" || action === "withdraw") {
+      await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE business SET agency_status = 'not_added', agency_added_at = NULL,
+             agency_verified_at = NULL, agency_rejected_at = NULL,
+             agency_rejection_note = '', agency_reviewed_by = NULL,
+             agency_reviewed_at = NULL, updated_at = ? WHERE id = ?`,
+        ).bind(now, businessId),
+      ]);
+      const fresh = await env.DB.prepare("SELECT * FROM business WHERE id = ?").bind(businessId).first<Row>();
+      return json({ ok: true, agencyGroupId: await resolveAgencyGroupId(env), ...agencyStateOut(fresh || {}) });
+    }
+
+    if (action !== "claim") return json({ error: "Unknown agency action" }, 400);
+    if (currentStatus === "verified") {
+      return json({ ok: true, agencyGroupId: await resolveAgencyGroupId(env), ...agencyStateOut(business) });
+    }
+
+    const profileName = String(body.profileName ?? business.agency_profile_name ?? "").trim().slice(0, 160);
+    const profileLink = String(body.profileLink ?? business.agency_profile_link ?? "").trim().slice(0, 500);
+    if (profileLink) {
+      let parsed: URL;
+      try { parsed = new URL(profileLink); } catch { return json({ error: "Google profile link is not a valid URL" }, 400); }
+      if (parsed.protocol !== "https:") return json({ error: "Google profile link must start with https://" }, 400);
+    }
+
+    const claimedAt = agencyClaimedAt(currentStatus, business.agency_added_at, now);
+    await env.DB.prepare(
+        `UPDATE business SET agency_status = 'pending_verification',
+           agency_added_at = ?, agency_verified_at = NULL, agency_rejected_at = NULL,
+           agency_rejection_note = '', agency_profile_name = ?, agency_profile_link = ?,
+           agency_reviewed_by = NULL, agency_reviewed_at = NULL, updated_at = ?
+         WHERE id = ?`,
+    ).bind(claimedAt, profileName, profileLink, now, businessId).run();
+    const fresh = await env.DB.prepare("SELECT * FROM business WHERE id = ?").bind(businessId).first<Row>();
+    return json({
+      ok: true,
+      agencyGroupId: await resolveAgencyGroupId(env),
+      ...agencyStateOut(fresh || {}),
+    });
   }
 
   if (path === "/api/me/business" && request.method === "PUT") {

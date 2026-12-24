@@ -32,6 +32,14 @@ const AJViewsAdmin = (() => {
     return PLAN_LABEL[b.planKey] || (b.plan === "trial" ? "Trial" : esc(b.plan || "—"));
   };
 
+  const agencyPill = (a) => {
+    const status = (a && a.status) || "not_added";
+    if (status === "verified") return `<span class="pill pill-green">Verified</span><span class="muted small block">${esc(fmtDate(a.verifiedAt))}</span>`;
+    if (status === "pending_verification") return `<span class="pill pill-amber">Pending</span><span class="muted small block">Claimed ${esc(fmtDate(a.claimedAt))}</span>`;
+    if (status === "rejected") return `<span class="pill pill-red">Rejected</span><span class="muted small block">${esc(fmtDate(a.rejectedAt))}</span>`;
+    return '<span class="pill">Not added</span>';
+  };
+
   function admin() {
     if (!isAdmin()) {
       return { html: AJShell("admin", `<div class="page-head"><div><h1>Admin</h1></div></div>
@@ -54,6 +62,10 @@ const AJViewsAdmin = (() => {
             <option value="all">All members</option><option value="active">Active</option>
             <option value="trialing">Trialing</option><option value="cancelled">Cancelled</option>
             <option value="founding">Founding</option><option value="lifetime">Lifetime</option>
+            <option value="agency-pending">Agency pending verification</option>
+            <option value="agency-added">Agency verified</option>
+            <option value="agency-rejected">Agency rejected</option>
+            <option value="agency-not-added">Agency not added</option>
           </select></div>
       </div>
       <div id="admin-list"><div class="card empty-state"><span class="spinner"></span></div></div>`);
@@ -70,7 +82,11 @@ const AJViewsAdmin = (() => {
           cell(t.active, "Active") + cell(t.trialing, "Trialing") +
           cell(t.cancelled, "Cancelled") +
           cell(`${t.founding}/${t.foundingSpotsTotal}`, "Founding spots") +
-          cell(`${t.lifetime}/${t.lifetimeSpotsTotal}`, "Lifetime spots");
+          cell(`${t.lifetime}/${t.lifetimeSpotsTotal}`, "Lifetime spots") +
+          cell(t.agencyPending ?? 0, "Agency pending") +
+          cell(t.agencyAdded ?? 0, "Agency verified") +
+          cell(t.agencyRejected ?? 0, "Agency rejected") +
+          cell(t.agencyNotAdded ?? 0, "Agency not added");
       };
 
       const renderList = () => {
@@ -79,12 +95,13 @@ const AJViewsAdmin = (() => {
           return;
         }
         listEl.innerHTML = `<div class="card admin-table-card"><table class="admin-table">
-          <thead><tr><th>Member</th><th>Business</th><th>Plan</th><th>Status</th><th>Joined</th><th>Last session</th></tr></thead>
+          <thead><tr><th>Member</th><th>Business</th><th>Plan</th><th>Status</th><th>Agency</th><th>Joined</th><th>Last session</th></tr></thead>
           <tbody>${members.map((m, i) => `<tr data-member="${i}" tabindex="0" role="button" aria-label="View ${esc(m.email)}">
             <td><strong>${esc(m.name || "—")}</strong><span class="muted small block">${esc(m.email)}</span></td>
             <td>${m.business ? `<strong>${esc(m.business.company || "—")}</strong><span class="muted small block">${esc(m.business.industryLabel || m.business.industry || "")}${m.business.city ? " · " + esc(m.business.city) : ""}</span>` : '<span class="muted">No business yet</span>'}</td>
             <td>${esc(planText(m))}</td>
             <td>${m.business ? statusPill(m.business.billingStatus) : "—"}</td>
+            <td>${m.business ? agencyPill(m.business.agency) : "—"}</td>
             <td class="muted small">${esc(fmtDate(m.createdAt))}</td>
             <td class="muted small">${m.lastSessionAt ? esc(relTime(m.lastSessionAt)) : "Never"}</td>
           </tr>`).join("")}</tbody></table></div>`;
@@ -146,9 +163,59 @@ const AJViewsAdmin = (() => {
             ${row("Period ends", b.currentPeriodEndAt ? fmtDate(b.currentPeriodEndAt) : null)}
             ${row("Onboarding", b.onboardingComplete ? "Complete" : "Not finished")}
             ${row("Google", b.googleStatus)}
+            ${row("Agency status", (b.agency && b.agency.status || "not_added").replace(/_/g, " "))}
+            ${row("Agency claimed", b.agency && b.agency.claimedAt ? fmtDate(b.agency.claimedAt) : null)}
+            ${row("Agency verified", b.agency && b.agency.verifiedAt ? fmtDate(b.agency.verifiedAt) : null)}
+            ${row("Agency rejected", b.agency && b.agency.rejectedAt ? fmtDate(b.agency.rejectedAt) : null)}
+            ${row("Rejection note", b.agency && b.agency.rejectionNote)}
+            ${row("GBP profile name", (b.agency && b.agency.profileName) || b.googleLocationName)}
+            ${row("Reviewed by", b.agency && b.agency.reviewedBy)}
+            ${row("Reviewed at", b.agency && b.agency.reviewedAt ? fmtDate(b.agency.reviewedAt) : null)}
           </div>
+          ${b.agency && b.agency.status === "pending_verification" ? `
+            <div class="admin-agency-review">
+              <h4>Agency verification queue</h4>
+              <p class="muted small">Check this business in the Google agency account, then verify only if AfterJob is genuinely there.</p>
+              ${(b.agency.profileLink || b.googleReviewLink) ? `<p><a href="${esc(b.agency.profileLink || b.googleReviewLink)}" target="_blank" rel="noopener noreferrer">Open Google profile / review link</a></p>` : ""}
+              <div class="field"><label for="admin-agency-note">Rejection note (shown to owner if rejected)</label>
+                <textarea id="admin-agency-note" rows="3" maxlength="500" placeholder="It looks like AfterJob has not been added yet, or it was not added correctly…"></textarea></div>
+              <div class="agency-actions">
+                <button type="button" class="btn btn-primary" id="admin-agency-verify">${icon("check", 15)} Verify agency access</button>
+                <button type="button" class="btn btn-secondary" id="admin-agency-reject">Reject</button>
+              </div>
+            </div>` : ""}
           <div class="modal-actions"><button type="button" class="btn btn-primary" id="admin-detail-close">Close</button></div>`);
         dlg.el.querySelector("#admin-detail-close").addEventListener("click", dlg.close);
+        const review = async (action) => {
+          const verifyBtn = dlg.el.querySelector("#admin-agency-verify");
+          const rejectBtn = dlg.el.querySelector("#admin-agency-reject");
+          if (verifyBtn) verifyBtn.disabled = true;
+          if (rejectBtn) rejectBtn.disabled = true;
+          try {
+            const res = await fetch("/api/admin/agency/review", {
+              method: "POST", credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                businessId: b.id, action,
+                note: (dlg.el.querySelector("#admin-agency-note") || {}).value || "",
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+            toast({ kind: "success", title: action === "verify" ? "Agency access verified" : "Agency claim rejected",
+              body: action === "verify" ? "The owner's prompt will now disappear." : "The prompt returns to the owner with your note." });
+            dlg.close();
+            await load();
+          } catch (e) {
+            toast({ kind: "error", title: "Review failed", body: e.message });
+            if (verifyBtn) verifyBtn.disabled = false;
+            if (rejectBtn) rejectBtn.disabled = false;
+          }
+        };
+        const verifyBtn = dlg.el.querySelector("#admin-agency-verify");
+        const rejectBtn = dlg.el.querySelector("#admin-agency-reject");
+        if (verifyBtn) verifyBtn.addEventListener("click", () => review("verify"));
+        if (rejectBtn) rejectBtn.addEventListener("click", () => review("reject"));
       };
       listEl.addEventListener("click", (ev) => {
         const tr = ev.target.closest("[data-member]");
