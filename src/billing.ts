@@ -11,12 +11,21 @@ import { ensureBusiness } from "./api";
  * launch price $99" so the two $49s never confuse). $999 lifetime scoped
  * to the review suite (Starter+Pro features), one location, fair-use;
  * Growth telephony is a founding add-on, not in lifetime.
- *   - 14-day trial, CARD UPFRONT (Abayomi, 2026-12-24: business owners):
- *     trial configured on the Creem subscription products
+ *   - Regular plans ($49/$99/$199, incl. annual): 14-day trial, CARD
+ *     UPFRONT (Abayomi, 2026-12-24: business owners): trial configured
+ *     on the regular Creem subscription products
  *     (trial_period_days = 14); card required at checkout, no charge for
  *     14 days, cancel anytime before day 14.
- *   - 30-day money-back guarantee from first charge (2026-12-24: owners
- *     judge on a monthly review cycle; trial + guarantee stack).
+ *   - Founding plans ($29/$49 locked for life, $999 lifetime): NO free
+ *     trial (Abayomi, 2026-12-24 — the discount is the deal). The Creem
+ *     founding products have trial_period_days removed, so the first
+ *     month is charged today at checkout. foundingTrialDays: 0 records
+ *     this; trialDays (14) remains the regular-plan trial and the
+ *     webhook fallback for a regular subscription.trialing event.
+ *   - 30-day money-back guarantee from first charge on every plan,
+ *     founding included (2026-12-24: owners judge on a monthly review
+ *     cycle; on regular plans trial + guarantee stack, on founding the
+ *     guarantee runs from today's first charge).
  *   - Price-rise trigger: "Launch pricing is for the founding cohort.
  *     When the 20 founding spots fill — or January 31, whichever comes
  *     first — prices go up for everyone after. Founding members keep
@@ -54,7 +63,11 @@ import { ensureBusiness } from "./api";
  */
 
 export const FOUNDING_TERMS = {
+  // Regular plans only: 14-day card-upfront trial (see header).
   trialDays: 14,
+  // Founding $29/$49/$999: no free trial — charged today, 30-day
+  // money-back guarantee still applies from that first charge.
+  foundingTrialDays: 0,
   lifetimeSpotCap: 10,
   plans: {
     starter: { plan: "starter", priceCents: 4900, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_STARTER" },

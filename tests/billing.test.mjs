@@ -119,7 +119,8 @@ await test("terms are exactly the confirmed founding terms", async () => {
   assert.equal(FOUNDING_TERMS.plans["founding-starter"].priceCents, 2900);
   assert.equal(FOUNDING_TERMS.plans["founding-pro"].priceCents, 4900);
   assert.equal(FOUNDING_TERMS.plans["lifetime-pro"].priceCents, 99900);
-  assert.equal(FOUNDING_TERMS.trialDays, 14);
+  assert.equal(FOUNDING_TERMS.trialDays, 14); // regular plans
+  assert.equal(FOUNDING_TERMS.foundingTrialDays, 0); // founding: no trial, charged today
   assert.equal(FOUNDING_TERMS.lifetimeSpotCap, 10);
 });
 
@@ -239,20 +240,20 @@ await test("reservation blocks an 11th checkout before money is taken", async ()
   assert.equal(again, 1);
 });
 
-await test("subscription trialing -> paid -> canceled lifecycle + 14-day trial", async () => {
+await test("regular subscription trialing -> paid -> canceled lifecycle + 14-day trial", async () => {
   const db = makeDb(); const env = makeEnv(db); seedBusiness(db, 1);
   const sub = (eventType, id, extra = {}) => ({
     id, eventType,
     object: {
-      id: "sub_1", product: { id: "prod_pro" }, customer: { id: "cust_1" },
-      metadata: { business_id: "biz-1", plan_key: "founding-pro" }, ...extra,
+      id: "sub_1", product: { id: "prod_launch_pro" }, customer: { id: "cust_1" },
+      metadata: { business_id: "biz-1", plan_key: "pro" }, ...extra,
     },
   });
   await handleCreemWebhook(signedRequest(sub("subscription.trialing", "evt_t")), env);
   let biz = db.sqlite.prepare("SELECT * FROM business WHERE id='biz-1'").get();
   assert.equal(biz.plan, "pro");
   assert.equal(biz.billing_status, "trialing");
-  assert.equal(biz.plan_price_cents, 4900);
+  assert.equal(biz.plan_price_cents, 9900);
   const trialDays = Math.round((biz.trial_ends_at - Date.now()) / 864e5);
   assert.equal(trialDays, 14);
 
