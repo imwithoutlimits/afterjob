@@ -5,12 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AfterJob — Review inbox for local businesses</title>
   <meta name="description" content="New Google reviews in one place. AI drafts the reply in your trade's voice. You approve in one tap. Built for single-location local businesses — HVAC, plumbing, dental, med spas, solar, roofing and 13 more industries.">
-  <meta name="theme-color" content="#0F1B2D">
+  <meta name="theme-color" content="#FAFAFA">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="manifest" href="assets/manifest.webmanifest">
+  <!-- zero-FOUC theme bootstrap (Grok graft): stored choice, else system -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("afterjob.theme") || localStorage.getItem("afterjob-theme");
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = t === "dark" ? "#09090B" : "#FAFAFA";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/leadsaver.css">
+  <link rel="stylesheet" href="css/grok-landing.css">
 </head>
 <body>
   <div id="app">
