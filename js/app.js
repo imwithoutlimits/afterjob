@@ -35,7 +35,7 @@ function AJShell(active, contentHtml) {
     ${u.plan === "trial" && !AJStore.isTrialExpired() ? '<button type="button" data-demo="expire">Expire trial now (test paywall)</button>' : ""}
     <button type="button" data-demo="reset" class="demo-danger">Reset demo data</button>`;
 
-  const titles = { inbox: "Inbox", request: "Review request", settings: "Settings" };
+  const titles = { inbox: "Inbox", request: "Review request", leads: "Leads", posts: "Google posts", settings: "Settings" };
 
   return `
     <div class="app-shell">
@@ -53,13 +53,13 @@ function AJShell(active, contentHtml) {
         <div class="sidebar-foot">
           <div class="plan-chip">${planLabel}</div>
           ${live ? '<div class="mode-chip mode-live">Live · Cloudflare</div>' : '<div class="mode-chip mode-demo">Demo mode</div>'}
-          <button type="button" class="btn btn-ghost btn-sm btn-block" id="signout">${icon("logout", 14)} Sign out</button>
+          <button type="button" class="btn btn-ghost btn-sm btn-block" data-signout>${icon("logout", 14)} Sign out</button>
         </div>
       </aside>
       <div class="app-main">
         <header class="topbar">
           <span class="topbar-title">${titles[active] || ""}</span>
-          <span class="topbar-actions"><button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle light and dark theme">${icon("moon",16)}</button></span>
+          <span class="topbar-actions"><button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle light and dark theme">${icon("moon",16)}</button><button type="button" class="btn btn-secondary btn-sm signout-btn" data-signout aria-label="Sign out">${icon("logout",15)}<span>Sign out</span></button></span>
           ${live ? "" : `
           <details class="demo-menu" id="demo-menu">
             <summary class="btn btn-ghost btn-sm" aria-label="Demo tools">${icon("wrench", 14)} Demo tools</summary>
@@ -441,7 +441,7 @@ async function bootLiveSession() {
       return;
     }
     // sign out
-    if (e.target.closest("#signout")) {
+    if (e.target.closest("[data-signout]")) {
       const done = () => {
         AJStore.wipeAll();
         AJUI.toast({ kind: "info", title: "Signed out" });
