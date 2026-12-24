@@ -34,6 +34,7 @@ export interface Env {
   GBP_POSTING_ENABLED?: string;   // "true" only after Google access is approved
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_AGENCY_GROUP_ID?: string; // 10-digit agency/group ID owners add in GBP Manager
 }
 
 /**

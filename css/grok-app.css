@@ -275,3 +275,12 @@ html[data-theme="dark"] .callout-card { background: var(--surface-2); border: 1p
   .admin-table tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
   .admin-table td { display: block; border-bottom: none; padding: 4px 16px; }
 }
+
+/* Google Agency Group ID card — all users, light + dark */
+.agency-card { padding: 18px; margin: 0 0 16px; }
+.agency-card h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.agency-id-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0; }
+.agency-id { font-family: var(--mono); font-size: 24px; font-weight: 700; letter-spacing: .14em; color: var(--ink); background: var(--primary-soft); border: 1px dashed var(--border-strong); border-radius: var(--r-input); padding: 10px 16px; }
+.agency-steps { margin: 0 0 10px; padding-left: 20px; color: var(--ink); font-size: 14px; line-height: 1.65; }
+.agency-steps li { margin-bottom: 4px; }
+@media (max-width: 480px) { .agency-id { font-size: 20px; } .agency-id-row .btn { flex: 1; justify-content: center; } }

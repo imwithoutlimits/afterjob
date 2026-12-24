@@ -1,5 +1,6 @@
 import { createAuth, type Env } from "./auth";
 import { isAdminEmail } from "./lib/admin-auth";
+import { resolveAgencyGroupId, setAgencyGroupId } from "./lib/agency";
 
 /**
  * Admin dashboard API — members/accounts overview for the owner only.
@@ -52,6 +53,13 @@ export async function handleAdminApi(request: Request, env: Env): Promise<Respon
   const session = await createAuth(env).api.getSession({ headers: request.headers });
   if (!session?.user) return json({ error: "Unauthorized" }, 401);
   if (!isAdminEmail(session.user.email)) return json({ error: "Forbidden" }, 403);
+
+  if (url.pathname === "/api/admin/config" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as Row;
+    const id = await setAgencyGroupId(env, body.agencyGroupId).catch(() => null);
+    if (!id) return json({ error: "Agency Group ID must be exactly 10 digits" }, 400);
+    return json({ ok: true, agencyGroupId: id });
+  }
 
   if (url.pathname !== "/api/admin/members" || request.method !== "GET") {
     return json({ error: "Not found" }, 404);
@@ -120,5 +128,5 @@ export async function handleAdminApi(request: Request, env: Env): Promise<Respon
     });
   }
 
-  return json({ totals, members });
+  return json({ totals, members, agencyGroupId: await resolveAgencyGroupId(env) });
 }

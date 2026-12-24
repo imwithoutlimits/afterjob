@@ -41,6 +41,11 @@ const AJViewsAdmin = (() => {
       <div class="page-head"><div><h1>Admin</h1>
         <p class="page-sub">Members, plans and founding spots across AfterJob. Owner account only.</p></div></div>
       <div class="admin-totals" id="admin-totals"><div class="card empty-state"><span class="spinner"></span></div></div>
+      <div class="card admin-tools" style="grid-template-columns:1fr auto;align-items:end">
+        <div class="field"><label for="admin-agency-id">Google Agency Group ID (shown to every owner)</label>
+          <input id="admin-agency-id" type="text" inputmode="numeric" maxlength="12" placeholder="10-digit ID — leave unset to show 'ID coming soon'" autocomplete="off"></div>
+        <button type="button" class="btn btn-primary" id="admin-agency-save">Save ID</button>
+      </div>
       <div class="card admin-tools">
         <div class="field"><label for="admin-q">Search members</label>
           <input id="admin-q" type="search" placeholder="Email, name, business, city…" autocomplete="off"></div>
@@ -94,12 +99,29 @@ const AJViewsAdmin = (() => {
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
           members = data.members || [];
+          const idInput = root.querySelector("#admin-agency-id");
+          if (idInput && document.activeElement !== idInput) idInput.value = data.agencyGroupId || "";
           renderTotals(data.totals);
           renderList();
         } catch (e) {
           listEl.innerHTML = `<div class="banner banner-warn">${esc(e.message)}</div>`;
         }
       };
+
+      root.querySelector("#admin-agency-save").addEventListener("click", async (ev) => {
+        const btn = ev.currentTarget; btn.disabled = true;
+        try {
+          const res = await fetch("/api/admin/config", {
+            method: "POST", credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agencyGroupId: root.querySelector("#admin-agency-id").value }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+          toast({ kind: "success", title: "Agency Group ID saved", body: "Owners now see " + data.agencyGroupId + " on their Agency card." });
+        } catch (e) { toast({ kind: "error", title: "Could not save ID", body: e.message }); }
+        finally { btn.disabled = false; }
+      });
 
       let debounce = null;
       root.querySelector("#admin-q").addEventListener("input", () => {

@@ -5,6 +5,7 @@ import { handleAiDraft } from "./ai";
 import { handleInternal } from "./internal";
 import { handleAutomationApi } from "./automation-api";
 import { handleAdminApi } from "./admin";
+import { resolveAgencyGroupId } from "./lib/agency";
 import { runWeeklyPostDrafts } from "./posts";
 
 /**
@@ -58,6 +59,15 @@ export default {
 
     if (url.pathname.startsWith("/api/billing/")) {
       return handleBilling(request, env);
+    }
+
+    if (url.pathname === "/api/agency-id" && request.method === "GET") {
+      // Public by design: every owner needs this ID to add AfterJob in
+      // Google Business Profile Manager. Null until the admin sets it.
+      return Response.json(
+        { agencyGroupId: await resolveAgencyGroupId(env) },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     if (url.pathname.startsWith("/api/admin/")) {
