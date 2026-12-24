@@ -125,6 +125,10 @@
     mountPublic(AJPublic.renderLanding);
     setTimeout(() => document.getElementById("demo-workspace")?.scrollIntoView({ behavior: "smooth" }), 50);
   });
+  AJRouter.register("/founding", () => {
+    mountPublic(AJPublic.renderLanding);
+    setTimeout(() => document.getElementById("founding")?.scrollIntoView({ behavior: "smooth" }), 50);
+  });
   AJRouter.register("/workflows", () => {
     mountPublic(AJPublic.renderLanding);
     setTimeout(() => document.getElementById("product")?.scrollIntoView({ behavior: "smooth" }), 50);
