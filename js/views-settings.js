@@ -1,696 +1,204 @@
-/* ============================================================
-   AfterJob — Settings views (PRD §6.9):
-   Profile · AI Voice · Notifications (email / SMS / push /
-   NOTIFICATION SOUND tone picker) · Integrations · Billing ·
-   Danger zone. Tabs map to /app/settings/:tab, with
-   /app/settings/integrations and /app/settings/billing as the
-   PRD's dedicated routes.
-   ============================================================ */
+/* ------------------------------------------------------------------
+   AfterJob Settings — business profile (17 verticals), notifications
+   (AJNotify tones + push approval guard + OS limitation notes),
+   integrations (Google disconnect -> read-only, Twilio, n8n, AI
+   offline-fallback test), Creem billing (trial, 402 simulation,
+   legacy pricing audit note), demo controls (forcedemo, reset).
+   ------------------------------------------------------------------ */
+(function (global) {
+  'use strict';
+  var AJ = global.AJ = global.AJ || {};
+  var ui = AJ.ui, esc = ui.escapeHtml;
 
-const AJViewsSettings = (() => {
-  "use strict";
-  const { esc, icon, switchHtml, relTime } = AJUI;
+  AJ.views = AJ.views || {};
+  AJ.views.settings = function (root, ctx) {
+    var b = AJ.state.business || {}, st = AJ.state.settings || {}, it = AJ.state.integrations || {};
+    var plan = AJ.state.plan || { tier: 'pro', trial: { total: 14, day: 3, cardOnFile: true } };
+    var toneKeys = Object.keys(ui.AJNotify.tones);
 
-  const TABS = [
-    { id: "profile", label: "Profile", icon: "user" },
-    { id: "voice", label: "AI voice", icon: "mic" },
-    { id: "notifications", label: "Notifications", icon: "bell" },
-    { id: "integrations", label: "Integrations", icon: "link" },
-    { id: "billing", label: "Billing", icon: "dollar" },
-    { id: "danger", label: "Danger zone", icon: "trash" },
-  ];
+    root.innerHTML = '<div class="section" style="max-width:860px;padding-top:26px">' +
+      '<h2 style="font-size:21px;margin-bottom:4px">Settings</h2>' +
+      '<div class="small muted" style="margin-bottom:16px">' + (ctx.demo ? 'Demo workspace — changes live until you reset demo data.' : 'Saved to your workspace on the server.') + '</div>' +
 
-  /* ---------- tone picker builders (the new feature) ---------- */
+      /* ---- business profile ---- */
+      '<div class="card card-pad" style="margin-bottom:14px"><b class="card-title">' + ui.icon('store', 15) + ' Business profile</b>' +
+      '<div class="pillars" style="grid-template-columns:1fr 1fr;margin-top:14px">' +
+      '<div class="field"><label class="label" for="aj-set-name">Business name</label><input class="input" id="aj-set-name" value="' + esc(b.name || '') + '"></div>' +
+      '<div class="field"><label class="label" for="aj-set-vert">Vertical</label><select class="select" id="aj-set-vert">' +
+      AJ.verticals.map(function (v) { return '<option value="' + v[0] + '"' + (v[0] === b.vertical ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label class="label" for="aj-set-city">City</label><input class="input" id="aj-set-city" value="' + esc(b.city || '') + '"></div>' +
+      '<div class="field"><label class="label" for="aj-set-phone">Public phone</label><input class="input" id="aj-set-phone" value="' + esc(b.phone || '') + '"></div></div>' +
+      '<button class="btn btn-primary btn-sm" id="aj-set-save" style="margin-top:14px">Save profile</button></div>' +
 
-  function toneGrid(selectedId, groupLabel, idPrefix) {
-    return `
-      <div class="tone-grid" role="radiogroup" aria-label="${esc(groupLabel)}">
-        ${AJTones.catalog.map((t) => `
-          <button type="button" class="tone-card ${t.id === selectedId ? "selected" : ""}"
-                  role="radio" aria-checked="${t.id === selectedId}"
-                  data-tone="${t.id}" data-prefix="${idPrefix}">
-            <span class="tone-play" data-play="${t.id}" role="button" tabindex="0"
-                  aria-label="Preview ${esc(t.name)}">${icon("play", 13)}</span>
-            <span class="tone-name">${esc(t.name)}</span>
-            <span class="tone-desc">${esc(t.desc)}</span>
-            <span class="tone-check">${icon("check", 12)}</span>
-          </button>`).join("")}
-      </div>`;
-  }
+      /* ---- notifications ---- */
+      '<div class="card card-pad" style="margin-bottom:14px" id="notify"><b class="card-title">' + ui.icon('bell', 15) + ' Notifications &amp; sounds</b>' +
+      '<div class="pillars" style="grid-template-columns:1fr 1fr;margin-top:14px">' +
+      '<div class="field"><label class="label" for="aj-set-tone">Tone</label><select class="select" id="aj-set-tone">' +
+      toneKeys.map(function (t) { return '<option value="' + t + '"' + (t === st.tone ? ' selected' : '') + '>' + t.charAt(0).toUpperCase() + t.slice(1) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label class="label" for="aj-set-vol">Volume (' + Math.round((st.volume || .5) * 100) + '%)</label>' +
+      '<input class="input" id="aj-set-vol" type="range" min="0" max="1" step="0.05" value="' + (st.volume == null ? .5 : st.volume) + '" style="padding:0;height:auto"></div></div>' +
+      '<div class="stack" style="margin-top:12px;gap:10px">' +
+      '<label class="between card card-pad" style="padding:10px 13px;cursor:pointer"><span class="small"><b>Mute all tones</b> — visual pulse stays on as the accessibility fallback</span>' +
+      '<span class="toggle"><input type="checkbox" id="aj-set-mute"' + (st.muted ? ' checked' : '') + '><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label>' +
+      '<label class="between card card-pad" style="padding:10px 13px;cursor:pointer"><span class="small"><b>Urgent pulse for critical reviews (1-3\u2605)</b> — tone repeats, edge flash</span>' +
+      '<span class="toggle"><input type="checkbox" id="aj-set-urgent"' + (st.urgentPulse ? ' checked' : '') + '><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label></div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn btn-sm" id="aj-tone-test">Test tone</button>' +
+      '<button class="btn btn-sm" id="aj-tone-urgent">Test urgent pulse</button>' +
+      '<button class="btn btn-sm btn-ghost" id="aj-push-test">Test approval push</button></div>' +
+      '<div class="xsmall muted" style="margin-top:10px">OS push limits: desktop web push may not play sounds or badges on every OS, and iOS shows banners only when the browser is foregrounded. In-app tones and the screen-edge pulse always work — the notification <b>routes attention to the approval drawer and never approves anything itself</b>.</div></div>' +
 
-  function wireToneGrid(root, idPrefix, onChange) {
-    root.querySelectorAll(`.tone-card[data-prefix="${idPrefix}"]`).forEach((card) => {
-      const select = () => {
-        root.querySelectorAll(`.tone-card[data-prefix="${idPrefix}"]`).forEach((c) => {
-          c.classList.toggle("selected", c === card);
-          c.setAttribute("aria-checked", c === card ? "true" : "false");
-        });
-        onChange(card.dataset.tone);
-      };
-      card.addEventListener("click", select);
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
-      });
-      const playBtn = card.querySelector(`.tone-play[data-play="${card.dataset.tone}"]`);
-      playBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const vol = AJStore.state.settings.volume;
-        AJTones.preview(card.dataset.tone, { volume: AJStore.state.settings.soundEnabled ? vol : 0.8 });
-      });
-      playBtn.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault(); e.stopPropagation();
-          playBtn.click();
-        }
-      });
-    });
-  }
+      /* ---- integrations ---- */
+      '<div class="card card-pad" style="margin-bottom:14px"><b class="card-title">' + ui.icon('plug', 15) + ' Integrations</b>' +
+      '<div class="stack" style="margin-top:14px;gap:10px">' +
+      googleCard() +
+      '<div class="between card card-pad" style="padding:12px 14px">' + ui.icon('message', 16) +
+      '<div style="flex:1"><b style="font-size:13px">Twilio SMS</b><div class="xsmall muted">' + (it.twilio && it.twilio.status === 'connected' ? 'Connected · ' + esc(it.twilio.number || '') + ' · ' + (it.twilio.sentThisMonth || 0) + ' texts this month' : 'Not configured — Lead Saver waits for your sender number.') + '</div></div>' +
+      '<span class="chip ' + (it.twilio && it.twilio.status === 'connected' ? 'chip-ok' : 'chip-warn') + '">' + esc(it.twilio ? it.twilio.status : 'unknown') + '</span></div>' +
+      '<div class="card card-pad" style="padding:12px 14px">' + ui.icon('workflow', 16) +
+      '<div style="flex:1"><b style="font-size:13px">n8n automation webhook</b>' +
+      '<div class="row" style="margin-top:6px"><code style="flex:1;overflow:hidden;text-overflow:ellipsis" id="aj-n8n-url">' + esc(it.n8n && it.n8n.url || 'not set') + '</code>' +
+      '<button class="btn btn-sm btn-ghost" id="aj-n8n-copy">' + ui.icon('copy', 13) + '</button></div>' +
+      '<div class="xsmall muted" style="margin-top:5px">Post-call routing, CRM hand-off, anything n8n can do — AfterJob sends the event, your workflow owns the rest.</div></div></div>' +
+      '<div class="between card card-pad" style="padding:12px 14px">' + ui.icon('sparkle', 16) +
+      '<div style="flex:1"><b style="font-size:13px">AI draft service</b><div class="xsmall muted">15 drafts per rolling minute. Unreachable service falls back to offline templates — same guardrails.</div></div>' +
+      '<label class="row small" style="gap:7px;cursor:pointer" title="Edge-case check: force the offline template fallback path"><input type="checkbox" id="aj-ai-offline"' + (it.ai && it.ai.forcedOffline ? ' checked' : '') + '> force offline fallback</label></div></div>' +
 
-  /* ---------- Notifications tab ---------- */
+      /* ---- billing ---- */
+      '<div class="card card-pad" style="margin-bottom:14px" id="billing"><b class="card-title">' + ui.icon('card', 15) + ' Billing — Creem</b>' +
+      '<div class="between wrap" style="margin-top:12px;gap:10px">' +
+      '<span class="chip chip-ok">' + esc(plan.tier || 'pro') + ' plan · $' + ({ starter: 49, pro: 99, growth: 199 }[plan.tier] || 99) + '/mo</span>' +
+      '<span class="chip">trial day ' + (plan.trial ? plan.trial.day : 0) + ' of ' + (plan.trial ? plan.trial.total : 14) + '</span>' +
+      '<span class="chip">' + (plan.trial && plan.trial.cardOnFile ? 'card on file' : 'no card') + '</span></div>' +
+      '<div class="pillars" style="grid-template-columns:repeat(3,1fr);margin-top:14px">' +
+      AJ.pricing.plans.map(function (p) {
+        return '<div class="card card-pad" style="text-align:center"><b style="font-size:13px">' + p.name + '</b><div class="mono" style="font-size:19px;font-weight:600;margin:6px 0">$' + p.monthly + '</div><button class="btn btn-sm ' + (p.key === plan.tier ? '' : 'btn-primary') + ' aj-plan" data-plan="' + p.key + '" ' + (p.key === plan.tier ? 'disabled' : '') + '>' + (p.key === plan.tier ? 'current' : 'switch') + '</button></div>';
+      }).join('') + '</div>' +
+      '<div class="row wrap" style="margin-top:12px;gap:9px">' +
+      '<button class="btn btn-sm" id="aj-402">' + ui.icon('alert', 13) + 'Simulate trial expiry (402)</button>' +
+      '<button class="btn btn-sm btn-ghost" id="aj-402-clear">Restore trial</button></div>' +
+      '<details class="faq-item card" style="margin-top:12px;padding:0 14px"><summary class="small" style="font-weight:600;padding:11px 0">Legacy pricing audit note</summary><div class="faq-body">' + esc(AJ.pricing.legacy.audit) + '</div></details>' +
+      '<p class="xsmall muted" style="margin:10px 0 0">Annual billing on any plan is real arithmetic: 10 months billed, 12 delivered. No strikethrough theater, no invented "compare-at" numbers.</p></div>' +
 
-  function proGateCard(feature, text) {
-    return `
-      <div class="card settings-card pro-locked">
-        <div class="pro-lock-head">
-          <h2>${icon("lock", 15)} ${esc(feature)}</h2>
-          <span class="pill pill-amber">Pro</span>
-        </div>
-        <p class="muted">${esc(text)}</p>
-        <a class="btn btn-secondary btn-sm" href="#/app/settings/billing">Upgrade to Pro</a>
-      </div>`;
-  }
+      /* ---- demo controls ---- */
+      '<div class="card card-pad" style="margin-bottom:14px"><b class="card-title">' + ui.icon('settings', 15) + ' Demo &amp; data controls</b>' +
+      '<div class="stack" style="margin-top:12px;gap:10px">' +
+      '<label class="between card card-pad" style="padding:10px 13px;cursor:pointer"><span class="small"><b>Always start in demo</b> — <code>afterjob.forcedemo</code> persists in localStorage</span>' +
+      '<span class="toggle"><input type="checkbox" id="aj-forced"' + (localStorage.getItem('afterjob.forcedemo') === '1' ? ' checked' : '') + '><span class="toggle-track"><span class="toggle-thumb"></span></span></span></label>' +
+      '<div class="row"><button class="btn btn-sm" id="aj-reset-demo">Reset demo data</button>' +
+      '<button class="btn btn-sm btn-ghost" id="aj-exit-demo">Exit demo to landing</button></div></div></div>';
 
-  function notificationsTab(root) {
-    const s = AJStore.state.settings;
-    const u = AJStore.state.user || {};
-    const pro = AJStore.hasProFeatures();
-
-    const permText = {
-      default: "Not asked yet — click the button to allow notifications for this site.",
-      granted: "Allowed. Push-style alerts will show even when you're in another tab.",
-      denied: "Blocked. Your browser was denied — unblock this site in browser settings to use push.",
-    }[s.pushPermission] || "";
-
-    return `
-      <div class="card settings-card">
-        <h2>${icon("mail", 15)} Email</h2>
-        <p class="muted">Every plan gets email. Negative alerts are on by default.</p>
-        ${switchHtml("set-email-neg", s.notifyEmailNegative, "Email me on 1–3★ reviews", { hint: "Recommended — this is the one you don't want to miss." })}
-        ${switchHtml("set-email-all", s.notifyEmailEveryNew, "Email me on every new review", { hint: "Handy while volume is low." })}
-      </div>
-
-      ${pro ? `
-      <div class="card settings-card">
-        <h2>${icon("phone", 15)} SMS</h2>
-        <p class="muted">Pro plan. Sent for 1–3★ reviews only, to your phone number.</p>
-        ${u.phone
-          ? switchHtml("set-sms", s.notifySmsNegative, `Text ${esc(u.phone)} on 1–3★ reviews`)
-          : `<p class="inline-hint">${icon("alert", 14)} Add a phone number in <a href="#/app/settings/profile">Profile</a> first — SMS needs a verified number.</p>`}
-      </div>
-
-      <div class="card settings-card">
-        <h2>${icon("bell", 15)} Web push (Pro)</h2>
-        <p class="muted">Install AfterJob as an app, approve straight from the notification. Requires permission from your browser.</p>
-        <div class="push-row">
-          <button type="button" class="btn btn-secondary btn-sm" id="push-perm">${icon("bell", 14)} Enable browser notifications</button>
-          <span class="push-status muted small" id="push-status">${esc(permText)}</span>
-        </div>
-        ${switchHtml("set-push", s.notifyPush, "Push me on 1–3★ reviews", { hint: "You can turn this off without losing email or SMS." })}
-      </div>` : proGateCard("SMS + Web push", "Get texts and lock-screen notifications on 1–3★ reviews — with one-tap approve so a job-site minute is enough.")}
-
-      <div class="card settings-card tone-card-section" id="sound-section">
-        <div class="tone-section-head">
-          <h2>${icon("volume", 15)} Notification sound</h2>
-          <p class="muted">The moment a new review comes in, AfterJob plays your tone — so you know it's a new review before you even look at the screen. Sounds are generated on your device; nothing to download. Saved on this device.</p>
-        </div>
-        ${switchHtml("set-sound", s.soundEnabled, "Play a sound when a new review arrives")}
-        <div class="tone-pickers ${s.soundEnabled ? "" : "is-muted"}">
-          <div class="tone-block">
-            <div class="tone-block-label">Tone for new reviews</div>
-            ${toneGrid(s.tonePositive, "Tone for new reviews", "pos")}
-          </div>
-          ${switchHtml("set-tone-neg", s.toneNegativeEnabled, "Use a distinct tone for negative reviews (1–3★)", { hint: "You'll know it's bad news before you look." })}
-          <div class="tone-block ${s.toneNegativeEnabled ? "" : "is-hidden"}" id="neg-tone-block">
-            <div class="tone-block-label">Tone for negative reviews</div>
-            ${toneGrid(s.toneNegative, "Tone for negative reviews", "neg")}
-          </div>
-          <div class="volume-row">
-            <label class="field-label" for="set-volume">${icon("volume", 13)} Volume</label>
-            <input type="range" id="set-volume" min="0" max="100" value="${Math.round(s.volume * 100)}" aria-label="Notification volume">
-            <span class="volume-val" id="volume-val">${Math.round(s.volume * 100)}%</span>
-          </div>
-          <div class="tone-test-row">
-            <button type="button" class="btn btn-secondary btn-sm" id="test-pos">${icon("star", 14)} Test 5★ alert</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="test-neg">${icon("alert", 14)} Test 3★ alert</button>
-            <span class="muted small">Shows the exact alert a new review triggers — sound included.</span>
-          </div>
-        </div>
-      </div>`;
-  }
-
-  function wireNotificationsTab(root) {
-    const bindSwitch = (id, key, after) => {
-      const el = root.querySelector("#" + id);
-      if (!el) return;
-      el.addEventListener("change", () => {
-        AJStore.updateSettings({ [key]: el.checked });
-        if (after) after(el.checked);
-      });
-    };
-
-    bindSwitch("set-email-neg", "notifyEmailNegative");
-    bindSwitch("set-email-all", "notifyEmailEveryNew");
-    bindSwitch("set-sms", "notifySmsNegative");
-    bindSwitch("set-push", "notifyPush");
-
-    const permBtn = root.querySelector("#push-perm");
-    if (permBtn) {
-      permBtn.addEventListener("click", () => {
-        if (!("Notification" in window)) {
-          AJUI.toast({ kind: "error", title: "Notifications not supported", body: "This browser has no Notification API. Push will stay off here." });
-          AJStore.updateSettings({ pushPermission: "denied" });
-          AJRouter.render();
-          return;
-        }
-        const ask = Notification.permission === "default" ? Notification.requestPermission() : Promise.resolve(Notification.permission);
-        Promise.resolve(ask).then((result) => {
-          AJStore.updateSettings({ pushPermission: result });
-          if (result === "granted") {
-            AJStore.track("push-permission-granted");
-            AJUI.toast({ kind: "success", title: "Notifications allowed", body: "Try it: press “Test 3★ alert” below." });
-          }
-          AJRouter.render();
-        }).catch(() => {});
-      });
+    /* ---- wiring ---- */
+    function saveProfile() {
+      b.name = root.querySelector('#aj-set-name').value;
+      b.vertical = root.querySelector('#aj-set-vert').value;
+      b.city = root.querySelector('#aj-set-city').value;
+      b.phone = root.querySelector('#aj-set-phone').value;
+      if (AJ.state.mode === 'demo') { AJ.demo.data.business = JSON.parse(JSON.stringify(b)); ui.toast('Profile saved (demo — persists until reset).', 'ok'); }
+      else { AJ.store.saveSettings({ business: b }).then(function (r) { ui.toast(r && r.ok ? 'Profile saved.' : 'Could not reach the server — profile kept locally.', r && r.ok ? 'ok' : 'warn'); }); }
     }
+    root.querySelector('#aj-set-save').addEventListener('click', saveProfile);
 
-    const section = root.querySelector("#sound-section");
+    root.querySelector('#aj-set-tone').addEventListener('change', function () {
+      st.tone = this.value;
+      if (AJ.state.mode === 'demo') AJ.demo.data.settings.tone = st.tone;
+      ui.AJNotify.play(st.tone, false);
+    });
+    root.querySelector('#aj-set-vol').addEventListener('input', function () {
+      st.volume = parseFloat(this.value);
+      this.closest('.field').querySelector('.label').textContent = 'Volume (' + Math.round(st.volume * 100) + '%)';
+      if (AJ.state.mode === 'demo') AJ.demo.data.settings.volume = st.volume;
+    });
+    root.querySelector('#aj-set-mute').addEventListener('change', function () {
+      st.muted = this.checked;
+      if (AJ.state.mode === 'demo') AJ.demo.data.settings.muted = st.muted;
+      ui.toast(st.muted ? 'Tones muted — the visual pulse stays as the accessibility fallback.' : 'Tones on.', 'ok', 2400);
+    });
+    root.querySelector('#aj-set-urgent').addEventListener('change', function () {
+      st.urgentPulse = this.checked;
+      if (AJ.state.mode === 'demo') AJ.demo.data.settings.urgentPulse = st.urgentPulse;
+    });
+    root.querySelector('#aj-tone-test').addEventListener('click', function () { ui.AJNotify.play(st.tone, false); });
+    root.querySelector('#aj-tone-urgent').addEventListener('click', function () { ui.AJNotify.play(st.tone, true); });
+    root.querySelector('#aj-push-test').addEventListener('click', function () {
+      var fake = { id: 'r' + Date.now(), author: 'Test Customer', rating: 2 };
+      var via = AJ.pushApproval(fake);
+      ui.toast('Sent via ' + via + '. Clicking it opens the approval drawer — it can never approve on its own.', 'brand', 4200);
+    });
 
-    bindSwitch("set-sound", "soundEnabled", (checked) => {
-      section.querySelector(".tone-pickers").classList.toggle("is-muted", !checked);
-    });
-    bindSwitch("set-tone-neg", "toneNegativeEnabled", (checked) => {
-      const block = section.querySelector("#neg-tone-block");
-      block.classList.toggle("is-hidden", !checked);
-      if (checked) AJTones.preview(AJStore.state.settings.toneNegative, { volume: AJStore.state.settings.volume });
-    });
-
-    wireToneGrid(section, "pos", (id) => {
-      AJStore.updateSettings({ tonePositive: id });
-      AJTones.preview(id, { volume: AJStore.state.settings.volume });
-    });
-    wireToneGrid(section, "neg", (id) => {
-      AJStore.updateSettings({ toneNegative: id });
-      AJTones.preview(id, { volume: AJStore.state.settings.volume });
-    });
-
-    const vol = root.querySelector("#set-volume");
-    if (vol) {
-      vol.addEventListener("input", () => {
-        root.querySelector("#volume-val").textContent = vol.value + "%";
-      });
-      vol.addEventListener("change", () => {
-        const v = Number(vol.value) / 100;
-        AJStore.updateSettings({ volume: v });
-        if (v > 0) AJTones.preview(AJStore.state.settings.tonePositive, { volume: v });
-      });
+    function googleCard() {
+      var g = it.google || {};
+      var connected = g.status === 'connected';
+      var sync = g.lastSync ? ui.relTime(g.lastSync) : 'not yet';
+      return '<div class="card card-pad" style="padding:12px 14px">' + ui.googleG(18) +
+        '<div style="flex:1"><b style="font-size:13px">Google Business Profile</b>' +
+        '<div class="xsmall muted">' + (connected ? 'Reviews sync live · last sync ' + sync : '<b>Disconnected — inbox is read-only</b> until reconnected.') + '</div></div>' +
+        (connected ? '<button class="btn btn-sm btn-danger" id="aj-g-disc">Disconnect</button>' : '<button class="btn btn-sm btn-primary" id="aj-g-conn">Connect</button>') + '</div>';
     }
-
-    const testPos = root.querySelector("#test-pos");
-    if (testPos) {
-      testPos.addEventListener("click", () => {
-        if (AJNotify) AJNotify.demoAlert(5);
-      });
-    }
-    const testNeg = root.querySelector("#test-neg");
-    if (testNeg) {
-      testNeg.addEventListener("click", () => {
-        if (AJNotify) AJNotify.demoAlert(3);
-      });
-    }
-  }
-
-  /* ---------- Profile tab ---------- */
-
-  function industryOptionsHtml(selectedId) {
-    return AJIndustries.groups().map((group) => {
-      const opts = AJIndustries.all()
-        .filter((i) => i.group === group)
-        .map((i) => `<option value="${i.id}" ${i.id === selectedId ? "selected" : ""}>${esc(i.label)}</option>`)
-        .join("");
-      return `<optgroup label="${esc(group)}">${opts}</optgroup>`;
-    }).join("");
-  }
-
-  function profileTab() {
-    const u = AJStore.state.user || {};
-    return `
-      <div class="card settings-card">
-        <h2>${icon("user", 15)} Profile</h2>
-        <p class="muted">Used across drafts, alerts and your request page. Changing your industry re-tailors the sample inbox.</p>
-        <form id="profile-form" novalidate>
-          <div class="field-row">
-            <div class="field">
-              <label for="pf-name">Your name</label>
-              <input id="pf-name" type="text" value="${esc(u.name || "")}">
-            </div>
-            <div class="field">
-              <label for="pf-company">Business display name</label>
-              <input id="pf-company" type="text" value="${esc(u.company || "")}" placeholder="${esc(AJStore.industry().sampleCompany)}">
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="pf-vertical">Industry</label>
-              <select id="pf-vertical">${industryOptionsHtml(u.industry || AJIndustries.DEFAULT_ID)}</select>
-            </div>
-            <div class="field">
-              <label for="pf-city">Location <span class="optional">one location</span></label>
-              <input id="pf-city" type="text" value="${esc(u.city || "")}" placeholder="City, State">
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="pf-phone">Phone (for SMS + negative-review replies)</label>
-              <input id="pf-phone" type="tel" value="${esc(u.phone || "")}" placeholder="(555) 555-0100">
-            </div>
-          </div>
-          <button type="submit" class="btn btn-primary">Save profile</button>
-        </form>
-      </div>`;
-  }
-
-  function wireProfileTab(root) {
-    root.querySelector("#profile-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const company = root.querySelector("#pf-company").value.trim();
-      if (!company) {
-        AJUI.toast({ kind: "error", title: "Business name is required", body: "Drafts sign off with it." });
-        return;
-      }
-      const prevIndustry = AJStore.currentIndustryId();
-      const nextIndustry = root.querySelector("#pf-vertical").value;
-      const city = root.querySelector("#pf-city").value.trim();
-      const i = AJIndustries.get(nextIndustry);
-      AJStore.updateUser({
-        name: root.querySelector("#pf-name").value.trim(),
-        company,
-        industry: nextIndustry,
-        vertical: i.label,
-        city,
-        phone: root.querySelector("#pf-phone").value.trim(),
-      });
-      if (nextIndustry !== prevIndustry) {
-        AJUI.confirm({
-          title: `Switch to ${i.label}?`,
-          body: "Replace the sample reviews with ones for this industry? Cancel keeps your current inbox — the vocabulary and templates switch either way.",
-          confirmLabel: "Replace samples",
-        }).then((ok) => {
-          if (ok) {
-            AJStore.reseedIndustry(nextIndustry, company);
-            AJRouter.render();
-          }
-        });
-      }
-      AJUI.toast({ kind: "success", title: "Profile saved" });
-      AJRouter.render();
-    });
-  }
-
-  /* ---------- AI voice tab ---------- */
-
-  function voiceTab() {
-    const s = AJStore.state.settings;
-    return `
-      <div class="card settings-card">
-        <h2>${icon("mic", 15)} AI voice</h2>
-        <p class="muted">Steers every draft: professional, concise, no slang, no emojis — always. Add anything specific about how your shop talks.</p>
-        <form id="voice-form" novalidate>
-          <div class="field">
-            <label for="vf-notes">How we sound</label>
-            <textarea id="vf-notes" rows="4" placeholder="e.g. Plain-spoken and friendly. Mention same-day service when it applies. Sign off with '— Ridgeline crew'.">${esc(s.aiVoiceNotes || "")}</textarea>
-          </div>
-          <div class="field">
-            <label for="vf-example">Example of a reply you like <span class="optional">optional</span></label>
-            <textarea id="vf-example" rows="4" placeholder="Paste one reply you've written that sounds right. New drafts will follow it.">${esc(s.aiVoiceExample || "")}</textarea>
-            <p class="field-hint">If set, drafts follow this example directly. Leave empty for the standard AfterJob voice.</p>
-          </div>
-          <button type="submit" class="btn btn-primary">Save voice</button>
-        </form>
-      </div>`;
-  }
-
-  function wireVoiceTab(root) {
-    root.querySelector("#voice-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      AJStore.updateSettings({
-        aiVoiceNotes: root.querySelector("#vf-notes").value.trim(),
-        aiVoiceExample: root.querySelector("#vf-example").value.trim(),
-      });
-      AJUI.toast({ kind: "success", title: "AI voice saved", body: "Next draft you generate will use it." });
-    });
-  }
-
-  /* ---------- Integrations tab (PRD §5.6) ---------- */
-
-  function integrationsTab() {
-    const g = AJStore.state.google;
-    const connected = g.status === "connected";
-    return `
-      <div class="card settings-card">
-        <h2>${icon("google", 15)} Google Business Profile</h2>
-        <div class="integration-status ${connected ? "is-ok" : "is-off"}">
-          <span class="status-dot"></span>
-          <div>
-            <strong>${connected ? "Connected" : "Disconnected"}</strong>
-            <div class="muted small">
-              ${connected
-                ? `${esc(g.locationName)} · last sync ${relTime(g.lastSyncAt)}`
-                : "Historical reviews stay read-only. No new reviews while disconnected."}
-            </div>
-          </div>
-        </div>
-        <div class="composer-actions">
-          ${connected ? `
-            <button type="button" class="btn btn-secondary btn-sm" id="sync-now">${icon("refresh", 14)} Sync now</button>
-            <button type="button" class="btn btn-ghost" id="disconnect">${icon("x", 14)} Disconnect</button>`
-          : `<button type="button" class="btn btn-primary" id="reconnect">${icon("google", 15)} Reconnect Google</button>`}
-        </div>
-        <p class="field-hint">AfterJob checks for new reviews every 15–30 minutes. Disconnecting stops all new syncs; nothing is ever posted while disconnected.</p>
-      </div>`;
-  }
-
-  function wireIntegrationsTab(root) {
-    const sync = root.querySelector("#sync-now");
-    if (sync) {
-      sync.addEventListener("click", () => {
-        sync.disabled = true;
-        sync.innerHTML = '<span class="spinner spinner-sm"></span> Syncing…';
-        setTimeout(() => {
-          AJStore.markSynced();
-          AJUI.toast({ kind: "info", title: "Sync complete", body: "No new reviews since the last check." });
-          AJRouter.render();
-        }, 900);
-      });
-    }
-    const disc = root.querySelector("#disconnect");
-    if (disc) {
-      disc.addEventListener("click", async () => {
-        const ok = await AJUI.confirm({
-          title: "Disconnect Google?",
-          body: "New reviews stop syncing right away. Your existing reviews stay here, read-only, and a banner will remind you to reconnect.",
-          confirmLabel: "Disconnect",
-          danger: true,
-        });
-        if (ok) {
-          AJStore.disconnectGoogle();
-          AJUI.toast({ kind: "info", title: "Google disconnected", body: "Reconnect any time from this page." });
-          AJRouter.render();
-        }
-      });
-    }
-    const recon = root.querySelector("#reconnect");
-    if (recon) {
-      recon.addEventListener("click", () => {
-        const m = AJUI.modal(`
-          <div class="oauth-head">${icon("google", 22)} <span>Sign in with Google</span></div>
-          <p class="modal-body">Reconnect your Google Business Profile to resume review syncs.</p>
-          <ul class="oauth-scopes">
-            <li>Read reviews and ratings</li>
-            <li>Post public replies you approved</li>
-          </ul>
-          <p class="demo-note">Demo consent screen — no real Google account is involved.</p>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="oa-cancel">Cancel</button>
-            <button type="button" class="btn btn-primary" id="oa-approve">Allow</button>
-          </div>`);
-        m.el.querySelector("#oa-cancel").addEventListener("click", m.close);
-        m.el.querySelector("#oa-approve").addEventListener("click", () => {
-          m.close();
-          AJStore.connectGoogle();
-          AJUI.toast({ kind: "success", title: "Google reconnected", body: "New reviews will sync again." });
-          AJRouter.render();
-        });
-      });
-    }
-  }
-
-  /* ---------- Billing tab (PRD §6.10) ---------- */
-
-  const PLANS = {
-    trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days · card required, no charge for 14 days"] },
-    starter: { label: "Starter", monthly: 49, annual: 490, features: ["1 location", "Review inbox + instant negative alerts", "AI reply drafts — you approve every one", "Request link + QR", "Backlog cleanup view", "Basic analytics · 2 users"] },
-    pro: { label: "Pro", monthly: 99, annual: 990, features: ["Everything in Starter, plus:", "Automated review requests by text (ask everyone)", "Weekly Google post drafts in your approve inbox", "Monthly reputation report"] },
-    growth: { label: "Growth", monthly: 199, annual: 1990, features: ["Everything in Pro, plus:", "Missed-call text-back + AI qualification", "Owner summary text + leads inbox", "Weekly \u201cleads recovered\u201d report"] },
-  };
-
-  const PLAN_KEY_LABELS = {
-    starter: "Starter", pro: "Pro", growth: "Growth",
-    "starter-annual": "Starter (annual)", "pro-annual": "Pro (annual)", "growth-annual": "Growth (annual)",
-    "founding-starter": "Starter (founding)", "founding-pro": "Pro (founding)",
-    "lifetime-pro": "Lifetime Pro (founding)",
-  };
-  function billingTab() {
-    const u = AJStore.state.user || {};
-    const plan = PLANS[u.plan || "trial"] ? (u.plan || "trial") : "trial";
-    const billing = u.billing || {};
-    const planKey = billing.planKey || null;
-    const currentLabel = (planKey && PLAN_KEY_LABELS[planKey]) || PLANS[plan].label;
-    const priceCents = typeof billing.priceCents === "number" ? billing.priceCents : null;
-    const currentPrice = priceCents !== null
-      ? `$${(priceCents / 100).toLocaleString()}${planKey === "lifetime-pro" ? " once" : planKey && planKey.endsWith("-annual") ? "/yr" : "/mo"}`
-      : `$${plan === "trial" ? "0" : PLANS[plan].monthly}/mo`;
-    const trialing = billing.status === "trialing";
-    const trialEndLabel = trialing && u.trialEnds
-      ? new Date(u.trialEnds).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
-      : null;
-    const daysLeft = AJStore.trialDaysLeft();
-    const live = AJStore.getMode() === "live";
-    const billingLive = live && AJApi.billingEnabled();
-    return `
-      <div class="card settings-card">
-        <h2>${icon("dollar", 15)} Current plan</h2>
-        <div class="billing-current">
-          <div><strong>${currentLabel}</strong> — ${currentPrice}
-            ${trialing ? `<span class="pill pill-green">Trialing</span>${trialEndLabel ? ` <span class="muted">· trial ends ${trialEndLabel}, then ${currentPrice}</span>` : ""}` : ""}
-            ${plan === "trial" && !trialing && !AJStore.isTrialExpired() ? `<span class="muted">· ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span>` : ""}
-            ${AJStore.isTrialExpired() ? '<span class="pill pill-red">Trial ended</span>' : ""}</div>
-          <span class="muted small">${live
-            ? (billingLive
-              ? "Payments run through Creem (creem.io), merchant of record — cards, invoices and taxes handled there."
-              : "Live mode: billing is not configured yet (set CREEM_API_KEY + product IDs — see docs/CREEM-SETUP.md).")
-            : "Demo mode: checkout is simulated locally, no payment is made."}</span>
-        </div>
-        ${live ? '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage subscription (Creem)</button>' : '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage billing (demo)</button>'}
-      </div>
-
-      <div class="billing-cycle" role="group" aria-label="Billing cycle">
-        <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
-        <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
-        <button type="button" class="chip" data-cycle="lifetime">Lifetime (review suite) <span class="chip-note">$999 · 10 spots</span></button>
-      </div>
-
-      <div class="pricing-grid settings-pricing">
-        ${["starter", "pro", "growth"].map((p) => {
-          const pl = PLANS[p];
-          return `
-          <div class="card price-card ${p === "pro" ? "price-featured" : ""} ${plan === p ? "is-current" : ""}">
-            ${plan === p ? '<div class="pill pill-green price-flag">Current plan</div>' : p === "pro" ? '<div class="pill pill-green price-flag">Recommended for most shops</div>' : ""}
-            <h3>${pl.label}</h3>
-            <div class="price" data-price="${p}">$${pl.monthly}<span>/mo</span></div>
-            <ul>${pl.features.map((f) => `<li>${f}</li>`).join("")}</ul>
-            ${plan === p
-              ? '<button type="button" class="btn btn-secondary btn-block" disabled>Your plan</button>'
-              : `<button type="button" class="btn ${p === "pro" ? "btn-primary" : "btn-secondary"} btn-block" data-upgrade="${p}">Switch to ${pl.label}</button>`}
-          </div>`;
-        }).join("")}
-      </div>
-      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. 14-day trial: card required, no charge for 14 days, cancel anytime before day 14. 30-day money-back guarantee from your first charge. Founding 20: Starter $29 / Pro $49 locked for life while subscribed (Founding Pro $49 locked — launch price $99). $999 lifetime covers the review suite (Starter + Pro features), one location, fair-use; Growth missed-call telephony is a founding add-on. Nothing posts without your tap.</p>`;
-  }
-
-  function wireBillingTab(root) {
-    let cycle = "monthly";
-    root.querySelectorAll("[data-cycle]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        cycle = btn.dataset.cycle;
-        root.querySelectorAll("[data-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
-        root.querySelectorAll("[data-price]").forEach((el) => {
-          const p = el.dataset.price;
-          el.innerHTML = cycle === "lifetime"
-            ? `$999<span> once · review suite for life</span>`
-            : cycle === "annual"
-              ? `$${PLANS[p].annual.toLocaleString()}<span>/yr · 2 months free</span>`
-              : `$${PLANS[p].monthly}<span>/mo launch price</span>`;
-        });
-      });
-    });
-
-    root.querySelectorAll("[data-upgrade]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const p = btn.dataset.upgrade;
-        const live = AJStore.getMode() === "live" && AJApi.billingEnabled();
-        if (!live) {
-          const amount = cycle === "lifetime" ? 999 : cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
-          const m = AJUI.modal(`
-            <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "lifetime" ? "Lifetime" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
-            <div class="checkout-summary">
-              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount.toLocaleString()}${cycle === "lifetime" ? " once" : cycle === "annual" ? "/yr" : "/mo"}</strong></div>
-              ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
-            </div>
-            <p class="demo-note">Demo checkout — no payment call is made. In live mode this opens a Creem.io checkout: card required, no charge for 14 days on trial plans, cancel anytime before day 14, 30-day money-back guarantee from your first charge.</p>
-            <div class="modal-actions">
-              <button type="button" class="btn btn-secondary" id="co-cancel">Cancel</button>
-              <button type="button" class="btn btn-primary" id="co-pay">Confirm switch to ${PLANS[p].label}</button>
-            </div>`);
-          m.el.querySelector("#co-cancel").addEventListener("click", m.close);
-          m.el.querySelector("#co-pay").addEventListener("click", () => {
-            m.close();
-            AJStore.setPlan(p);
-            AJUI.toast({ kind: "success", title: `You're on ${PLANS[p].label}`, body: "Demo checkout — plan switched locally." });
-            AJRouter.render();
+    function wireGoogle() {
+      var disc = root.querySelector('#aj-g-disc');
+      if (disc) disc.addEventListener('click', function () {
+        ui.confirm({ title: 'Disconnect Google Business Profile?', body: 'The review inbox drops into read-only mode: drafts still work as local templates, publishing is disabled, nothing is lost.', danger: true, confirmLabel: 'Disconnect' }).then(function (yes) {
+          if (!yes) return;
+          AJ.store.google('disconnect').then(function () {
+            it.google.status = 'disconnected';
+            if (AJ.state.mode === 'demo') AJ.demo.data.integrations.google.status = 'disconnected';
+            ui.toast('Google disconnected — read-only mode on. Drafts stay, publishing paused.', 'warn', 4200);
+            AJ.views.settings(root, ctx);
           });
-          return;
-        }
-
-        // live: create a Creem checkout session and redirect
-        btn.disabled = true;
-        btn.textContent = "Opening checkout…";
-        try {
-          const res = await AJApi.createCheckout(cycle === "lifetime" ? "lifetime" : cycle === "annual" ? p + "-annual" : p);
-          if (res && res.url) {
-            window.location.href = res.url;
-            return;
-          }
-          AJUI.toast({ kind: "error", title: "Checkout unavailable", body: (res && res.error) || "Billing is not configured yet." });
-        } catch (err) {
-          AJUI.toast({ kind: "error", title: "Checkout failed", body: err.message || "Try again in a moment." });
-        } finally {
-          btn.disabled = false;
-          btn.textContent = `Switch to ${PLANS[p].label}`;
-        }
+        });
       });
+      var conn = root.querySelector('#aj-g-conn');
+      if (conn) conn.addEventListener('click', function () {
+        AJ.store.google('connect').then(function () {
+          it.google.status = 'connected'; it.google.lastSync = new Date().toISOString();
+          if (AJ.state.mode === 'demo') AJ.demo.data.integrations.google.status = 'connected';
+          ui.toast('Google Business Profile connected — publishing re-enabled.', 'ok');
+          AJ.views.settings(root, ctx);
+        });
+      });
+    }
+    wireGoogle();
+    root.querySelector('#aj-n8n-copy').addEventListener('click', function () {
+      ui.copyText((it.n8n && it.n8n.url) || '', 'Webhook URL');
+    });
+    root.querySelector('#aj-ai-offline').addEventListener('change', function () {
+      var checked = this.checked;
+      if (AJ.state.mode === 'demo') { AJ.demo.data.integrations.ai.forcedOffline = checked; it.ai = AJ.demo.data.integrations.ai; }
+      else { it.ai = it.ai || {}; it.ai.forcedOffline = checked; }
+      ui.toast(checked ? 'AI marked offline — drafts will use template fallback.' : 'AI back online.', 'ok', 2400);
     });
 
-    const portal = root.querySelector("#portal-btn");
-    if (portal) {
-      portal.addEventListener("click", () => {
-        const live = AJStore.getMode() === "live";
-        const m = AJUI.modal(`
-          <div class="oauth-head">${icon("external", 18)} <span>${live ? "Creem customer portal" : "Billing portal (demo)"}</span></div>
-          <p class="modal-body">${live
-            ? "Creem hosts the customer portal (update card, invoices, cancel). Connect a portal link once your Creem account has one — see docs/CREEM-SETUP.md."
-            : "In production this opens the Creem customer portal where you can update cards, switch plans or cancel. The demo stops here — billing state is local."}</p>
-          <div class="modal-actions"><button type="button" class="btn btn-primary" id="pt-ok">Got it</button></div>`);
-        m.el.querySelector("#pt-ok").addEventListener("click", m.close);
-      });
-    }
-  }
-
-  /* ---------- Danger zone ---------- */
-
-  function dangerTab() {
-    const live = AJStore.getMode() === "live";
-    return `
-      ${live ? "" : `
-      <div class="card settings-card danger-card">
-        <h2>Reset demo data</h2>
-        <p class="muted">Brings back the sample reviews for your industry and clears replies. Keeps your profile and device preferences (including your notification tone).</p>
-        <button type="button" class="btn btn-secondary" id="reset-demo">${icon("refresh", 14)} Reset demo data</button>
-      </div>`}
-      <div class="card settings-card danger-card">
-        <h2>Delete account</h2>
-        <p class="muted">${live
-          ? "Permanently removes your account, reviews, drafts and synced data from our servers, and cancels any active subscription."
-          : "Removes your profile and all local data, and severs the Google connection. Nothing is recoverable."}</p>
-        <button type="button" class="btn btn-danger" id="delete-account">${icon("trash", 14)} Delete account</button>
-      </div>`;
-  }
-
-  function wireDangerTab(root) {
-    const resetBtn = root.querySelector("#reset-demo");
-    if (resetBtn) {
-      resetBtn.addEventListener("click", async () => {
-        const ok = await AJUI.confirm({
-          title: "Reset demo data?",
-          body: "Sample reviews and replies are restored. Your profile and notification preferences are kept.",
-          confirmLabel: "Reset demo",
+    Array.prototype.forEach.call(root.querySelectorAll('.aj-plan'), function (btn) {
+      btn.addEventListener('click', function () {
+        AJ.store.checkout(btn.getAttribute('data-plan')).then(function (res) {
+          ui.toast(res && res.ok ? 'Plan switch started via Creem checkout. ' + (res.demo ? '(Demo — nothing charged.)' : '') : 'Checkout unavailable right now.', res && res.ok ? 'ok' : 'warn');
         });
-        if (ok) {
-          AJStore.resetDemo(true);
-          AJUI.toast({ kind: "success", title: "Demo data reset" });
-          AJRouter.render();
-        }
       });
-    }
-    const del = root.querySelector("#delete-account");
-    if (del) {
-      del.addEventListener("click", async () => {
-        const live = AJStore.getMode() === "live";
-        const ok = await AJUI.confirm({
-          title: "Delete account?",
-          body: live
-            ? "All server data (profile, reviews, drafts) is permanently removed and your subscription is canceled. This cannot be undone."
-            : "All local data is wiped and the Google connection is severed. This cannot be undone.",
-          confirmLabel: "Delete everything",
-          danger: true,
-        });
-        if (ok) {
-          if (live) {
-            await AJApi.deleteAccount().catch(() => {});
-            AJApi.logout().catch(() => {});
-          }
-          AJStore.wipeAll();
-          AJUI.toast({ kind: "info", title: "Account deleted", body: live ? "All server and local data removed." : "All local data removed." });
-          AJRouter.go("");
-        }
+    });
+    root.querySelector('#aj-402').addEventListener('click', function () {
+      AJ.store.expireTrial().then(function (res) {
+        if (AJ.state.mode === 'demo') { plan.trial = plan.trial || {}; }
+        AJ.paywall.set('trial_expired');
       });
-    }
-  }
+    });
+    root.querySelector('#aj-402-clear').addEventListener('click', function () {
+      AJ.paywall.clear();
+      ui.toast('Trial restored — publishing re-enabled. (Testing affordance only.)', 'ok');
+    });
+    root.querySelector('#aj-forced').addEventListener('change', function () {
+      try { localStorage.setItem('afterjob.forcedemo', this.checked ? '1' : '0'); } catch (e) { }
+      ui.toast(this.checked ? 'Demo will be the default mode on next load.' : 'Demo no longer forced.', 'ok', 2400);
+    });
+    root.querySelector('#aj-reset-demo').addEventListener('click', function () {
+      AJ.demo.reset();
+      AJ.enterDemo(true);
+      AJ.views.settings(root, ctx);
+      ui.toast('Demo data reset to fixtures.', 'ok');
+    });
+    root.querySelector('#aj-exit-demo').addEventListener('click', function () { AJ.exitDemo(); });
 
-  /* ---------- settings page ---------- */
-
-  function settings(params) {
-    const tab = TABS.some((t) => t.id === params.tab) ? params.tab : "profile";
-    let content = "";
-    if (tab === "profile") content = profileTab();
-    else if (tab === "voice") content = voiceTab();
-    else if (tab === "notifications") content = notificationsTab();
-    else if (tab === "integrations") content = integrationsTab();
-    else if (tab === "billing") content = billingTab();
-    else content = dangerTab();
-
-    const html = `
-      ${AJShell("settings", `
-        <div class="page-head">
-          <div>
-            <h1>Settings</h1>
-            <p class="page-sub">Account, voice, alerts and billing.</p>
-          </div>
-        </div>
-        <div class="settings-grid">
-          <nav class="settings-tabs" aria-label="Settings sections">
-            ${TABS.map((t) => `
-              <a class="settings-tab ${t.id === tab ? "active" : ""} ${t.id === "danger" ? "tab-danger" : ""}"
-                 href="#/app/settings/${t.id}">
-                ${icon(t.icon, 15)} ${t.label}
-              </a>`).join("")}
-          </nav>
-          <div class="settings-content">${content}</div>
-        </div>
-      `)}`;
-
-    return {
-      html,
-      mount(root) {
-        if (tab === "profile") wireProfileTab(root);
-        else if (tab === "voice") wireVoiceTab(root);
-        else if (tab === "notifications") wireNotificationsTab(root);
-        else if (tab === "integrations") wireIntegrationsTab(root);
-        else if (tab === "billing") wireBillingTab(root);
-        else wireDangerTab(root);
-      },
-    };
-  }
-
-  return { settings };
-})();
+    AJ.viewCleanup = null;
+  };
+})(window);

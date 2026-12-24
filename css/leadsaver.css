@@ -1,34 +1,24 @@
-/* AfterJob — Leads / Posts / review-request additions */
-.ls-card { padding: 20px; margin-bottom: 16px; }
-.ls-card h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.ls-h2 { font-size: 15px; margin: 22px 0 10px; }
-.ls-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-.ls-stats div { background: #F8FAFC; border: 1px solid var(--border); border-radius: var(--r-input); padding: 10px 12px; display: flex; flex-direction: column; }
-.ls-stats strong { font-size: 20px; }
-.ls-stats span { font-size: 12px; color: var(--muted); }
-.ls-line { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.ls-quiet { display: flex; align-items: center; gap: 8px; }
-.ls-quiet input { text-align: center; }
-.ls-lead, .ls-post { padding: 16px; margin-bottom: 12px; }
-.ls-lead-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.ls-lead-detail { color: var(--ink-2); font-size: 13.5px; margin-top: 3px; }
-.ls-lead-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-.ls-lead-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
-.ls-thread { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.ls-msg { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.4; }
-.ls-in { align-self: flex-start; background: #F1F5F9; }
-.ls-out { align-self: flex-end; background: var(--primary-soft); color: var(--ink); }
-.ls-post textarea { margin-top: 10px; font-size: 13.5px; line-height: 1.5; }
-.ls-gen { display: flex; gap: 8px; align-items: center; }
-.ls-gen select { width: auto; }
-.ls-consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); margin: 4px 0 12px; }
-.ls-consent input { margin-top: 3px; }
-.ls-reqs { display: flex; flex-direction: column; }
-.ls-req { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
-.ls-req:last-child { border-bottom: none; }
+/* ------------------------------------------------------------------
+   Lead Saver styles — missed-call feed, SMS threads, quiet hours,
+   review requests, QR panel. Loaded after styles.css on every page.
+   ------------------------------------------------------------------ */
+.call-list { display: flex; flex-direction: column; gap: 10px; }
+.call-card { display: flex; gap: 13px; padding: 15px 16px; align-items: flex-start; }
+.call-ico { width: 34px; height: 34px; flex: none; border-radius: 999px; background: var(--amber-sub); color: var(--amber); display: grid; place-items: center; }
+.call-ico.ok { background: var(--ok-sub); color: var(--ok); }
+.call-ico.cool { background: var(--surface-2); color: var(--fg-3); }
+.sms-thread { display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; margin-top: 10px; }
+.sms-meta { font-size: 10.5px; color: var(--fg-4); display: flex; gap: 8px; justify-content: space-between; }
+.quiet-note { display: flex; gap: 9px; align-items: center; font-size: 12px; color: var(--fg-2); background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: var(--r-md); padding: 10px 13px; }
+.dedup-note { display: flex; gap: 9px; align-items: center; font-size: 12px; color: var(--fg-2); background: var(--amber-sub); border: 1px dashed color-mix(in oklab, var(--amber) 45%, var(--border)); border-radius: var(--r-md); padding: 10px 13px; }
+.qr-panel { display: grid; grid-template-columns: 200px 1fr; gap: 18px; align-items: start; }
+.qr-box { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px; background: #FFFFFF; width: 176px; height: 176px; position: relative; }
+.qr-box svg { width: 100%; height: 100%; }
+.qr-link { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); word-break: break-all; }
+.lead-kpi .kpi-value { color: var(--brand); }
+.req-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
 @media (max-width: 640px) {
-  .ls-stats { grid-template-columns: 1fr; }
-  .ls-gen { flex-wrap: wrap; }
-  .page-head { flex-wrap: wrap; }
+  .qr-panel { grid-template-columns: 1fr; }
+  .qr-box { margin: 0 auto; }
+  .call-card { flex-direction: column; gap: 10px; }
 }
-.ls-card .field-row { margin-top: 14px; }

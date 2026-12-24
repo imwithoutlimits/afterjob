@@ -1,587 +1,367 @@
-/* ============================================================
-   AfterJob — Public views: landing, login, signup, onboarding,
-   privacy & terms (PRD §4, §5.1, §15 — multi-industry edition)
-   Onboarding: Welcome → Your business (name + industry + city)
-   → Connect Google → Your location → Plan. The industry chosen
-   here tailors the seeds, templates, vocabulary and AI voice of
-   everything inside the app (js/industries.js is the catalog).
-   ============================================================ */
+/* ------------------------------------------------------------------
+   AfterJob public landing — hero, Workspace Simulator (3 scenarios x
+   5 industry morphs, real QR render, reduced-motion aware), pillars,
+   17 verticals, pricing (single source AJ.pricing), FAQ, footer.
+   ------------------------------------------------------------------ */
+(function (global) {
+  'use strict';
+  var AJ = global.AJ = global.AJ || {};
+  var ui = AJ.ui, esc = ui.escapeHtml;
 
-const AJViewsPublic = (() => {
-  "use strict";
-  const { esc, icon } = AJUI;
-
-  const isLive = () => AJApi.getMode() === "live";
-
-  /* ---------- shared bits ---------- */
-
-  function logo(size = 26) {
-    return `<span class="logo-mark" style="width:${size}px;height:${size}px">${icon("star", Math.round(size * 0.58))}</span>`;
-  }
-
-  function publicNav() {
-    return `
-      <header class="pub-nav">
-        <div class="container pub-nav-inner">
-          <a class="brand" href="#/">${logo()}<span class="brand-name">AfterJob</span></a>
-          <nav class="pub-links" aria-label="Main">
-            <a href="#industries" class="pub-hide-sm">Industries</a>
-            <a href="#how" class="pub-hide-sm">How it works</a>
-            <a href="#pricing" class="pub-hide-sm">Pricing</a>
-            <a href="#/login">Log in</a>
-            <a href="#/signup" class="btn btn-primary btn-sm pub-cta">Start free 14-day trial</a>
-          </nav>
-        </div>
-      </header>`;
-  }
-
-  function publicFooter() {
-    return `
-      <footer class="pub-footer">
-        <div class="container footer-inner">
-          <span>© 2026 AfterJob — the review inbox for local businesses</span>
-          <span class="footer-links"><a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a></span>
-        </div>
-      </footer>`;
-  }
-
-  /* ---------- landing (#/) ---------- */
-
-  function landing() {
-    const u = AJStore.state.user;
-    const demoActive = AJStore.isDemoForced() || (u && u.onboardingComplete && !isLive());
-    const industryList = AJIndustries.all().filter((i) => i.id !== "other");
-    const strip = industryList.map((i) =>
-      `<a class="ind-chip" href="#/signup" title="${esc(i.blurb)}">${icon(i.icon, 16)} <span>${esc(i.label.replace(" company", "").replace(" practice", ""))}</span></a>`
-    ).join("");
-
-    const mockRow = (rating, name, text, pill) => `
-      <div class="mock-row">
-        <div class="mock-row-top">${AJUI.stars(rating, 13)}<span class="mock-name">${esc(name)}</span>${pill}</div>
-        <div class="mock-text">${esc(text)}</div>
-      </div>`;
-
-    const html = `
-      ${publicNav()}
-      <main>
-        <section class="hero">
-          <div class="container hero-grid">
-            <div class="hero-copy">
-              <span class="hero-eyebrow">For single-location local businesses — 17 trades and counting</span>
-              <h1>Review inbox for local businesses</h1>
-              <p class="hero-h2">New Google reviews in one place. AI drafts the reply — in your trade's voice. You approve in one tap.</p>
-              <div class="hero-cta">
-                <a href="#/signup" class="btn btn-primary btn-lg">Start free 14-day trial</a>
-                <a href="#/demo" class="btn btn-secondary btn-lg">${icon("play", 15)} Try the live demo</a>
-              </div>
-              <p class="hero-note">HVAC, plumbing, dental, med spas, solar, roofing, salons and more — pick your trade and the whole app tailors itself to it. No auto-posting, ever.</p>
-            </div>
-            <div class="hero-mock" aria-hidden="true">
-              <div class="mock-card">
-                <div class="mock-head"><span class="mock-title">Inbox</span><span class="pill pill-amber">2 need reply</span></div>
-                ${mockRow(5, "Dana R.", "Mike showed up right when the text said he would. AC running again before my kids got home…", '<span class="pill pill-green">Replied</span>')}
-                ${mockRow(1, "Carlos M.", "Three-hour arrival window blew past five hours. Bill didn't match the estimate either.", '<span class="pill pill-amber">Needs reply</span>')}
-                <div class="mock-alert">${icon("volume", 14)} You'll hear the next one land — pick your notification tone in Settings.</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="section section-alt" id="industries">
-          <div class="container">
-            <h2 class="section-title">Built for your trade, not just trades</h2>
-            <p class="section-sub">Onboarding asks what kind of business you run — then everything inside adapts: the sample reviews, the reply templates, the wording, even what the AI calls your customers.</p>
-            <div class="ind-strip">${strip}</div>
-            <p class="muted center">…plus <strong>“Other local business”</strong> — any single-location shop works the same way.</p>
-          </div>
-        </section>
-
-        <section class="trust">
-          <div class="container trust-row">
-            <span>${icon("google", 16)} Google Business Profile</span>
-            <span>${icon("bell", 16)} Email + SMS + push alerts</span>
-            <span>${icon("lock", 16)} Human approval on every post</span>
-            <span>${icon("message", 16)} Installable as a PWA</span>
-          </div>
-        </section>
-
-        <section class="section" id="how">
-          <div class="container">
-            <h2 class="section-title">Built for the workday, not the desk</h2>
-            <p class="section-sub">You're with customers, patients or clients — not on email. AfterJob keeps the review inbox in your pocket and the replies professional.</p>
-            <div class="steps-grid">
-              <div class="card step-card">
-                <div class="step-num">1</div>
-                <h3>Connect Google</h3>
-                <p>One sign-in pulls your recent reviews and keeps checking for new ones every 15–30 minutes. One shop, one location — that's the whole setup.</p>
-              </div>
-              <div class="card step-card">
-                <div class="step-num">2</div>
-                <h3>AI drafts the reply</h3>
-                <p>Every review gets a professional draft in your trade's voice: thanks for the good ones, ownership and a phone call for the bad ones. No slang, no invented offers.</p>
-              </div>
-              <div class="card step-card">
-                <div class="step-num">3</div>
-                <h3>You approve in one tap</h3>
-                <p>Edit if you want, then <strong>Approve &amp; Post</strong>. On Pro, a thumbs-up straight from the push notification posts the current draft.</p>
-              </div>
-            </div>
-            <div class="card callout-card">
-              <h3>${icon("alert", 16)} Bad review while you're working?</h3>
-              <p>A 1–3★ review triggers email on every plan, and SMS + push on Pro within about 2 minutes. The app plays your chosen notification tone the moment it comes in — so you know it's a new review before you even look. You can pick a distinct tone for negative reviews.</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="section section-alt" id="pricing">
-          <div class="container">
-            <h2 class="section-title">Every review answered. Nothing posts without you.</h2>
-            <p class="section-sub">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Nothing auto-posts — you approve every reply.</p>
-            <p class="center"><span class="pill pill-green">30-day money-back guarantee</span> <span class="muted small">Card required to start the trial, no charge for 14 days. Cancel anytime before day 14 and pay nothing.</span></p>
-            <div class="billing-cycle" role="group" aria-label="Billing cycle">
-              <button type="button" class="chip chip-active" data-launch-cycle="monthly">Monthly</button>
-              <button type="button" class="chip" data-launch-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
-            </div>
-            <div class="pricing-grid">
-              <div class="card price-card">
-                
-                <h3>Starter</h3>
-                <p class="muted small">Never miss or mishandle a review.</p>
-                <div class="price" data-launch-price data-monthly="49" data-annual="490">$49<span>/mo launch price</span></div>
-                <ul><li>1 location</li><li>Review inbox + instant negative alerts</li><li>AI reply drafts — you approve every one</li><li>Request link + QR</li><li>Backlog cleanup view</li><li>Basic analytics · 2 users</li></ul>
-                <a href="#/signup" class="btn btn-secondary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
-              </div>
-              <div class="card price-card price-featured">
-                <div class="pill pill-green price-flag">Recommended for most shops</div>
-                <h3>Pro</h3>
-                <p class="muted small">Get more reviews, consistently.</p>
-                <div class="price" data-launch-price data-monthly="99" data-annual="990">$99<span>/mo launch price</span></div>
-                <ul><li>Everything in Starter, plus:</li><li>Automated review requests by text — ask everyone, reminder included</li><li>Weekly Google post drafts in the same approve inbox</li><li>Monthly reputation report</li></ul>
-                <a href="#/signup" class="btn btn-primary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
-              </div>
-              <div class="card price-card">
-                
-                <h3>Growth</h3>
-                <p class="muted small">Never lose a lead.</p>
-                <div class="price" data-launch-price data-monthly="199" data-annual="1990">$199<span>/mo launch price</span></div>
-                <ul><li>Everything in Pro, plus:</li><li>Missed-call text-back + AI qualification (job, address, urgency — never quotes price or time)</li><li>Owner summary text + leads inbox</li><li>Weekly “leads recovered” report</li></ul>
-                <a href="#/signup" class="btn btn-secondary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
-              </div>
-            </div>
-            <div class="card price-card" style="margin-top:16px">
-              <h3>Founding 20 — foundation offer</h3>
-              <p>Founding Starter <strong>$29/mo</strong> / Founding Pro <strong>$49/mo</strong>, locked for life while subscribed. Founding Pro $49 locked — launch price $99. Includes 14-day trial (card required, no charge for 14 days, cancel anytime before day 14), done-with-you setup, backlog cleanup (up to 25 drafts) and the private founding group. Capped at 20 shops because setup is personal.</p>
-              <p><strong>$999 lifetime</strong> (10 spots): the review suite — Starter + Pro features — for one location, fair-use, life of the product. Growth missed-call telephony is a founding add-on, not included in lifetime, because call/text costs recur every month.</p>
-              <p class="muted small">Honest scarcity only: 20 founding spots, 10 lifetime spots — the caps are real because setup is personal. No invented proof, no crossed-out future prices. Nothing posts without your tap — on every plan.</p>
-              <p><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. The 14-day trial comes first, so you judge on real reviews, not promises.</p>
-            </div>
-          </div>
-        </section>
-      </main>
-      ${publicFooter()}`;
-
-    return {
-      html,
-      mount(root) {
-        if (demoActive) { /* stays visual only */ }
-        const scope = root || document;
-        scope.querySelectorAll("[data-launch-cycle]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const cycle = btn.dataset.launchCycle;
-            scope.querySelectorAll("[data-launch-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
-            scope.querySelectorAll("[data-launch-price]").forEach((el) => {
-              el.innerHTML = cycle === "annual"
-                ? `$${Number(el.dataset.annual).toLocaleString()}<span>/yr · 2 months free</span>`
-                : `$${el.dataset.monthly}<span>/mo launch price</span>`;
-            });
-          });
-        });
-      },
-    };
-  }
-
-  /* ---------- auth ---------- */
-
-  function authCard({ mode }) {
-    const isSignup = mode === "signup";
-    const live = isLive();
-    const html = `
-      ${publicNav()}
-      <main class="auth-main">
-        <div class="card auth-card">
-          <h1 class="auth-title">${isSignup ? "Create your account" : "Welcome back"}</h1>
-          <p class="auth-sub">${isSignup ? "Start your 14-day trial. Card required at checkout, no charge for 14 days — cancel anytime before day 14." : "Log in to your review inbox."}</p>
-          <form id="auth-form" novalidate>
-            ${isSignup ? `
-            <div class="field">
-              <label for="f-name">Your name</label>
-              <input id="f-name" name="name" type="text" autocomplete="name" placeholder="Sam Rivera" required>
-            </div>` : ""}
-            <div class="field">
-              <label for="f-email">Email</label>
-              <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
-            </div>
-            <div class="field">
-              <label for="f-pass">Password</label>
-              <input id="f-pass" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="${live ? "At least 8 characters" : "At least 6 characters"}" required minlength="${live ? 8 : 6}">
-            </div>
-            <div class="form-error" id="auth-error" hidden></div>
-            <button type="submit" class="btn btn-primary btn-block">${isSignup ? "Create account" : "Log in"}</button>
-          </form>
-          ${live ? "" : `
-          <div class="divider"><span>or</span></div>
-          <button type="button" class="btn btn-secondary btn-block" id="auth-google">${icon("google", 16)} Continue with Google <span class="demo-tag">demo</span></button>`}
-          <p class="auth-alt">
-            ${isSignup ? `Already have an account? <a href="#/login">Log in</a>` : `New to AfterJob? <a href="#/signup">Start free 14-day trial</a>`}
-            ${AJStore.isDemoForced() ? ` · <a href="#/exit-demo" id="exit-demo-link">Exit demo</a>` : ""}
-          </p>
-          ${live
-            ? `<p class="demo-note">Live app — accounts and data are stored securely on Cloudflare. Prefer to look around first? <a href="#/demo">Open the demo</a> (no account, local data).</p>`
-            : `<p class="demo-note">Demo mode: any email and a ${live ? 8 : 6}+ character password work. All data stays in this browser — nothing is sent anywhere.</p>`}
-        </div>
-      </main>
-      ${publicFooter()}`;
-
-    return {
-      html,
-      mount(root) {
-        const form = root.querySelector("#auth-form");
-        const errEl = root.querySelector("#auth-error");
-        const fail = (msg) => {
-          errEl.textContent = msg;
-          errEl.hidden = false;
-        };
-        const btn = form.querySelector('button[type="submit"]');
-
-        form.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          errEl.hidden = true;
-          const name = (root.querySelector("#f-name") || {}).value || "";
-          const email = (root.querySelector("#f-email").value || "").trim().toLowerCase();
-          const pass = root.querySelector("#f-pass").value || "";
-          if (!email || !/^\S+@\S+\.\S+$/.test(email)) return fail("Enter a valid email address.");
-          if (pass.length < (live ? 8 : 6)) return fail(`Password needs at least ${live ? 8 : 6} characters.`);
-          btn.disabled = true;
-          btn.textContent = live ? (isSignup ? "Creating account…" : "Logging in…") : "Signing up…";
-          try {
-            if (live) {
-              if (isSignup) await AJApi.signup({ name: name.trim(), email, password: pass });
-              else await AJApi.login({ email, password: pass });
-              await bootLiveSession();
-            } else {
-              AJStore.createUser({ name: name.trim(), email });
-            }
-            AJRouter.go("onboarding");
-          } catch (err) {
-            btn.disabled = false;
-            btn.textContent = isSignup ? "Create account" : "Log in";
-            fail(err.message || "Something went wrong. Try again.");
-          }
-        });
-
-        const g = root.querySelector("#auth-google");
-        if (g) {
-          g.addEventListener("click", () => {
-            AJStore.createUser({ name: "Demo Owner", email: "owner@demo.example" });
-            AJRouter.go("onboarding");
-          });
-        }
-      },
-    };
-  }
-
-  const login = () => authCard({ mode: "login" });
-  const signup = () => authCard({ mode: "signup" });
-
-  /* ---------- #/demo — force the offline demo ---------- */
-
-  function demoEntry() {
-    AJStore.forceDemo();
-    AJRouter.go("");
-    return { html: `<div class="boot-splash"><span class="spinner"></span> Opening the demo…</div>`, mount() {} };
-  }
-
-  /* ---------- onboarding (forced; Google cannot be skipped) ---------- */
-
-  const STEPS = ["Welcome", "Your business", "Connect Google", "Your location", "Plan"];
-
-  function industryOptions(selectedId) {
-    return AJIndustries.groups().map((group) => {
-      const opts = AJIndustries.all()
-        .filter((i) => i.group === group)
-        .map((i) => `<option value="${i.id}" ${i.id === selectedId ? "selected" : ""}>${esc(i.label)}</option>`)
-        .join("");
-      return `<optgroup label="${esc(group)}">${opts}</optgroup>`;
-    }).join("");
-  }
-
-  function onboarding() {
-    const u = AJStore.state.user;
-    const step = Math.max(0, Math.min(4, (u && u.onboardingStep) || 0));
-    const ind = AJStore.industry();
-
-    const progress = `
-      <div class="ob-progress" aria-label="Step ${step + 1} of 5">
-        ${STEPS.map((s, i) => `
-          <div class="ob-step ${i < step ? "done" : i === step ? "active" : ""}">
-            <span class="ob-dot">${i < step ? icon("check", 11) : i + 1}</span>
-            <span class="ob-label">${s}</span>
-          </div>`).join("")}
-      </div>`;
-
-    let body = "";
-    if (step === 0) {
-      body = `
-        <div class="ob-card card">
-          <h1>Welcome to AfterJob${u && u.name ? ", " + esc(u.name.split(" ")[0]) : ""}</h1>
-          <p>Here's the whole idea in 20 seconds:</p>
-          <ol class="ob-list">
-            <li>Tell us what kind of business you run — the whole app tailors itself to your trade.</li>
-            <li>Connect your Google Business Profile — your recent reviews land in one inbox.</li>
-            <li>Every new review gets an AI draft reply written the way you want to sound. You approve with one tap. Nothing is ever posted without you.</li>
-          </ol>
-          <p>When a 1–3★ review comes in, you'll get an alert fast — email on every plan, SMS and push on Pro — and the app plays your notification tone the moment it lands.</p>
-          <button type="button" class="btn btn-primary btn-lg" id="ob-next">Get started</button>
-        </div>`;
-    } else if (step === 1) {
-      body = `
-        <div class="ob-card card">
-          <h2>Tell us about the business</h2>
-          <p>Your industry shapes everything: the sample inbox, reply templates, wording and the AI's vocabulary.</p>
-          <form id="ob-profile" novalidate>
-            <div class="field">
-              <label for="ob-company">Business name</label>
-              <input id="ob-company" type="text" value="${esc(u.company || "")}" placeholder="${esc(ind.sampleCompany)}" required>
-              <p class="field-hint">This is what your replies sign off as.</p>
-            </div>
-            <div class="field">
-              <label for="ob-industry">What kind of business is it?</label>
-              <select id="ob-industry">${industryOptions(u.industry || AJIndustries.DEFAULT_ID)}</select>
-              <div class="ob-ind-preview" id="ob-ind-preview">
-                <span class="ob-ind-icon">${icon(ind.icon, 18)}</span>
-                <span><strong>${esc(ind.label)}</strong> — ${esc(ind.blurb)}<br>
-                <span class="muted small">The app will speak your customers' language: “${esc(ind.noun)}”, “${esc(ind.jobNoun)}”, replies signed “The team at …”.</span></span>
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="ob-city">Where do you do business? <span class="optional">one location</span></label>
-                <input id="ob-city" type="text" value="${esc(u.city || "")}" placeholder="e.g. ${esc(ind.sampleCity)}" required>
-                <p class="field-hint">AfterJob watches one location — the MVP is single-location by design.</p>
-              </div>
-              <div class="field">
-                <label for="ob-phone">Phone (for negative-review replies) <span class="optional">optional</span></label>
-                <input id="ob-phone" type="tel" value="${esc(u.phone || "")}" placeholder="(555) 555-0100">
-              </div>
-            </div>
-            <div class="field">
-              <label for="ob-voice">How we sound <span class="optional">optional</span></label>
-              <textarea id="ob-voice" rows="3" placeholder="${esc(ind.voicePlaceholder)}">${esc((AJStore.state.settings.aiVoiceNotes || ""))}</textarea>
-            </div>
-            <button type="submit" class="btn btn-primary btn-lg">Save &amp; continue</button>
-          </form>
-        </div>`;
-    } else if (step === 2) {
-      body = `
-        <div class="ob-card card">
-          <h2>Connect your Google Business Profile</h2>
-          <p>AfterJob reads your reviews and posts the replies you approve. We ask for access to reviews and public replies only.</p>
-          <div class="ob-perm-list">
-            <span>${icon("check", 15)} Read reviews and ratings</span>
-            <span>${icon("check", 15)} Post public replies you approved</span>
-            <span>${icon("check", 15)} See your business locations</span>
-          </div>
-          <button type="button" class="btn btn-primary btn-lg" id="ob-google">${icon("google", 18)} Continue with Google</button>
-          <p class="ob-note">This step is required — AfterJob needs Google to pull your reviews.${isLive() ? " Google sync is being finalized; for now the inbox is preloaded with sample data for your industry and manual import." : " This is a demo, so no real Google account is touched."}</p>
-        </div>`;
-    } else if (step === 3) {
-      const g = AJStore.state.google;
-      body = `
-        <div class="ob-card card">
-          <h2>Select your primary location</h2>
-          <p>MVP supports one business location. Pick the one AfterJob should watch.</p>
-          <label class="radio-row">
-            <input type="radio" name="loc" checked>
-            <span class="radio-body">
-              <strong>${esc(g.locationName || AJStore.companyName() + (u.city ? ` — ${u.city}` : " — primary location"))}</strong>
-              <span class="muted">${esc(ind.label)} · ${esc(u.city || ind.sampleCity)} · Google Business Profile${isLive() ? "" : " · sample location for this demo"}</span>
-            </span>
-          </label>
-          <button type="button" class="btn btn-primary btn-lg" id="ob-sync">Confirm location &amp; pull reviews</button>
-          <div id="ob-syncing" hidden class="ob-syncing">
-            <span class="spinner"></span> Pulling your last 50 reviews…
-          </div>
-        </div>`;
-    } else {
-      const plan = u.plan || "trial";
-      body = `
-        <div class="ob-card card">
-          <h2>Choose your plan</h2>
-          <p>Start on the trial — everything works. Card required at checkout, no charge for 14 days; cancel anytime before day 14. 30-day money-back guarantee after your first charge. Change any time in Settings → Billing.</p>
-          <div class="plan-pick-grid">
-            ${["trial", "starter", "pro"].map((p) => `
-              <button type="button" class="plan-pick ${plan === p ? "selected" : ""}" data-plan="${p}">
-                <span class="plan-pick-name">${p === "trial" ? "Free trial" : p === "starter" ? "Starter" : "Pro"}</span>
-                <span class="plan-pick-price">${p === "trial" ? "14 days" : p === "starter" ? "$49/mo" : "$99/mo"}</span>
-                <span class="plan-pick-desc">${p === "trial" ? "Full access · card required, $0 for 14 days" : p === "starter" ? "Inbox, AI drafts, email alerts" : "Adds SMS + push with one-tap approve"}</span>
-              </button>`).join("")}
-          </div>
-          <button type="button" class="btn btn-primary btn-lg" id="ob-finish">Finish setup</button>
-        </div>`;
+  /* ---------- industry morph data (original copy) ---------- */
+  var IND = {
+    hvac: {
+      label: 'HVAC', biz: 'Summit Heating & Air', owner: 'Dana', phone: '(970) 555-0142',
+      service: 'furnace tune-up', caller: 'Nick F.',
+      missedWhy: 'while the crew is under a furnace',
+      leadSms: 'Hi Nick — Dana at Summit Heating & Air. Sorry we missed you. Furnace acting up? Reply here and we will find you a slot today, or call (970) 555-0142.',
+      leadReply: 'Texting you my address — can someone come by today?',
+      review2: { author: 'D. Okafor', text: 'Quoted $890 on the phone, final bill came to $1,150. Still waiting on the itemized invoice I asked for twice.' },
+      happy: { author: 'Rosa M.', text: 'Tech arrived by 9 the next morning and the invoice matched the quote to the dollar.' },
+      draft2: 'Mr. Okafor — thank you for flagging this, and you are right to expect the itemized invoice you asked for. I would rather fix this on a call than argue it in a review. Can you text (970) 555-0142 this week? We will listen first, then correct the paperwork, in that order. — Dana, Summit Heating & Air',
+      gbp: 'Heating season is on us in Fort Collins. Furnace tune-up slots are booking out a week; same-day diagnostics if the heat is off. Every job is quoted before work starts and photographed when it is done. Questions? Text us — a person answers.',
+      job: 'Furnace tune-up complete'
+    },
+    dental: {
+      label: 'Dental', biz: 'Rosewood Family Dental', owner: 'Dr. Ruiz', phone: '(972) 555-0188',
+      service: 'crown seat', caller: 'Katie R.',
+      missedWhy: 'while Dr. Ruiz is mid-procedure',
+      leadSms: 'Hi Katie — Rosewood Family Dental. Sorry we missed you while you were in the chair. Your crown is seated and ready when you are: reply here or call (972) 555-0188 and we will confirm a time.',
+      leadReply: 'Thursday at 8 works — thank you!',
+      review2: { author: 'H. Lin', text: 'Three calls to get a callback about my crown quote. Still no clear number.' },
+      happy: { author: 'K. Nowak', text: 'No lecture, gentle hygienist, out the door on time. My whole family switched here.' },
+      draft2: 'Mr. Lin — three calls for a quote is not the standard we hold, and I am sorry it was your experience. Dr. Ruiz would like to go over the crown estimate directly: call or text (972) 555-0188 and we will have the numbers ready before you arrive. — Rosewood Family Dental',
+      gbp: 'Gentle, unhurried dentistry in Richardson — cleanings, crowns, same-week second opinions. No lecture policy, honest pricing printed before we start. Text the office and a person on our team answers.',
+      job: 'Crown seat complete'
+    },
+    medspa: {
+      label: 'Med Spa', biz: 'Lumen Skin Studio', owner: 'Camille', phone: '(480) 555-0166',
+      service: 'follow-up facial', caller: 'Tess G.',
+      missedWhy: 'during back-to-back appointments',
+      leadSms: 'Hi Tess — Camille at Lumen Skin Studio. Sorry we missed you between appointments. Booking your follow-up facial? Reply here or call (480) 555-0166 and we will hold your usual slot.',
+      leadReply: 'Hold Friday at 2 for me please',
+      review2: { author: 'J. Marsh', text: 'Loved the results, but nobody warned me about the 48-hour downtime before my event.' },
+      happy: { author: 'Ana K.', text: 'Results were great by week two, and the before/after photos are a nice touch.' },
+      draft2: 'J. — thrilled the results landed, and the downtime warning should have come from us, not from a forum. For your next visit we will send prep notes a week out so your calendar wins. Text (480) 555-0166 and Camille will walk you through it. — Lumen Skin Studio',
+      gbp: 'Results-first skin studio in Scottsdale: facials, peels, and follow-ups booked around your calendar, not ours. Every treatment includes written downtime expectations. Text us — a person answers.',
+      job: 'Follow-up facial complete'
+    },
+    roofing: {
+      label: 'Roofing', biz: 'Ironpeak Roofing', owner: 'Ray', phone: '(615) 555-0175',
+      service: 'storm repair', caller: 'M. Alvarez',
+      missedWhy: 'while the crew is on a ridge line',
+      leadSms: 'Hi — Ray at Ironpeak Roofing. Sorry we missed you; crew is on a roof until dark. Storm damage? Reply here and we will tarp tonight or call (615) 555-0175.',
+      leadReply: 'Two shingle rows gone — sending photos now',
+      review2: { author: 'W. Dunn', text: 'Crew fixed the leak, but nail bits and scraps were left across the driveway for a week.' },
+      happy: { author: 'L. Hart', text: 'Tarps at dusk, crew at dawn, insurance photos documented better than my adjuster asked for.' },
+      draft2: 'Mr. Dunn — the repair is ours to stand behind, and so is the cleanup; nail bits in a driveway is a flat miss. Call or text (615) 555-0175 and we will run the magnet sweep this week, plus a walkthrough with you. — Ray, Ironpeak Roofing',
+      gbp: 'Storm season in Middle Tennessee: Ironpeak tarps same-day, documents everything for your adjuster, and sweeps the property before we call it done. Estimates are free and printed, not spoken. Text us — a person answers.',
+      job: 'Storm repair complete'
+    },
+    auto: {
+      label: 'Auto Repair', biz: 'Fifth Gear Auto', owner: 'Sam', phone: '(313) 555-0139',
+      service: 'brake service', caller: 'Dee W.',
+      missedWhy: 'while two cars are on lifts',
+      leadSms: 'Hi Dee — Sam at Fifth Gear Auto. Sorry we missed you with both lifts up. Brake noise or a quote? Reply here or call (313) 555-0139 and we will get you a number before end of day.',
+      leadReply: 'Grinding when I brake — Thursday morning works',
+      review2: { author: 'Ray D.', text: 'Charged a diagnostic fee after quoting it as free with repair. The repair never happened either.' },
+      happy: { author: 'N. Ochoa', text: 'Texted a photo of the worn pads before touching anything. Quote matched the text to the dollar.' },
+      draft2: 'Ray — you are right, and here is what should have happened: the diag fee folds into the repair quote, in writing, before work starts. Call or text (313) 555-0139 and Sam will re-run it properly, fee on us for the miss. — Fifth Gear Auto',
+      gbp: 'Honest auto care in Dearborn: photos of worn parts before we touch them, quotes over text, brakes and diagnostics same-day. Old-school shop, modern paperwork. Text us — a person answers.',
+      job: 'Brake service complete'
     }
+  };
+  var IND_ORDER = ['hvac', 'dental', 'medspa', 'roofing', 'auto'];
 
-    const html = `
-      ${publicNav()}
-      <main class="ob-main">
-        <div class="container ob-wrap">
-          ${progress}
-          ${body}
-        </div>
-      </main>
-      ${publicFooter()}`;
-
-    return {
-      html,
-      mount(root) {
-        const advance = () => {
-          AJStore.updateUser({ onboardingStep: Math.min(4, step + 1) });
-          AJRouter.render();
-        };
-
-        if (step === 0) {
-          root.querySelector("#ob-next").addEventListener("click", advance);
-        } else if (step === 1) {
-          const sel = root.querySelector("#ob-industry");
-          const preview = root.querySelector("#ob-ind-preview");
-          sel.addEventListener("change", () => {
-            const i = AJIndustries.get(sel.value);
-            preview.innerHTML = `
-              <span class="ob-ind-icon">${icon(i.icon, 18)}</span>
-              <span><strong>${esc(i.label)}</strong> — ${esc(i.blurb)}<br>
-              <span class="muted small">The app will speak your customers' language: “${esc(i.noun)}”, “${esc(i.jobNoun)}”, replies signed “The team at …”.</span></span>`;
-          });
-
-          root.querySelector("#ob-profile").addEventListener("submit", (e) => {
-            e.preventDefault();
-            const company = root.querySelector("#ob-company").value.trim();
-            const city = root.querySelector("#ob-city").value.trim();
-            const industryId = sel.value;
-            if (!company) {
-              AJUI.toast({ kind: "error", title: "Business name required", body: "It's what your replies sign off with." });
-              return;
-            }
-            if (!city) {
-              AJUI.toast({ kind: "error", title: "Location required", body: "City or region of your single location." });
-              return;
-            }
-            const i = AJIndustries.get(industryId);
-            const firstTime = !u.company;
-            AJStore.updateUser({
-              company,
-              industry: industryId,
-              industryLabel: industryId === "other" ? root.querySelector("#ob-industry").selectedOptions[0].textContent : "",
-              vertical: i.label,
-              city,
-              phone: root.querySelector("#ob-phone").value.trim(),
-            });
-            AJStore.updateSettings({ aiVoiceNotes: root.querySelector("#ob-voice").value.trim() });
-            if (firstTime) {
-              // fresh inbox in the chosen industry (keeps the user + settings)
-              AJStore.reseedIndustry(industryId, company);
-            }
-            AJStore.updateUser({ onboardingStep: 2 });
-            AJRouter.render();
-          });
-        } else if (step === 2) {
-          root.querySelector("#ob-google").addEventListener("click", () => {
-            const m = AJUI.modal(`
-              <div class="oauth-head">${icon("google", 22)} <span>Sign in with Google</span></div>
-              <p class="modal-body"><strong>AfterJob</strong> wants access to your Google Business Profile:</p>
-              <ul class="oauth-scopes">
-                <li>Read reviews and ratings</li>
-                <li>Post public replies you approved</li>
-                <li>See your business locations</li>
-              </ul>
-              <p class="demo-note">${isLive() ? "Google OAuth is being finalized — in this release the inbox is preloaded for your industry." : "Demo consent screen — no real Google account is involved."}</p>
-              <div class="modal-actions">
-                <button type="button" class="btn btn-secondary" id="oa-cancel">Cancel</button>
-                <button type="button" class="btn btn-primary" id="oa-approve">Allow</button>
-              </div>`);
-            m.el.querySelector("#oa-cancel").addEventListener("click", m.close);
-            m.el.querySelector("#oa-approve").addEventListener("click", () => {
-              m.close();
-              AJStore.connectGoogle();
-              AJUI.toast({ kind: "success", title: "Google connected", body: "Sample location found. One more step to pick it." });
-              advance();
-            });
-          });
-        } else if (step === 3) {
-          const btn = root.querySelector("#ob-sync");
-          btn.addEventListener("click", () => {
-            btn.disabled = true;
-            root.querySelector("#ob-syncing").hidden = false;
-            setTimeout(() => {
-              // seed the inbox with the chosen industry's reviews
-              AJStore.reseedIndustry(AJStore.currentIndustryId(), AJStore.companyName());
-              AJStore.markSynced();
-              AJStore.updateUser({ onboardingStep: 4 });
-              AJRouter.render();
-            }, 1100);
-          });
-        } else {
-          let chosen = (AJStore.state.user && AJStore.state.user.plan) || "trial";
-          root.querySelectorAll(".plan-pick").forEach((b) => {
-            b.addEventListener("click", () => {
-              chosen = b.dataset.plan;
-              root.querySelectorAll(".plan-pick").forEach((x) => x.classList.toggle("selected", x === b));
-            });
-          });
-          root.querySelector("#ob-finish").addEventListener("click", () => {
-            AJStore.setPlan(chosen);
-            AJStore.completeOnboarding();
-            AJUI.toast({ kind: "success", title: "You're set up", body: `Your ${AJStore.industry().label.toLowerCase()} inbox is ready — tailored and live.` });
-            AJRouter.go("app/inbox");
-          });
-        }
-      },
-    };
+  /* ---------- scenario builders ---------- */
+  function words(s) { return s.trim().split(/\s+/).length; }
+  function callCard(ind, time) {
+    return simCard('phoneMissed', time + ' — missed call', 'No voicemail left. ' + esc(ind.caller) + ' called ' + esc(ind.missedWhy) + '.', 'warn');
+  }
+  function leadSmsCard(ind) {
+    return simCard('zap', 'Lead Saver — automatic text 38 seconds later',
+      '<div class="bubble-row out"><div class="bubble bubble-out">' + esc(ind.leadSms) + '</div></div>' +
+      '<div class="bubble-row"><div class="bubble bubble-in">' + esc(ind.leadReply) + '</div><div class="bubble-meta">4 minutes later</div></div>', 'ok');
+  }
+  function simCard(ico, title, body, kind) {
+    return '<div class="sim-card"><div class="row" style="margin-bottom:8px"><span class="chip ' + (kind === 'ok' ? 'chip-ok' : kind === 'warn' ? 'chip-warn' : 'chip-brand') + '">' + ui.icon(ico, 12) + title + '</span></div>' + body + '</div>';
+  }
+  function reviewStep(ind) {
+    return simCard('star', 'New Google review', '<div class="row" style="margin-bottom:6px">' + ui.stars(2) + '<b>' + esc(ind.review2.author) + '</b></div><div class="small" style="color:var(--fg-2)">' + esc(ind.review2.text) + '</div>', 'warn');
+  }
+  function draftStep(ind) {
+    var t = ind.draft2;
+    return simCard('sparkle', 'Guardrail AI draft — waiting for you',
+      '<div class="draft-box" style="background:var(--surface)"><div style="font-size:12.5px;color:var(--fg-2)">' + esc(t) + '</div>' +
+      '<div class="guard-chips"><span class="chip">' + words(t) + ' words · 120-word rule</span><span class="chip">no price promises</span><span class="chip">private channel</span></div></div>' +
+      '<div class="row" style="margin-top:9px"><span class="btn btn-primary btn-sm" style="pointer-events:none">' + ui.icon('check', 13) + 'One-Tap Approve</span><span class="small muted">AI never publishes — you do</span></div>', 'brand');
+  }
+  function approvedStep(ind) {
+    return simCard('check', 'Approved and live', 'Reply published 6 minutes after the review landed — you tapped, it went. <div class="row" style="margin-top:8px"><span class="chip chip-ok">public reply</span><span class="chip">voice: accountable</span><span class="chip">no refunds promised</span></div>', 'ok');
+  }
+  function jobDoneStep(ind) {
+    return simCard('calCheck', esc(ind.job), esc(ind.happy.author) + ' · ' + esc(ind.service) + ' · invoice matched the quote. Job status moves to done — AfterJob asks: want a review?', 'ok');
+  }
+  function requestStep(ind) {
+    var link = 'https://review.afterjob.co/r/' + (ind.label.split(' ')[0].toUpperCase()) + '-7';
+    var qr = AJQR.encode ? AJQR.encode(link) : null;
+    var qrSvg = qr ? AJQR.svg(qr, { quiet: 2 }) : '';
+    return simCard('message', 'Review request — one text, one tap',
+      '<div class="bubble-row out"><div class="bubble bubble-out">Thanks ' + esc(ind.happy.author.split(' ')[0]) + ' — if the crew earned it, a quick review helps neighbors find us: ' + esc(link) + ' No rush, no repeats.</div></div>' +
+      '<div class="row" style="gap:12px;margin-top:6px"><div style="width:64px;flex:none;background:#fff;border:1px solid var(--border);border-radius:8px;padding:5px" aria-label="QR code linking to the review page" role="img">' + qrSvg + '</div>' +
+      '<div class="stack" style="gap:5px"><span class="chip chip-ok">60-day dedup: never asked</span><span class="chip">quiet hours respected</span><span class="chip">QR + link fallback</span></div></div>', 'brand');
+  }
+  function gbpStep(ind) {
+    return simCard('store', 'Google Business Profile draft — approval required',
+      '<div class="draft-box" style="background:var(--surface)"><div style="font-size:12.5px;color:var(--fg-2)">' + esc(ind.gbp) + '</div></div>' +
+      '<div class="guard-chips"><span class="chip">' + words(ind.gbp) + ' words</span><span class="chip chip-warn">needs your approval before publishing</span></div>', 'warn');
   }
 
-  /* ---------- privacy & terms (plain-language, PRD §4) ---------- */
+  var SCENARIOS = [
+    {
+      key: 'lead', title: 'Missed call, saved lead', note: 'A call you could not take becomes a text thread that books itself.',
+      steps: [callCard, leadSmsCard,
+        function (ind) { return simCard('card', 'Thread converts', esc(ind.caller) + ' books a ' + esc(ind.service) + ' from the thread. Median text-back across shops like ' + esc(ind.biz) + ': under 10 minutes.', 'ok'); }]
+    },
+    {
+      key: 'review', title: '2-star review, steady hands', note: 'The draft is written for you. Publishing it is a single tap — always yours.',
+      steps: [reviewStep, draftStep, approvedStep,
+        function (ind) { return simCard('shield', 'The guardrails', 'Every draft stays under 120 words, promises nothing on price or refunds, and moves the conversation to a private channel before anything goes public.', 'brand'); }]
+    },
+    {
+      key: 'request', title: 'Job done, review earned', note: 'One polite text with a QR and a plain link — deduped, quiet-hour aware.',
+      steps: [jobDoneStep, requestStep, gbpStep,
+        function (ind) { return simCard('clock', 'Sent 2:14 PM', 'Inside quiet-hour rules (8 PM to 8 AM holds), 60-day dedup clear, and the next ask is 60 days out — automatically.', 'ok'); }]
+    }
+  ];
 
-  function legal(kind) {
-    const isPrivacy = kind === "privacy";
-    const html = `
-      ${publicNav()}
-      <main class="legal-main">
-        <div class="container legal-wrap">
-          <h1>${isPrivacy ? "Privacy policy" : "Terms of service"}</h1>
-          <p class="muted">Plain-language version. Replace with reviewed legal copy before launch.</p>
-          ${isPrivacy ? `
-            <h2>What we process</h2>
-            <p>AfterJob connects to your Google Business Profile to read reviews and post the replies you approve. We store your account details, business profile (name, industry, location), reviews, drafts and notification preferences for the sole purpose of providing the service. Reviews are processed to provide the service — that is the whole job. Payments are handled by Creem (merchant of record); we never see your card details.</p>
-            <h2>What we never do</h2>
-            <p>We never post a public reply without an explicit approval action from you — in the app or from a push notification. We do not sell your data, and we do not email your customers.</p>
-            <h2>Deleting your account</h2>
-            <p>Deleting your account removes your personal data and severs the Google connection. Disconnected history stays read-only until deletion.</p>` : `
-            <h2>The service</h2>
-            <p>AfterJob is a review inbox for single-location local businesses of any trade: it pulls Google reviews, drafts replies with AI, and posts only what you approve. One account covers one business location.</p>
-            <h2>Plans and billing</h2>
-            <p>Trial: 14 days with full feature access. A payment card is required to start the trial; no charge is made for 14 days, and you may cancel anytime before day 14 to avoid any charge. Money-back guarantee: if you are not satisfied within 30 days of your first charge, contact us for a refund of that charge. Launch prices: Starter $49/month, Pro $99/month, Growth $199/month. Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Annual billing includes 2 months free ($490/$990/$1,990 per year). Founding 20: Starter $29 / Pro $49 locked for life while subscribed; $999 lifetime covers the review suite (Starter + Pro features) for one location, fair-use, Growth telephony excluded. Payments and invoicing run through Creem (creem.io) as merchant of record; cancel any time and access continues to the end of the paid period.</p>
-            <h2>Acceptable use</h2>
-            <p>Use AfterJob for locations you own or manage. Replies must comply with Google's policies — no spam, no fake engagement. The AI never posts without your approval, and you remain responsible for approved content.</p>`}
-          <p><a href="#/">← Back to home</a></p>
-        </div>
-      </main>
-      ${publicFooter()}`;
-    return { html, mount() {} };
+  /* ---------- simulator controller ---------- */
+  function mountSimulator(root) {
+    var state = { ind: 'hvac', scen: 0, step: 0, paused: false, timer: null, elapsed: 0 };
+    var STEP_MS = 2800;
+    var el = root.querySelector('#simulator');
+    var stage = el.querySelector('.sim-main-cards');
+    var dotsWrap = el.querySelector('.sim-dots');
+    var progBar = el.querySelector('.sim-progress-bar');
+    var title = el.querySelector('.sim-title');
+    var note = el.querySelector('.sim-step-note');
+    var scenSeg = null;
+
+    function renderSteps() {
+      var sc = SCENARIOS[state.scen];
+      var ind = IND[state.ind];
+      stage.innerHTML = sc.steps[state.step](ind);
+      title.textContent = sc.title;
+      note.textContent = sc.note;
+      var dots = '';
+      for (var i = 0; i < sc.steps.length; i++) dots += '<button class="sim-dot' + (i === state.step ? ' on' : '') + '" data-i="' + i + '" aria-label="Step ' + (i + 1) + '"></button>';
+      dotsWrap.innerHTML = dots;
+      Array.prototype.forEach.call(dotsWrap.querySelectorAll('.sim-dot'), function (d) {
+        d.addEventListener('click', function () { state.step = +d.getAttribute('data-i'); state.elapsed = 0; renderSteps(); });
+      });
+      progBar.style.width = '0%';
+      progBar.style.transitionDuration = ui.reduced() ? '0s' : STEP_MS + 'ms';
+      progBar.style.transitionTimingFunction = 'linear';
+      requestAnimationFrame(function () { progBar.style.width = '100%'; });
+    }
+    function advance() {
+      var sc = SCENARIOS[state.scen];
+      state.step = (state.step + 1) % sc.steps.length;
+      renderSteps();
+    }
+    function tick() {
+      if (ui.reduced()) return;            /* reduced-motion: manual stepping only */
+      if (state.paused) { state.elapsed = 0; return; }
+      state.elapsed += 100;
+      if (state.elapsed >= STEP_MS) { state.elapsed = 0; advance(); }
+    }
+    state.timer = setInterval(tick, 100);
+
+    el.addEventListener('mouseenter', function () { state.paused = true; });
+    el.addEventListener('mouseleave', function () { state.paused = false; });
+    el.addEventListener('focusin', function () { state.paused = true; });
+    el.addEventListener('focusout', function () { state.paused = false; });
+
+    /* industry pills */
+    var pills = el.querySelectorAll('.sim-pill');
+    Array.prototype.forEach.call(pills, function (p) {
+      p.addEventListener('click', function () {
+        state.ind = p.getAttribute('data-ind');
+        Array.prototype.forEach.call(pills, function (q) { q.classList.toggle('on', q === p); });
+        state.step = 0; state.elapsed = 0; renderSteps();
+      });
+    });
+    /* scenario tabs */
+    scenSeg = ui.seg(el.querySelector('.sim-scen-seg'), function (val) {
+      state.scen = +val; state.step = 0; state.elapsed = 0; renderSteps();
+    });
+    renderSteps();
+    return function () { clearInterval(state.timer); if (scenSeg) scenSeg.destroy(); };
   }
 
-  const privacy = () => legal("privacy");
-  const terms = () => legal("terms");
+  /* ---------- pricing ---------- */
+  function pricingSection() {
+    var annual = false;
+    function money(n) { return '$' + (n % 1 ? n.toFixed(2) : n); }
+    function cardHtml(p, featured) {
+      var price = annual ? AJ.pricing.annualMonthlyEquiv(p.monthly) : p.monthly;
+      var note = annual ? 'per month, billed ' + money(p.monthly * AJ.pricing.annualMonthsBilled) + '/yr — 2 months free vs ' + money(p.monthly * 12) : 'per month, billed monthly';
+      return '<div class="price-card card' + (featured ? ' featured' : '') + '">' +
+        '<div class="between"><div class="card-title" style="font-size:16px">' + p.name + '</div>' + (featured ? '<span class="chip chip-brand">Most chosen</span>' : '') + '</div>' +
+        '<div class="small muted" style="margin-top:4px">' + p.tagline + '</div>' +
+        '<div class="price">' + money(price) + '</div><div class="price-note">' + note + '</div>' +
+        '<ul class="feat-list">' + p.features.map(function (f) { return '<li>' + ui.icon('check', 14) + '<span>' + f + '</span></li>'; }).join('') + '</ul>' +
+        '<a class="btn ' + (featured ? 'btn-primary' : '') + ' btn-block" href="#/demo" style="margin-top:auto">Start ' + AJ.pricing.trial.days + '-day trial</a>' +
+        '<div class="xsmall muted" style="margin-top:9px;text-align:center">Card required at signup · cancel anytime</div></div>';
+    }
+    function render() {
+      var wrap = document.getElementById('pricing-cards');
+      wrap.innerHTML = AJ.pricing.plans.map(function (p) { return cardHtml(p, p.key === 'pro'); }).join('');
+    }
+    var html =
+      '<div class="section-head"><h2>Pricing that a Main Street budget can read</h2>' +
+      '<p>No per-review fees, no per-lead fees. Three flat plans, one honest toggle. The annual price is real arithmetic: pay for ten months, get twelve.</p></div>' +
+      '<div style="display:flex;justify-content:center;margin-bottom:22px"><div class="seg" id="billing-seg">' +
+      '<button class="seg-btn" data-value="monthly" aria-selected="true">Monthly</button>' +
+      '<button class="seg-btn" data-value="annual">Annual · 2 months free</button></div></div>' +
+      '<div class="pricing-grid" id="pricing-cards"></div>' +
+      '<div class="card card-pad" style="margin-top:18px;max-width:720px;margin-left:auto;margin-right:auto">' +
+      '<div class="row wrap" style="justify-content:center">' +
+      '<span class="chip chip-ok">' + AJ.pricing.trial.days + '-day trial, card on file</span>' +
+      '<span class="chip chip-ok">' + AJ.pricing.trial.refundDays + '-day money-back on your first paid month</span>' +
+      '<span class="chip chip-warn">Founding cohort: ' + AJ.pricing.founder.seats + ' seats or ' + AJ.pricing.founder.deadline + ' — whichever comes first</span>' +
+      '</div>' +
+      '<div class="hr"></div>' +
+      '<p class="small muted" style="margin:0">We do not show fake strikethrough prices or invented "compare-at" numbers. Legacy $29/$49 plans from our pre-2026 billing are grandfathered for existing customers only and are intentionally absent from this page until verified against live product records.</p>' +
+      '</div>';
+    return { html: html, mount: function (root) { render(); ui.seg(root.querySelector('#billing-seg'), function (v) { annual = v === 'annual'; render(); }); } };
+  }
 
-  return { landing, login, signup, onboarding, privacy, terms, demoEntry, logo, publicNav, publicFooter };
-})();
+  /* ---------- view ---------- */
+  AJ.views = AJ.views || {};
+  AJ.views.public = function (root) {
+    var pr = pricingSection();
+    root.innerHTML =
+      heroSection() +
+      '<section id="simulator" class="section" style="padding-top:20px">' +
+      '<div class="section-head"><h2>Watch AfterJob run a day at your shop</h2><p>Three moments every local business knows. Pick your trade — the words change, the behavior does not.</p></div>' +
+      '<div class="sim-tabs" role="group" aria-label="Scenario">' +
+      '<div class="seg sim-scen-seg">' + SCENARIOS.map(function (s, i) {
+        return '<button class="seg-btn" data-value="' + i + '"' + (i === 0 ? ' aria-selected="true"' : '') + '>' + s.title + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="sim-tabs" role="group" aria-label="Industry">' +
+      IND_ORDER.map(function (k, i) { return '<button class="chip sim-pill' + (i === 0 ? ' on chip-brand' : '') + '" data-ind="' + k + '" style="cursor:pointer;padding:6px 13px;font-size:12px">' + IND[k].label + '</button>'; }).join('') +
+      '</div>' +
+      '<div class="sim" id="simulator" style="max-width:880px;margin:0 auto">' +
+      '<div class="sim-stage"><div class="sim-side"><div class="sim-title" style="margin-bottom:2px"></div><div class="sim-step-note small muted"></div>' +
+      '<div class="grow" style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap"><span class="xsmall muted">auto-plays unless you hover, focus, or prefer reduced motion</span></div></div>' +
+      '<div class="sim-main"><div class="sim-main-cards stack"></div></div></div>' +
+      '<div class="sim-foot"><button class="btn btn-sm" id="sim-prev" aria-label="Previous step">Back</button>' +
+      '<div class="sim-progress"><div class="sim-progress-bar"></div></div>' +
+      '<div class="sim-dots" style="display:flex;gap:7px;align-items:center"></div>' +
+      '<button class="btn btn-sm" id="sim-next">Next ' + ui.icon('chevRight', 14) + '</button></div></div>' +
+      '</section>' +
+      pillarsSection() +
+      verticalsSection() +
+      '<section id="pricing" class="section" style="background:var(--surface-2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">' + pr.html + '</section>' +
+      faqSection() +
+      footerSection();
+    var cleanup = mountSimulator(root);
+    pr.mount(root);
+    var simEl = root.querySelector('#simulator');
+    function stepBy(delta) {
+      var ds = simEl.querySelectorAll('.sim-dot');
+      if (!ds.length) return;
+      var cur = Array.prototype.findIndex.call(ds, function (d) { return d.classList.contains('on'); });
+      var next = ((cur < 0 ? 0 : cur) + delta + ds.length) % ds.length;
+      ds[next].click();
+    }
+    simEl.querySelector('#sim-next').addEventListener('click', function () { stepBy(1); });
+    simEl.querySelector('#sim-prev').addEventListener('click', function () { stepBy(-1); });
+    /* a11y: brand + CTA */
+    root.querySelectorAll('[data-scroll-to]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = document.getElementById(b.getAttribute('data-scroll-to'));
+        if (t) t.scrollIntoView(ui.reduced() ? undefined : { behavior: 'smooth' });
+      });
+    });
+    AJ.viewCleanup = cleanup;
+  };
+
+  function heroSection() {
+    return '<div class="hero"><h1 class="hero-title">Every review answered.<br>Every missed call, called back.</h1>' +
+      '<p class="hero-sub">AfterJob turns your Google reviews and missed calls into kept customers — with AI drafts that write the first version and never publish a word without your tap.</p>' +
+      '<div class="hero-ctas"><a class="btn btn-primary btn-lg" href="#/demo">Explore the live demo</a>' +
+      '<button class="btn btn-lg" data-scroll-to="simulator">' + ui.icon('calCheck', 16) + 'Watch the workspace run</button></div>' +
+      '<div class="trust-chips">' +
+      '<span class="chip chip-ok">' + ui.icon('shield', 13) + 'Human approval on every AI draft</span>' +
+      '<span class="chip">' + ui.icon('zap', 13) + 'Lead Saver texts missed calls in under a minute</span>' +
+      '<span class="chip">' + ui.icon('qr', 13) + '17 verticals, single-location simple</span>' +
+      '<span class="chip">' + ui.icon('clock', 13) + '60-second Google Business Profile connect</span>' +
+      '</div></div>';
+  }
+  function pillarsSection() {
+    var pillars = [
+      ['inbox', 'Review Inbox', 'Every Google review in one queue. Guardrail AI drafts the reply — under 120 words, no promises made on your behalf — and one tap from you publishes it. Google goes down? The inbox stays readable.'],
+      ['phoneMissed', 'Lead Saver', 'Missed calls become automatic text threads within a minute. Callers text back a time, you call back a customer. Quiet hours hold until morning; nobody gets a midnight ping.'],
+      ['store', 'The Workbench', 'Finished jobs get one polite review request with a QR and a plain-text link — deduped for 60 days. Google Business Profile post drafts wait for your approval, same as everything else.']
+    ];
+    return '<section id="pillars" class="section"><div class="section-head"><h2>Three jobs, one place</h2><p>Built for the owner who answers the phone, closes the tickets, and reads the reviews at 9 PM.</p></div>' +
+      '<div class="pillars">' + pillars.map(function (p) {
+        return '<div class="card card-pad pillar-card"><div class="pillar-ico">' + ui.icon(p[0], 20) + '</div>' +
+          '<div class="card-title" style="font-size:15px">' + p[1] + '</div><p class="small muted" style="margin-top:8px">' + p[2] + '</p></div>';
+      }).join('') + '</div></section>';
+  }
+  function verticalsSection() {
+    var morph = IND_ORDER.map(function (k) { return IND[k].label; });
+    return '<section class="section" style="padding-top:8px"><div class="section-head"><h2>Seventeen trades, one temperament</h2>' +
+      '<p>The simulator above morphs for ' + morph.join(', ') + '. The rest of the list is ready at signup:</p></div>' +
+      '<div class="verticals">' + AJ.verticals.map(function (v) { return '<span class="chip">' + v[1] + '</span>'; }).join('') + '</div></section>';
+  }
+  function faqSection() {
+    var faqs = [
+      ['Does the AI ever post on its own?', 'No — and that is enforced in code, not just copy. The only code path that can publish a reply or a Google post is the click handler on your "Approve &amp; publish" button, and it ignores synthetic clicks. AI drafts; you publish.'],
+      ['What happens if Google Business Profile disconnects?', 'AfterJob drops into read-only mode: the inbox stays readable, drafts still work locally as templates, and publishing is disabled with a clear banner until you reconnect. You are never left guessing what went out.'],
+      ['Are the AI drafts limited?', 'Generation is capped at 15 drafts per rolling minute — a throttle, not a quota — so a runaway tab cannot spam the endpoint. When the AI service is unreachable, every draft falls back to an offline template so you are never stuck mid-argument with a 1-star review.'],
+      ['How does the trial work?', AJ.pricing.trial.days + ' days, card required at signup, cancel in a click. If you pay and regret it within ' + AJ.pricing.trial.refundDays + ' days, we refund the first paid month — no interrogation.'],
+      ['What are the founding seats?', 'The first ' + AJ.pricing.founder.seats + ' workspaces (or signups before ' + AJ.pricing.founder.deadline + ', whichever comes first) lock their plan price for 12 months and get a direct line to us. It is a real limit, not a countdown timer theater.'],
+      ['Why no "was $99, now $49" pricing?', 'Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12).']
+    ];
+    return '<section id="faq" class="section" style="padding-top:30px"><div class="section-head"><h2>Fair questions</h2></div>' +
+      '<div class="faq-list">' + faqs.map(function (f) {
+        return '<details class="faq-item card"><summary>' + f[0] + ui.icon('chevDown', 15) + '</summary><div class="faq-body">' + f[1] + '</div></details>';
+      }).join('') + '</div></section>';
+  }
+  function footerSection() {
+    return '<footer class="site-footer"><div class="footer-inner">' +
+      '<div class="row">' + ui.logoMark(22) + '<b style="font-family:var(--font-display)">AfterJob</b><span class="muted">· Reviews answered, leads called back.</span></div>' +
+      '<div class="row wrap" style="gap:14px"><a href="#/demo">Demo</a><span>·</span><a href="#/signin">Sign in</a><span>·</span><span>Built for Main Street.</span></div>' +
+      '<div>Demo data is fictional. Pricing current as of ' + new Date().getFullYear() + '.</div>' +
+      '</div></footer>';
+  }
+  /* ---------- sign-in (live; Better Auth + D1 backend assumed) ---------- */
+  AJ.views.signin = function (root) {
+    root.innerHTML = '<div class="section" style="max-width:420px;padding-top:70px">' +
+      '<div class="card card-pad"><h2 style="font-size:19px">Sign in to AfterJob</h2>' +
+      '<p class="small muted" style="margin:8px 0 16px">Better Auth session, D1-backed. Running this static build without the backend? The demo below is the full product with simulated data.</p>' +
+      '<div class="stack" style="gap:12px">' +
+      '<div class="field"><label class="label" for="aj-sign-email">Email</label><input class="input" id="aj-sign-email" type="email" autocomplete="email" placeholder="you@yourshop.com"></div>' +
+      '<div class="field"><label class="label" for="aj-sign-pass">Password</label><input class="input" id="aj-sign-pass" type="password" autocomplete="current-password"></div>' +
+      '<button class="btn btn-primary btn-block" id="aj-sign-go">' + ui.icon('check', 15) + 'Sign in</button>' +
+      '<div class="hr"></div>' +
+      '<a class="btn btn-block" href="#/demo">' + ui.icon('zap', 15) + 'Explore the demo workspace</a>' +
+      '<a class="btn btn-block btn-ghost" href="#/">Back to landing</a></div></div></div>';
+    root.querySelector('#aj-sign-go').addEventListener('click', function () {
+      var em = root.querySelector('#aj-sign-email').value.trim();
+      var pw = root.querySelector('#aj-sign-pass').value;
+      if (!em || !pw) { ui.toast('Email and password both needed.', 'warn'); return; }
+      var btn = this; btn.disabled = true; btn.textContent = 'Signing in…';
+      AJ.api('/api/auth/sign-in', { method: 'POST', body: { email: em, password: pw } }).then(function (res) {
+        btn.disabled = false; btn.innerHTML = ui.icon('check', 15) + 'Sign in';
+        if (res && res.ok) { AJ.state.me = res.me; AJ.router.navigate('/inbox'); }
+        else { ui.toast('Sign-in failed — ' + (res && res.error === 'network' ? 'backend unreachable (static build). Use the demo.' : 'check your credentials.'), 'warn'); }
+      });
+    });
+    AJ.viewCleanup = null;
+  };
+})(window);

@@ -1,512 +1,235 @@
-/* ============================================================
-   AfterJob — Inbox views: list + filters, review detail with
-   composer, review-request page with QR (PRD §5.2, §5.5, §6.3, §6.8)
-   ============================================================ */
+/* ------------------------------------------------------------------
+   AfterJob Review Inbox — KPI, filters, review cards, detail drawer
+   with guardrail AI drafts (rate-limited 15/min, offline template
+   fallback), one-tap approve gated by isTrusted (AI never publishes),
+   read-only mode when Google Business Profile is disconnected.
+   ------------------------------------------------------------------ */
+(function (global) {
+  'use strict';
+  var AJ = global.AJ = global.AJ || {};
+  var ui = AJ.ui, esc = ui.escapeHtml;
 
-const AJViewsInbox = (() => {
-  "use strict";
-  const { esc, icon, stars, relTime, fmtDate, avatar, statusPill, ratingBadge, platformBadge, truncate2, skeletonRows } = AJUI;
-
-  let filter = "all";
-
-  /* ---------- inbox list ---------- */
-
-  const FILTERS = [
-    { id: "all", label: "All" },
-    { id: "needs-reply", label: "Needs reply" },
-    { id: "replied", label: "Replied" },
-    { id: "low", label: "1–3 stars" },
-  ];
-
-  function applyFilter(reviews) {
-    if (filter === "needs-reply") return reviews.filter((r) => r.status === "needs-reply");
-    if (filter === "replied") return reviews.filter((r) => r.status === "replied");
-    if (filter === "low") return reviews.filter((r) => r.rating <= 3);
-    return reviews;
+  function readOnly() {
+    return !!(AJ.state.integrations && AJ.state.integrations.google && AJ.state.integrations.google.status === 'disconnected');
+  }
+  function statusChip(r) {
+    if (r.status === 'replied') return '<span class="chip chip-ok">' + ui.icon('check', 12) + 'replied</span>';
+    if (r.flagged) return '<span class="chip chip-warn">' + ui.icon('flag', 12) + 'flagged</span>';
+    return '<span class="chip chip-brand">needs reply</span>';
+  }
+  function kpiRow(reviews) {
+    var today = reviews.filter(function (r) { return (Date.now() - new Date(r.at).getTime()) < 86400000; }).length;
+    var avg = reviews.length ? (reviews.reduce(function (s, r) { return s + r.rating; }, 0) / reviews.length) : 0;
+    var replied = reviews.filter(function (r) { return r.status === 'replied'; }).length;
+    var rate = reviews.length ? Math.round(100 * replied / reviews.length) : 0;
+    var recovered = (AJ.state.leads || []).filter(function (l) { return l.status === 'recovered' || l.status === 'converted'; }).length;
+    return '<div class="kpi-row">' +
+      '<div class="kpi"><div class="kpi-value">' + today + '</div><div class="kpi-label">reviews in 24h</div></div>' +
+      '<div class="kpi"><div class="kpi-value">' + avg.toFixed(1) + '</div><div class="kpi-label">avg rating</div></div>' +
+      '<div class="kpi"><div class="kpi-value">' + rate + '%</div><div class="kpi-label">replied</div><div class="kpi-delta up">+' + (rate > 60 ? 'above 60% target' : 'below 60% target') + '</div></div>' +
+      '<div class="kpi"><div class="kpi-value">11m</div><div class="kpi-label">median reply time</div></div>' +
+      '<div class="kpi"><div class="kpi-value">' + recovered + '</div><div class="kpi-label">missed calls recovered</div></div></div>';
   }
 
-  function rowHtml(r) {
-    return `
-      <a class="review-row ${r.isRead ? "" : "is-unread"}" href="#/app/inbox/${esc(r.id)}" data-id="${esc(r.id)}">
-        ${avatar(r.author)}
-        <div class="review-row-main">
-          <div class="review-row-top">
-            <span class="review-author">${esc(r.author)}</span>
-            ${stars(r.rating, 13)}
-            <span class="review-time">${relTime(r.createdAt)}</span>
-          </div>
-          ${truncate2(r.text)}
-          <div class="review-row-meta">${platformBadge()} ${statusPill(r)}</div>
-        </div>
-        ${r.isRead ? "" : '<span class="unread-dot" aria-label="Unread"></span>'}
-      </a>`;
-  }
+  AJ.views = AJ.views || {};
+  AJ.views.inbox = function (root, ctx) {
+    var filter = 'needs';
+    var query = '';
+    var list = [];
 
-  function inbox() {
-    const st = AJStore.state;
-    const g = st.google;
-    const firstLoad = !st.inboxLoadedOnce;
+    root.innerHTML = '<div class="section" style="max-width:1100px;padding-top:26px">' +
+      '<div class="between" style="margin-bottom:16px"><div><h2 style="font-size:21px">Review Inbox</h2>' +
+      '<div class="small muted">' + (ctx.demo ? 'Demo data — same components as live, simulated responses.' : 'Connected to Google Business Profile.') + '</div></div>' +
+      '<button class="btn btn-sm" id="aj-sim-review" title="Edge-case check: incoming negative review, tone + approval push, no auto-publish">' + ui.icon('bell', 14) + 'Simulate incoming 2\u2605 review</button></div>' +
+      '<div id="aj-inbox-kpi"></div>' +
+      '<div id="aj-inbox-notice"></div>' +
+      '<div class="between wrap" style="margin:16px 0 12px;gap:12px">' +
+      '<div class="seg" id="aj-inbox-filter">' +
+      '<button class="seg-btn" data-value="needs" aria-selected="true">Needs reply</button>' +
+      '<button class="seg-btn" data-value="all">All</button>' +
+      '<button class="seg-btn" data-value="negative">Critical (1-3\u2605)</button>' +
+      '<button class="seg-btn" data-value="flagged">Flagged</button></div>' +
+      '<div class="searchbox" style="min-width:220px">' + ui.icon('search', 15) + '<input class="input" id="aj-inbox-q" placeholder="Search author or text" aria-label="Search reviews"></div>' +
+      '</div>' +
+      '<div id="aj-inbox-list" class="review-list">' + ui.skeletonRows(6, 58) + '</div></div>';
 
-    const banners = [];
-    if (g.status !== "connected") {
-      banners.push(`<div class="banner banner-warn">${icon("alert", 15)} Reconnect Google to continue receiving new reviews. <a href="#/app/settings/integrations">Go to Integrations</a></div>`);
-    }
-    if (AJStore.isTrialExpired()) {
-      banners.push(`<div class="banner banner-warn">${icon("lock", 15)} Your trial has ended — you can read reviews, but posting and regenerating drafts are locked. <a href="#/app/settings/billing">Choose a plan</a></div>`);
-    }
+    ui.seg(root.querySelector('#aj-inbox-filter'), function (v) { filter = v; renderList(); });
+    root.querySelector('#aj-inbox-q').addEventListener('input', function () {
+      query = this.value.toLowerCase(); renderList();
+    });
+    root.querySelector('#aj-sim-review').addEventListener('click', function () {
+      var r = { id: 'rs' + Date.now(), author: 'G. Vance', initials: 'GV', rating: 2, vertical: (AJ.state.business && AJ.state.business.vertical) || 'hvac', job: 'Service call', at: new Date().toISOString(), status: 'new', flagged: false, text: 'Second visit for the same rattling noise. Friendly crew, but the rattle is back and nobody called me about the follow-up they promised.' };
+      list.unshift(r); renderList();
+      ui.AJNotify.play(AJ.state.settings.tone || 'chime', r.rating <= 3 && AJ.state.settings.urgentPulse);
+      AJ.pushApproval(r);
+    });
 
-    const reviews = st.reviews;
-    const shown = applyFilter(reviews);
-    const needReply = AJStore.needReplyCount();
-    const ind = AJStore.industry();
-    const live = AJStore.getMode() === "live";
-
-    const listHtml = firstLoad
-      ? skeletonRows(6)
-      : shown.length
-        ? shown.map(rowHtml).join("")
-        : reviews.length
-          ? `<div class="empty-state"><h3>No reviews match this filter</h3><p>Try another filter above.</p></div>`
-          : `<div class="empty-state">
-               <h3>No reviews yet.</h3>
-               <p>After your next ${esc(ind.jobNoun)}, send ${esc(ind.noun)}s your request link${live ? " — or add a review you've already received." : "."}</p>
-               <a class="btn btn-primary" href="#/app/request">Get your request link</a>
-             </div>`;
-
-    const html = `
-      ${AJShell("inbox", `
-        <div class="page-head">
-          <div>
-            <h1>Inbox</h1>
-            <p class="page-sub">${needReply ? `${needReply} review${needReply === 1 ? "" : "s"} need${needReply === 1 ? "s" : ""} a reply` : "You're all caught up"}${g.lastSyncAt ? ` · last sync ${relTime(g.lastSyncAt)}` : ""}</p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="add-review-btn" title="Paste a real review you received">${icon("plus", 14)} Add review</button>
-        </div>
-        ${banners.join("")}
-        <div class="filter-chips" role="tablist" aria-label="Inbox filters">
-          ${FILTERS.map((f) => `<button type="button" class="chip ${filter === f.id ? "chip-active" : ""}" data-filter="${f.id}" role="tab" aria-selected="${filter === f.id}">${f.label}</button>`).join("")}
-        </div>
-        <div class="review-list" id="review-list">
-          ${listHtml}
-        </div>
-      `)}`;
-
-    return {
-      html,
-      mount(root) {
-        if (firstLoad) {
-          // simulate the initial Google sync skeleton (PRD §6.3 loading skeletons)
-          setTimeout(() => {
-            AJStore.state.inboxLoadedOnce = true;
-            AJStore.save();
-            if (AJRouter.currentPath().startsWith("app/inbox") && !AJRouter.currentPath().includes("/rv-")) {
-              AJRouter.render();
-            }
-          }, 700);
-        }
-
-        root.querySelectorAll("[data-filter]").forEach((chip) => {
-          chip.addEventListener("click", () => {
-            filter = chip.dataset.filter;
-            AJRouter.render();
-          });
-        });
-      },
-    };
-  }
-
-  /* ---------- review detail + composer ---------- */
-
-  function detail(params) {
-    const r = AJStore.getReview(params.id);
-    if (!r) {
-      return { html: AJShell("inbox", `<div class="empty-state"><h3>Review not found</h3><p><a href="#/app/inbox">Back to inbox</a></p></div>`) };
-    }
-
-    const st = AJStore.state;
-    const connected = st.google.status === "connected";
-    const expired = AJStore.isTrialExpired();
-    const canPost = connected && !expired;
-    const isFirstOpen = !r.isRead;
-
-    // auto-generate draft on first open of an unreplied review (PRD §6.4)
-    const needsDraft = r.status === "needs-reply" && !(r.aiDraft || "").trim() && connected;
-
-    const banners = [];
-    if (!connected) banners.push(`<div class="banner banner-warn">${icon("alert", 15)} Google is disconnected — history is read-only. <a href="#/app/settings/integrations">Reconnect</a></div>`);
-    if (expired) banners.push(`<div class="banner banner-warn">${icon("lock", 15)} Trial ended — posting and regenerating are locked. <a href="#/app/settings/billing">Choose a plan</a></div>`);
-
-    const draftBlock = r.status === "replied"
-      ? `
-        <div class="composer replied-box">
-          <div class="composer-head"><h2>Your reply</h2><span class="muted">${fmtDate(r.repliedAt)}</span></div>
-          <div class="reply-shown">${esc(r.replyText || "(no reply text recorded)")}</div>
-          <div class="composer-actions">
-            <button type="button" class="btn btn-secondary btn-sm" id="copy-reply">${icon("copy", 14)} Copy reply</button>
-            <span class="muted small">${r.replyText ? (r.replyText === (r.aiDraft || r.replyText) ? "Posted from the AI draft (demo)" : "Custom reply (demo)") : ""}</span>
-          </div>
-        </div>`
-      : `
-        <div class="composer">
-          <div class="composer-head">
-            <h2>Reply</h2>
-            <span class="draft-meta muted small" id="draft-meta">${(r.aiDraft || "").trim() ? "AI draft · editable" : needsDraft ? "Drafting your reply…" : "Write your reply"}</span>
-          </div>
-          <textarea id="draft" rows="6" placeholder="${connected ? "Your reply will be posted publicly on Google." : "Reconnect Google to reply."}" ${canPost ? "" : "disabled"}>${esc(r.aiDraft || "")}</textarea>
-          <div class="composer-actions">
-            <button type="button" class="btn btn-primary" id="approve" ${canPost ? "" : "disabled"}>Approve &amp; Post</button>
-            <button type="button" class="btn btn-secondary" id="regen" ${canPost ? "" : "disabled"}>${icon("refresh", 14)} Regenerate draft</button>
-            <button type="button" class="btn btn-secondary" id="save-draft" ${canPost ? "" : "disabled"}>Save draft</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="copy-draft" title="Copy reply text">${icon("copy", 14)} Copy</button>
-            <button type="button" class="btn btn-ghost" id="mark-replied" ${canPost ? "" : "disabled"}>Mark as replied without posting</button>
-          </div>
-          <p class="composer-note">${icon("check", 13)} Nothing is posted until you press <strong>Approve &amp; Post</strong>. Drafts stay under ~120 words and never promise refunds or discounts.</p>
-        </div>`;
-
-    const html = `
-      ${AJShell("inbox", `
-        <a class="back-link" href="#/app/inbox">${icon("back", 15)} Inbox</a>
-        ${banners.join("")}
-        <div class="card review-detail">
-          <div class="review-detail-head">
-            ${avatar(r.author, 44)}
-            <div class="review-detail-id">
-              <div class="review-author">${esc(r.author)}</div>
-              <div class="muted small">${fmtDate(r.createdAt)} · ${platformBadge()} ${ratingBadge(r.rating)}</div>
-            </div>
-            ${statusPill(r)}
-          </div>
-          <p class="review-fulltext">${esc(r.text)}</p>
-        </div>
-        ${draftBlock}
-      `)}`;
-
-    return {
-      html,
-      mount(root) {
-        AJStore.markRead(r.id);
-        if (isFirstOpen) updateBadges();
-
-        const ta = root.querySelector("#draft");
-        const meta = root.querySelector("#draft-meta");
-
-        function rateLimited() {
-          return AJStore.aiCallsInLastMinute() >= 15;
-        }
-
-        /* Draft generation. Live mode: the Workers AI endpoint first,
-           the offline rule engine as fallback. Demo mode: rule engine
-           only (it IS the demo's "AI"). */
-        async function generateDraft(variant) {
-          if (rateLimited()) {
-            AJUI.toast({ kind: "error", title: "Draft limit reached", body: "AI calls are rate-limited to 15/minute (PRD §9). Try again in a minute." });
-            return null;
-          }
-          AJStore.logAiCall();
-          let text = null;
-          let source = "template";
-          if (AJStore.getMode() === "live" && navigator.onLine) {
-            const st = AJStore.state;
-            try {
-              const res = await AJApi.draft({
-                rating: r.rating,
-                text: r.text,
-                author: r.author,
-                variant,
-                company: AJStore.companyName(),
-                industry: AJStore.currentIndustryId(),
-                industryLabel: AJStore.industry().label,
-                city: (st.user && st.user.city) || "",
-                phone: (st.user && st.user.phone) || "",
-                voiceNotes: st.settings.aiVoiceNotes || "",
-                voiceExample: st.settings.aiVoiceExample || "",
-              });
-              if (res && res.draft) { text = res.draft; source = "ai"; }
-            } catch (err) {
-              // 402 (trial over) is a gating answer, not an outage — rethrow to caller view
-              if (err.status === 402) throw err;
-              // anything else (AI down, network) → fall back to the template engine
-            }
-          }
-          if (!text) text = AJDrafts.generate(r, variant);
-          AJStore.saveDraft(r.id, text);
-          AJStore.updateReview(r.id, { draftVariant: variant, draftSource: source });
-          return { text, source };
-        }
-
-        if (needsDraft && canPost) {
-          if (ta) { ta.disabled = true; }
-          setTimeout(async () => {
-            if (AJRouter.currentPath() !== "app/inbox/" + r.id) return; // user navigated away
-            try {
-              const res = await generateDraft(0);
-              if (ta && res && res.text) {
-                ta.value = res.text;
-                ta.disabled = false;
-                if (meta) meta.textContent = res.source === "ai" ? "AI draft · editable" : "Draft (offline template) · editable";
-              }
-            } catch (err) {
-              if (ta) ta.disabled = false;
-              if (err && err.status === 402) {
-                AJUI.toast({ kind: "error", title: "Trial ended", body: "Renew your plan to generate AI drafts.", actions: [{ label: "Choose plan", primary: true, onClick: () => AJRouter.go("app/settings/billing") }] });
-              }
-            }
-          }, 700);
-        }
-
-        if (ta) {
-          ta.addEventListener("input", () => {
-            if (meta) meta.textContent = "Edited by you · not saved";
-          });
-        }
-
-        const approve = root.querySelector("#approve");
-        if (approve) {
-          approve.addEventListener("click", () => {
-            const text = (ta.value || "").trim();
-            if (!text) {
-              AJUI.toast({ kind: "error", title: "Nothing to post", body: "Write or generate a reply first — never post empty (PRD §10)." });
-              ta.focus();
-              return;
-            }
-            const btn = approve;
-            btn.disabled = true;
-            btn.textContent = "Posting…";
-            setTimeout(() => {
-              AJStore.saveDraft(r.id, text);
-              AJStore.markReplied(r.id, text, "in-app");
-              if (AJStore.getMode() === "live") {
-                AJUI.toast({
-                  kind: "success",
-                  title: "Reply approved & marked",
-                  body: "Marked as replied. Google auto-posting is in final review — press Copy reply and paste it on Google today.",
-                  actions: [{ label: "Copy reply", primary: true, onClick: async () => {
-                    const ok = await AJUI.copyText(text);
-                    AJUI.toast(ok ? { kind: "success", title: "Copied — paste it in Google" } : { kind: "error", title: "Copy failed" });
-                  } }],
-                });
-              } else {
-                AJUI.toast({ kind: "success", title: "Reply posted (demo)", body: "Marked as replied. On production this posts through the Google reply API." });
-              }
-              AJRouter.render();
-            }, 600);
-          });
-        }
-
-        const regen = root.querySelector("#regen");
-        if (regen) {
-          regen.addEventListener("click", async () => {
-            const variant = (r.draftVariant || 0) + 1;
-            regen.disabled = true;
-            try {
-              const res = await generateDraft(variant);
-              if (res && res.text) {
-                ta.value = res.text;
-                if (meta) meta.textContent = res.source === "ai" ? "AI draft · editable" : "Draft (offline template) · editable";
-                AJUI.toast({ kind: "info", title: "New draft ready", body: "Regenerated with a different wording. Review before posting." });
-              }
-            } catch (err) {
-              if (err && err.status === 402) {
-                AJUI.toast({ kind: "error", title: "Trial ended", body: "Renew your plan to generate AI drafts.", actions: [{ label: "Choose plan", primary: true, onClick: () => AJRouter.go("app/settings/billing") }] });
-              } else {
-                AJUI.toast({ kind: "error", title: "Could not regenerate", body: "Try again in a moment." });
-              }
-            } finally {
-              regen.disabled = false;
-            }
-          });
-        }
-
-        const saveBtn = root.querySelector("#save-draft");
-        if (saveBtn) {
-          saveBtn.addEventListener("click", () => {
-            AJStore.saveDraft(r.id, ta.value.trim());
-            if (meta) meta.textContent = "Draft saved";
-            AJUI.toast({ kind: "success", title: "Draft saved" });
-          });
-        }
-
-        const copyDraft = root.querySelector("#copy-draft");
-        if (copyDraft) {
-          copyDraft.addEventListener("click", async () => {
-            const ok = await AJUI.copyText((ta && ta.value) || r.replyText || "");
-            AJUI.toast(ok ? { kind: "success", title: "Copied to clipboard" } : { kind: "error", title: "Copy failed" });
-          });
-        }
-
-        const markBtn = root.querySelector("#mark-replied");
-        if (markBtn) {
-          markBtn.addEventListener("click", async () => {
-            const ok = await AJUI.confirm({
-              title: "Mark as replied without posting?",
-              body: "The review will be marked replied in AfterJob only — nothing goes to Google.",
-              confirmLabel: "Mark replied",
-            });
-            if (ok) {
-              AJStore.markReplied(r.id, (ta.value || "").trim(), "manual-no-post");
-              AJUI.toast({ kind: "success", title: "Marked as replied" });
-              AJRouter.render();
-            }
-          });
-        }
-
-        const copyReply = root.querySelector("#copy-reply");
-        if (copyReply) {
-          copyReply.addEventListener("click", async () => {
-            const ok = await AJUI.copyText(r.replyText || "");
-            AJUI.toast(ok ? { kind: "success", title: "Reply copied" } : { kind: "error", title: "Copy failed" });
-          });
-        }
-      },
-    };
-  }
-
-  /* ---------- request page (PRD §6.8) ---------- */
-
-  function drawQR(canvas, text, cell = 6, quiet = 4) {
-    let qr = null;
-    for (let t = 1; t <= 40; t++) {
-      try {
-        const q = qrcode(t, "M");
-        q.addData(text);
-        q.make();
-        qr = q;
-        break;
-      } catch (e) { /* try bigger type number */ }
-    }
-    if (!qr) return false;
-    const n = qr.getModuleCount();
-    const size = (n + quiet * 2) * cell;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = "#0F172A";
-    for (let row = 0; row < n; row++) {
-      for (let col = 0; col < n; col++) {
-        if (qr.isDark(row, col)) {
-          ctx.fillRect((col + quiet) * cell, (row + quiet) * cell, cell, cell);
-        }
+    function notices() {
+      var out = '';
+      if (readOnly()) {
+        out += '<div class="readonly-note" style="margin-top:16px">' + ui.icon('plug', 16) + '<div><b>Google Business Profile disconnected — read-only mode.</b> Replies and drafts stay local; publishing is disabled until you reconnect in Settings.</div></div>';
       }
+      if (AJ.state.paywalled) {
+        out += '<div class="readonly-note" style="margin-top:12px">' + ui.icon('card', 16) + '<div><b>Trial ended (402).</b> The inbox stays readable; publishing replies needs an active plan — upgrade in Settings.</div></div>';
+      }
+      return out;
     }
-    return true;
-  }
 
-  function requestPage() {
-    const st = AJStore.state;
-    const u = st.user || {};
-    const company = AJStore.companyName();
-    const ind = AJStore.industry();
-    const link = st.google.reviewLink;
+    function visible() {
+      return list.filter(function (r) {
+        if (filter === 'needs') return r.status === 'new' && !r.flagged;
+        if (filter === 'negative') return r.rating <= 3;
+        if (filter === 'flagged') return !!r.flagged;
+        return true;
+      }).filter(function (r) {
+        if (!query) return true;
+        return (r.author + ' ' + r.text).toLowerCase().indexOf(query) >= 0;
+      });
+    }
 
-    const messages = ind.requestMsgs(company, link);
+    function renderList() {
+      var kpiEl = root.querySelector('#aj-inbox-kpi');
+      kpiEl.innerHTML = kpiRow(list);
+      root.querySelector('#aj-inbox-notice').innerHTML = notices();
+      var arr = visible();
+      var el = root.querySelector('#aj-inbox-list');
+      if (!arr.length) {
+        el.innerHTML = '<div class="card list-empty">' + ui.icon('inbox', 30) + '<div>No reviews in this view.</div><div class="xsmall muted">Try the All filter, or clear the search.</div></div>';
+        return;
+      }
+      el.innerHTML = arr.map(function (r) {
+        return '<button class="card card-hover review-card" data-review="' + r.id + '">' +
+          '<span class="avatar">' + esc(r.initials || 'R') + '</span>' +
+          '<span style="flex:1;min-width:0"><span class="row" style="gap:8px"><b style="font-size:13px">' + esc(r.author) + '</b>' + ui.stars(r.rating) + '<span class="xsmall muted">' + ui.relTime(r.at) + '</span></span>' +
+          '<span class="review-snippet" style="display:block">' + esc(r.text) + '</span>' +
+          '<span class="review-meta">' + statusChip(r) + '<span class="chip">' + esc(r.job || 'review') + '</span>' + (r.replyText ? '<span class="chip chip-ok">reply live</span>' : '') + '</span></span>' +
+          '<span style="color:var(--fg-4);align-self:center">' + ui.icon('chevRight', 16) + '</span></button>';
+      }).join('');
+      Array.prototype.forEach.call(el.querySelectorAll('[data-review]'), function (b) {
+        b.addEventListener('click', function () { openDrawer(b.getAttribute('data-review')); });
+      });
+    }
 
-    const html = `
-      ${AJShell("request", `
-        <div class="page-head">
-          <div>
-            <h1>Review request</h1>
-            <p class="page-sub">Your permanent Google review link. Send it after a job — no automated texts go out from AfterJob in the MVP.</p>
-          </div>
-        </div>
-        <div class="card request-card">
-          <h2>${icon("link", 15)} Review link</h2>
-          <div class="link-box"><span class="link-text" id="link-text">${esc(link)}</span></div>
-          <div class="request-actions">
-            <button type="button" class="btn btn-primary" id="copy-link">${icon("copy", 14)} Copy link</button>
-            <button type="button" class="btn btn-secondary" id="edit-link-toggle">Edit link</button>
-          </div>
-          <form id="edit-link-form" class="edit-link-form" hidden>
-            <label class="field-label" for="link-input">Google review link (from your Business Profile or Place ID)</label>
-            <input id="link-input" type="url" value="${esc(link)}">
-            <div class="request-actions">
-              <button type="submit" class="btn btn-primary btn-sm">Save &amp; update QR</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="edit-link-cancel">Cancel</button>
-            </div>
-          </form>
-        </div>
-        <div class="card request-card">
-          <h2>${icon("message", 15)} QR code</h2>
-          <p class="muted">Customers scan it and land straight on your Google review form. Works offline once loaded.</p>
-          <div class="qr-wrap">
-            <canvas id="qr-canvas" class="qr-canvas" aria-label="QR code linking to your Google review form"></canvas>
-            <button type="button" class="btn btn-secondary btn-sm" id="download-qr">${icon("download", 14)} Download PNG</button>
-          </div>
-        </div>
-        <div class="card request-card">
-          <h2>Suggested messages</h2>
-          <p class="muted">Copy one and text it to the customer after the job. Add your own spin — these are starting points.</p>
-          ${messages.map((m, i) => `
-            <div class="msg-row">
-              <p class="msg-text">${esc(m)}</p>
-              <button type="button" class="btn btn-secondary btn-sm" data-msg="${i}">${icon("copy", 13)} Copy</button>
-            </div>`).join("")}
-        </div>
-      `)}`;
+    function findReview(id) {
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
 
-    return {
-      html,
-      mount(root) {
-        const canvas = root.querySelector("#qr-canvas");
-        let currentLink = link;
+    function openDrawer(id, preDraft) {
+      var r = findReview(id);
+      if (!r) return;
+      var ro = readOnly(), pw = AJ.state.paywalled;
+      var body =
+        '<div class="stack">' +
+        '<div class="card card-pad"><div class="row" style="gap:8px"><b>' + esc(r.author) + '</b>' + ui.stars(r.rating) + '<span class="xsmall muted" style="margin-left:auto">' + ui.relTime(r.at) + '</span></div>' +
+        '<p style="margin:10px 0 0;color:var(--fg-2);font-size:13px">' + esc(r.text) + '</p></div>' +
+        '<table class="meta-table"><tr><th>Job</th><td>' + esc(r.job || 'not linked') + '</td></tr>' +
+        '<tr><th>Source</th><td>Google Business Profile</td></tr>' +
+        '<tr><th>Vertical</th><td>' + esc(r.vertical) + '</td></tr>' +
+        '<tr><th>Status</th><td>' + (r.status === 'replied' ? 'replied publicly' : 'awaiting your reply') + '</td></tr></table>' +
+        '<div class="draft-box" id="aj-draft-box">' +
+        '<div class="between" style="margin-bottom:9px"><b class="small">' + ui.icon('sparkle', 14) + ' Guardrail draft</b><span class="chip" id="aj-budget-chip">drafts: ' + AJ.rate.remaining() + '/15 this minute</span></div>' +
+        '<textarea class="textarea" id="aj-draft-text" aria-label="Reply draft" placeholder="Generate a draft, or write your own. Edits are yours — under 120 words either way."></textarea>' +
+        '<div class="between" style="margin-top:8px"><span class="xsmall muted" id="aj-word-count">&nbsp;</span>' +
+        '<span class="xsmall muted">source: <b id="aj-source">—</b></span></div>' +
+        '<div class="guard-chips">' + AJ.GUARDRAILS.map(function (g) { return '<span class="chip">' + esc(g) + '</span>'; }).join('') + '</div>' +
+        '<div class="row" style="margin-top:11px"><button class="btn btn-sm" id="aj-gen">' + ui.icon('refresh', 13) + (r.status === 'replied' ? 'Redraft' : 'Draft reply') + '</button>' +
+        '<button class="btn btn-sm btn-ghost" id="aj-copy">Copy</button></div></div>' +
+        (ro ? '<div class="readonly-note">' + ui.icon('plug', 16) + '<div><b>Read-only.</b> Google Business Profile is disconnected, so publishing is off. Reconnect in Settings.</div></div>' : '') +
+        '</div>';
+      var footer =
+        '<button class="btn btn-danger btn-sm" id="aj-flag">' + ui.icon('flag', 13) + (r.flagged ? 'Unflag' : 'Flag') + '</button>' +
+        '<button class="grow btn btn-primary" id="aj-approve" ' + ((ro || pw || r.status === 'replied') ? 'disabled' : '') + ' title="' + (ro ? 'Reconnect Google to publish' : pw ? 'Trial ended — upgrade to publish' : 'Publish this reply publicly') + '">' +
+        ui.icon('check', 15) + 'Approve &amp; publish' + '</button>';
 
-        function redraw() {
-          const ok = drawQR(canvas, currentLink);
-          if (!ok) {
-            canvas.replaceWith(Object.assign(document.createElement("div"), { className: "muted", textContent: "Could not build a QR code for this link — try a shorter URL." }));
-          }
-        }
-        redraw();
+      var drawer = ui.drawer({ title: 'Review — ' + r.author, subtitle: r.rating + '\u2605 · ' + ui.relTime(r.at), body: body, footer: footer });
+      var d = drawer.el;
+      var ta = d.querySelector('#aj-draft-text');
 
-        root.querySelector("#copy-link").addEventListener("click", async () => {
-          const ok = await AJUI.copyText(currentLink);
-          AJUI.toast(ok ? { kind: "success", title: "Link copied" } : { kind: "error", title: "Copy failed" });
+      function countWords() {
+        var w = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+        d.querySelector('#aj-word-count').textContent = w ? (w + ' words' + (w > 120 ? ' — trim under 120' : ' · under the 120-word rule')) : '';
+        var ap = d.querySelector('#aj-approve');
+        if (ap && !ro && !pw && r.status !== 'replied') ap.disabled = w === 0 || w > 120;
+      }
+      ta.addEventListener('input', countWords);
+      d.querySelector('#aj-copy').addEventListener('click', function () { ui.copyText(ta.value, 'Draft copied'); });
+      d.querySelector('#aj-gen').addEventListener('click', function () { generate(r, d); });
+      d.querySelector('#aj-flag').addEventListener('click', function () {
+        AJ.store.flag(r.id).then(function (res) {
+          if (res && res.ok) { r.flagged = res.flagged; r.status = r.flagged ? 'flagged' : 'new'; renderList(); drawer.close(); ui.toast(res.flagged ? 'Flagged for private follow-up.' : 'Flag removed.', 'ok'); }
+          else if (res && res.error === 'network') ui.toast('Offline — flagging will retry when the connection returns.', 'warn');
         });
-
-        const editToggle = root.querySelector("#edit-link-toggle");
-        const editForm = root.querySelector("#edit-link-form");
-        editToggle.addEventListener("click", () => {
-          editForm.hidden = !editForm.hidden;
-          if (!editForm.hidden) root.querySelector("#link-input").focus();
-        });
-        root.querySelector("#edit-link-cancel").addEventListener("click", () => { editForm.hidden = true; });
-        editForm.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const v = root.querySelector("#link-input").value.trim();
-          if (!/^https?:\/\/.+/.test(v)) {
-            AJUI.toast({ kind: "error", title: "That doesn't look like a URL", body: "It should start with https://" });
-            return;
-          }
-          AJStore.setReviewLink(v);
-          currentLink = v;
-          root.querySelector("#link-text").textContent = v;
-          redraw();
-          editForm.hidden = true;
-          AJUI.toast({ kind: "success", title: "Link updated", body: "QR code regenerated." });
-        });
-
-        root.querySelector("#download-qr").addEventListener("click", () => {
-          try {
-            const a = document.createElement("a");
-            a.href = canvas.toDataURL("image/png");
-            a.download = "afterjob-review-qr.png";
-            a.click();
-            AJUI.toast({ kind: "success", title: "QR downloaded" });
-          } catch (e) {
-            AJUI.toast({ kind: "error", title: "Download failed" });
-          }
-        });
-
-        root.querySelectorAll("[data-msg]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const ok = await AJUI.copyText(messages[Number(btn.dataset.msg)]);
-            AJUI.toast(ok ? { kind: "success", title: "Message copied" } : { kind: "error", title: "Copy failed" });
+      });
+      d.querySelector('#aj-approve').addEventListener('click', function (ev) {
+        /* Human-approval invariant: only genuine user events can publish.
+           The AI draft path has no reference to this handler — ever. */
+        if (!ev.isTrusted) return;
+        if (ro || pw) return;
+        var text = ta.value.trim();
+        if (!text) return;
+        ui.confirm({
+          title: 'Publish this reply publicly?',
+          body: 'This goes out on Google as ' + esc((AJ.state.business || {}).name || 'your business') + '. Nothing else is added — the words in the box are the words that go live.',
+          confirmLabel: 'Publish reply'
+        }).then(function (yes) {
+          if (!yes) return;
+          AJ.store.approveReply(r.id, text).then(function (res) {
+            if (res && res.ok) {
+              r.status = 'replied'; r.replyText = text;
+              renderList(); drawer.close();
+              ui.toast('Reply published. ' + (res.demo ? '(Demo — nothing actually went out.)' : 'Live on Google now.'), 'ok');
+            } else if (res && res.status === 402) { AJ.paywall.set(); }
+            else if (res && res.error === 'network') ui.toast('Offline — reply kept locally, publish when the connection returns.', 'warn');
           });
         });
-      },
-    };
-  }
+      });
+      if (preDraft) generate(r, d); else countWords();
+      return drawer;
+    }
 
-  return { inbox, detail, requestPage };
-})();
+    function generate(r, d) {
+      var btn = d.querySelector('#aj-gen');
+      var budgetChip = d.querySelector('#aj-budget-chip');
+      btn.disabled = true;
+      AJ.ai.draft(r).then(function (res) {
+        var ta = d.querySelector('#aj-draft-text');
+        ta.value = res.text;
+        d.querySelector('#aj-source').textContent = res.source === 'ai' ? 'AI draft' : 'offline template fallback';
+        budgetChip.textContent = 'drafts: ' + AJ.rate.remaining() + '/15 this minute';
+        var ev2 = document.createEvent('HTMLEvents'); /* trigger word count without touching approval */
+        ev2.initEvent('input', true, false); ta.dispatchEvent(ev2);
+        if (res.source !== 'ai') ui.toast('AI unreachable — offline template used. Same 120-word guardrails.', 'warn', 3600);
+        btn.disabled = false;
+      }).catch(function (err) {
+        if (err && err.rateLimited) {
+          ui.toast('Draft rate limit hit (15/min). Try again in ' + err.retryIn + 's.', 'warn', 3000);
+          btn.textContent = 'Retry in ' + err.retryIn + 's';
+          setTimeout(function () { btn.disabled = false; btn.innerHTML = ui.icon('refresh', 13) + 'Draft reply'; }, err.retryIn * 1000);
+        } else { btn.disabled = false; }
+      });
+    }
+
+    /* open review from push notification deep-link */
+    AJ.openReviewHook = function (id) {
+      if (AJ.state.pendingReviewId === id) AJ.state.pendingReviewId = null;
+      openDrawer(id, true);
+    };
+
+    AJ.store.reviews().then(function (res) {
+      if (res && res.ok) { list = res.reviews || []; }
+      else if (res && res.error === 'network') {
+        root.querySelector('#aj-inbox-list').innerHTML =
+          '<div class="card list-empty">' + ui.icon('plug', 30) + '<div><b>Cannot reach the AfterJob API.</b></div><div class="xsmall muted" style="margin:4px 0 12px">Live data needs the deployed backend (Better Auth + D1). Until then, everything works in the demo.</div><a class="btn btn-primary" href="#/demo">Open demo workspace</a></div>';
+        return;
+      }
+      renderList();
+      if (AJ.state.pendingReviewId) {
+        var pid = AJ.state.pendingReviewId; AJ.state.pendingReviewId = null;
+        openDrawer(pid, true);
+      }
+    });
+
+    AJ.viewCleanup = function () { AJ.openReviewHook = null; };
+  };
+})(window);
