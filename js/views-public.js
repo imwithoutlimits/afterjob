@@ -303,7 +303,7 @@ const AJViewsPublic = (() => {
                 <li>${check} No free trial — $29 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-secondary w-full" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
+              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
             </article>
 
@@ -321,7 +321,7 @@ const AJViewsPublic = (() => {
                 <li>${check} No free trial — $999 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-primary w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
+              <button type="button" class="btn btn-primary btn-lifetime w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">10 spots only · Growth telephony is a founding add-on</p>
             </article>
 
@@ -339,7 +339,7 @@ const AJViewsPublic = (() => {
                 <li>${check} No free trial — $49 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-secondary w-full" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
+              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
             </article>
           </div>
@@ -376,7 +376,7 @@ const AJViewsPublic = (() => {
               <li>${check}Backlog cleanup view</li>
               <li>${check}Basic analytics · 2 users</li>
             </ul>
-            <a href="#/signup" class="btn btn-secondary w-full">Start 14-day trial</a>
+            <a href="#/signup" class="btn btn-primary w-full">Start 14-day trial</a>
             <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
           </div>
           <div class="pricing-card featured">
@@ -403,7 +403,7 @@ const AJViewsPublic = (() => {
               <li>${check}Owner summary text + leads inbox</li>
               <li>${check}Weekly "leads recovered" report</li>
             </ul>
-            <a href="#/signup" class="btn btn-secondary w-full">Start 14-day trial</a>
+            <a href="#/signup" class="btn btn-primary w-full">Start 14-day trial</a>
             <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
           </div>
         </div>
