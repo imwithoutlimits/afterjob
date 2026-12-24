@@ -10,7 +10,7 @@
 
 const AJViewsLeadSaver = (() => {
   "use strict";
-  const { esc, icon, relTime, toast } = AJUI;
+  const { esc, icon, relTime, fmtDate, toast } = AJUI;
 
   const ZONES = [
     ["America/New_York", "Eastern"], ["America/Chicago", "Central"], ["America/Denver", "Mountain"],
@@ -181,6 +181,7 @@ const AJViewsLeadSaver = (() => {
       <div class="card ls-post" data-post="${esc(p.id)}">
         <div class="ls-lead-head"><strong>${esc(KIND[p.kind] || "Post")}</strong>${pill({ draft: ["Draft", "pill-amber"], approved: ["Approved", "pill-green"], posted: ["Posted", "pill-green"] }, p.status)}</div>
         <textarea rows="7" ${editable ? "" : "readonly"} aria-label="Post text">${esc(p.body)}</textarea>
+        <div class="muted small post-save-state" data-save-state>${icon("check", 12)} Saved to your account${p.updatedAt ? " · " + esc(fmtDate(p.updatedAt)) : ""} — still here after you log out and back in.</div>
         <div class="ls-lead-actions">${actions}
           ${editable ? '<button type="button" class="btn btn-ghost btn-sm" data-act="save">Save edits</button><button type="button" class="btn btn-ghost btn-sm" data-act="dismiss">Dismiss</button>' : ""}</div>
       </div>`;
@@ -216,7 +217,12 @@ const AJViewsLeadSaver = (() => {
         if (!btn || !card || card.closest("#post-list") === null) return;
         const id = card.dataset.post, act = btn.dataset.act, text = card.querySelector("textarea").value;
         try {
-          if (act === "save") { await AJLead.savePost(id, text); toast({ kind: "success", title: "Saved" }); }
+          if (act === "save") {
+            const r = await AJLead.savePost(id, text);
+            const line = card.querySelector("[data-save-state]");
+            if (line) line.innerHTML = `${icon("check", 12)} Saved to your account${r.post && r.post.updatedAt ? " · " + esc(fmtDate(r.post.updatedAt)) : ""} — still here after you log out and back in.`;
+            toast({ kind: "success", title: "Saved to your account", body: "Stored on the server — it will still be here when you log back in." });
+          }
           else if (act === "dismiss") { await AJLead.dismissPost(id); await load(); }
           else if (act === "approve") {
             const r = await AJLead.approvePost(id, text);
@@ -226,6 +232,12 @@ const AJViewsLeadSaver = (() => {
           } else if (act === "copy") { AJUI.copyText(text); toast({ kind: "success", title: "Copied" }); }
           else if (act === "posted") { await AJLead.markPosted(id); await load(); }
         } catch (e) { fail(e); }
+      });
+      root.addEventListener("input", (ev) => {
+        const card = ev.target.closest && ev.target.closest("[data-post]");
+        if (!card || ev.target.tagName !== "TEXTAREA") return;
+        const line = card.querySelector("[data-save-state]");
+        if (line) line.textContent = "Unsaved changes — tap Save edits to store them on your account.";
       });
       load();
     } };

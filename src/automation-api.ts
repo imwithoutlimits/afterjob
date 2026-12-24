@@ -25,7 +25,7 @@ const leadOut = (l: Row) => ({
 });
 const postOut = (p: Row) => ({
   id: p.id, kind: p.kind, status: p.status, body: p.body, error: p.error, createdAt: p.created_at,
-  approvedAt: p.approved_at, postedAt: p.posted_at,
+  approvedAt: p.approved_at, postedAt: p.posted_at, updatedAt: p.updated_at,
 });
 const requestOut = (r: Row) => ({
   id: r.id, phone: maskPhone(String(r.phone)), name: r.customer_name, status: r.status, sendAt: r.send_at,
@@ -196,8 +196,12 @@ export async function handleAutomationApi(request: Request, env: Env): Promise<R
         return json({ ok: true });
       }
       if (typeof body.body === "string") {
-        await env.DB.prepare("UPDATE gbp_post SET body = ?, updated_at = ? WHERE id = ? AND business_id = ? AND status IN ('draft','approved')").bind(body.body.slice(0, 1500), now, postId, businessId).run();
-        return json({ ok: true });
+        // Persisted in D1 (gbp_post.body) scoped to the owner's business —
+        // survives logout/login and is reloaded by GET /api/posts.
+        const r = await env.DB.prepare("UPDATE gbp_post SET body = ?, updated_at = ? WHERE id = ? AND business_id = ? AND status IN ('draft','approved')").bind(body.body.slice(0, 1500), now, postId, businessId).run();
+        if (!r.meta.changes) return json({ error: "Post not found or no longer editable" }, 404);
+        const saved = await env.DB.prepare("SELECT * FROM gbp_post WHERE id = ? AND business_id = ?").bind(postId, businessId).first<Row>();
+        return json({ ok: true, post: saved ? postOut(saved) : null });
       }
     }
   }

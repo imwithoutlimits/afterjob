@@ -4,6 +4,7 @@ import { handleBilling } from "./billing";
 import { handleAiDraft } from "./ai";
 import { handleInternal } from "./internal";
 import { handleAutomationApi } from "./automation-api";
+import { handleAdminApi } from "./admin";
 import { runWeeklyPostDrafts } from "./posts";
 
 /**
@@ -57,6 +58,10 @@ export default {
 
     if (url.pathname.startsWith("/api/billing/")) {
       return handleBilling(request, env);
+    }
+
+    if (url.pathname.startsWith("/api/admin/")) {
+      return handleAdminApi(request, env);
     }
 
     if (url.pathname.startsWith("/api/internal/")) {

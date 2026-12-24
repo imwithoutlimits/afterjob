@@ -1,0 +1,146 @@
+/* ============================================================
+   AfterJob — Admin dashboard (#/app/admin), owner only.
+   Nav entry renders only for the admin email; the real gate is
+   server-side (/api/admin/* returns 403 for anyone else).
+   ============================================================ */
+
+const AJViewsAdmin = (() => {
+  "use strict";
+  const { esc, icon, fmtDate, relTime, toast } = AJUI;
+  const ADMIN_EMAIL = "buildingsaasapps@gmail.com";
+  const isAdmin = () =>
+    AJStore.getMode() === "live" &&
+    String((AJStore.state.user || {}).email || "").trim().toLowerCase() === ADMIN_EMAIL;
+
+  const PLAN_LABEL = {
+    "founding-starter": "Founding Starter $29", "founding-pro": "Founding Pro $49",
+    "lifetime-pro": "Lifetime $999", starter: "Starter $49", pro: "Pro $99",
+    growth: "Growth $199", "starter-annual": "Starter annual", "pro-annual": "Pro annual",
+    "growth-annual": "Growth annual",
+  };
+  const statusPill = (s) => {
+    const v = String(s || "trial").toLowerCase();
+    const cls = v === "active" || v === "lifetime" ? "pill-green"
+      : v === "trialing" || v === "trial" ? "pill-amber"
+      : v.includes("cancel") || v === "past_due" ? "pill-red" : "";
+    return `<span class="pill ${cls}">${esc(v.replace(/_/g, " "))}</span>`;
+  };
+  const planText = (m) => {
+    const b = m.business;
+    if (!b) return "No business yet";
+    if (b.foundingLifetime) return "Lifetime $999";
+    return PLAN_LABEL[b.planKey] || (b.plan === "trial" ? "Trial" : esc(b.plan || "—"));
+  };
+
+  function admin() {
+    if (!isAdmin()) {
+      return { html: AJShell("admin", `<div class="page-head"><div><h1>Admin</h1></div></div>
+        <div class="card empty-state"><h3>Not available</h3><p>This area is for the AfterJob owner account only.</p></div>`) };
+    }
+    const html = AJShell("admin", `
+      <div class="page-head"><div><h1>Admin</h1>
+        <p class="page-sub">Members, plans and founding spots across AfterJob. Owner account only.</p></div></div>
+      <div class="admin-totals" id="admin-totals"><div class="card empty-state"><span class="spinner"></span></div></div>
+      <div class="card admin-tools">
+        <div class="field"><label for="admin-q">Search members</label>
+          <input id="admin-q" type="search" placeholder="Email, name, business, city…" autocomplete="off"></div>
+        <div class="field"><label for="admin-status">Filter</label>
+          <select id="admin-status" aria-label="Filter members">
+            <option value="all">All members</option><option value="active">Active</option>
+            <option value="trialing">Trialing</option><option value="cancelled">Cancelled</option>
+            <option value="founding">Founding</option><option value="lifetime">Lifetime</option>
+          </select></div>
+      </div>
+      <div id="admin-list"><div class="card empty-state"><span class="spinner"></span></div></div>`);
+
+    return { html, mount(root) {
+      let members = [];
+      const listEl = root.querySelector("#admin-list");
+      const totalsEl = root.querySelector("#admin-totals");
+
+      const renderTotals = (t) => {
+        const cell = (n, label) => `<div class="card admin-stat"><strong>${esc(n)}</strong><span>${esc(label)}</span></div>`;
+        totalsEl.innerHTML =
+          cell(t.users, "Users") + cell(t.businesses, "Businesses") +
+          cell(t.active, "Active") + cell(t.trialing, "Trialing") +
+          cell(t.cancelled, "Cancelled") +
+          cell(`${t.founding}/${t.foundingSpotsTotal}`, "Founding spots") +
+          cell(`${t.lifetime}/${t.lifetimeSpotsTotal}`, "Lifetime spots");
+      };
+
+      const renderList = () => {
+        if (!members.length) {
+          listEl.innerHTML = `<div class="card empty-state"><h3>No members match</h3><p>Try a different search or filter.</p></div>`;
+          return;
+        }
+        listEl.innerHTML = `<div class="card admin-table-card"><table class="admin-table">
+          <thead><tr><th>Member</th><th>Business</th><th>Plan</th><th>Status</th><th>Joined</th><th>Last session</th></tr></thead>
+          <tbody>${members.map((m, i) => `<tr data-member="${i}" tabindex="0" role="button" aria-label="View ${esc(m.email)}">
+            <td><strong>${esc(m.name || "—")}</strong><span class="muted small block">${esc(m.email)}</span></td>
+            <td>${m.business ? `<strong>${esc(m.business.company || "—")}</strong><span class="muted small block">${esc(m.business.industryLabel || m.business.industry || "")}${m.business.city ? " · " + esc(m.business.city) : ""}</span>` : '<span class="muted">No business yet</span>'}</td>
+            <td>${esc(planText(m))}</td>
+            <td>${m.business ? statusPill(m.business.billingStatus) : "—"}</td>
+            <td class="muted small">${esc(fmtDate(m.createdAt))}</td>
+            <td class="muted small">${m.lastSessionAt ? esc(relTime(m.lastSessionAt)) : "Never"}</td>
+          </tr>`).join("")}</tbody></table></div>`;
+      };
+
+      const load = async () => {
+        const q = root.querySelector("#admin-q").value.trim();
+        const status = root.querySelector("#admin-status").value;
+        try {
+          const res = await fetch(`/api/admin/members?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`,
+            { credentials: "include" });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+          members = data.members || [];
+          renderTotals(data.totals);
+          renderList();
+        } catch (e) {
+          listEl.innerHTML = `<div class="banner banner-warn">${esc(e.message)}</div>`;
+        }
+      };
+
+      let debounce = null;
+      root.querySelector("#admin-q").addEventListener("input", () => {
+        clearTimeout(debounce); debounce = setTimeout(load, 300);
+      });
+      root.querySelector("#admin-status").addEventListener("change", load);
+
+      const openDetail = (m) => {
+        const b = m.business || {};
+        const row = (k, v) => `<div class="admin-detail-row"><span class="muted small">${esc(k)}</span><strong>${esc(v == null || v === "" ? "—" : v)}</strong></div>`;
+        const dlg = AJUI.modal(`
+          <h3 class="modal-title">${esc(m.name || m.email)}</h3>
+          <div class="admin-detail">
+            ${row("Email", m.email)}${row("Email verified", m.emailVerified ? "Yes" : "No")}
+            ${row("Joined", fmtDate(m.createdAt))}
+            ${row("Last session", m.lastSessionAt ? fmtDate(m.lastSessionAt) : "Never")}
+            ${row("Business", b.company)}${row("Industry", b.industryLabel || b.industry)}
+            ${row("City", b.city)}${row("Plan", planText(m))}
+            ${row("Billing status", b.billingStatus)}
+            ${row("Price", b.priceCents != null ? "$" + (b.priceCents / 100).toFixed(2) : null)}
+            ${row("Trial ends", b.trialEndsAt ? fmtDate(b.trialEndsAt) : null)}
+            ${row("Period ends", b.currentPeriodEndAt ? fmtDate(b.currentPeriodEndAt) : null)}
+            ${row("Onboarding", b.onboardingComplete ? "Complete" : "Not finished")}
+            ${row("Google", b.googleStatus)}
+          </div>
+          <div class="modal-actions"><button type="button" class="btn btn-primary" id="admin-detail-close">Close</button></div>`);
+        dlg.el.querySelector("#admin-detail-close").addEventListener("click", dlg.close);
+      };
+      listEl.addEventListener("click", (ev) => {
+        const tr = ev.target.closest("[data-member]");
+        if (tr) openDetail(members[Number(tr.dataset.member)]);
+      });
+      listEl.addEventListener("keydown", (ev) => {
+        const tr = ev.target.closest("[data-member]");
+        if (tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); openDetail(members[Number(tr.dataset.member)]); }
+      });
+
+      load().catch(() => toast({ kind: "error", title: "Admin failed to load" }));
+    } };
+  }
+
+  AJRouter.register("app/admin", admin);
+  return { admin, isAdmin };
+})();
