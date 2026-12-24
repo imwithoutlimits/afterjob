@@ -1,20 +1,35 @@
 /* ============================================================
    AfterJob — App core: authenticated shell (sidebar + topbar +
-   mobile bottom nav), the new-review notification engine (tone →
-   browser push → in-app push-style toast), demo simulation tools,
-   manual review entry, route guards, and boot with live/demo
-   mode detection (Cloudflare backend or offline demo).
+   theme toggle + mobile bottom nav), the new-review notification
+   engine (tone → browser push → in-app push-style toast), demo
+   simulation tools, manual review entry, route guards, and boot
+   with live/demo mode detection (Cloudflare backend or offline demo).
    (PRD §5.3, §5.4, §6.7; multi-industry + live edition)
    ============================================================ */
 
 /* ---------- global shell used by all authenticated views ---------- */
+
+function AJThemeToggleButton() {
+  const isDark = (typeof window !== "undefined" && window.AJTheme && window.AJTheme.get() === "dark");
+  return `
+    <button type="button" class="theme-toggle" data-theme-toggle
+            aria-pressed="${isDark}"
+            aria-label="${isDark ? "Switch to light mode" : "Switch to dark mode"}">
+      <span class="theme-icon-light" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </span>
+      <span class="theme-icon-dark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </span>
+    </button>`;
+}
 
 function AJShell(active, contentHtml) {
   const { esc, icon } = AJUI;
   const st = AJStore.state;
   const u = st.user || {};
   const unread = AJStore.unreadCount();
-  const planLabel = u.plan === "pro" ? "Pro plan" : u.plan === "starter" ? "Starter plan" : `Trial · ${AJStore.trialDaysLeft()}d left`;
+  const planLabel = u.plan === "pro" ? "Pro plan" : u.plan === "growth" ? "Growth plan" : u.plan === "starter" ? "Starter plan" : `Trial · ${AJStore.trialDaysLeft()}d left`;
   const company = AJStore.companyName();
   const ind = AJStore.industry();
   const location = u.city ? `${esc(u.city)} · one location` : "one location";
@@ -59,14 +74,17 @@ function AJShell(active, contentHtml) {
       <div class="app-main">
         <header class="topbar">
           <span class="topbar-title">${titles[active] || ""}</span>
-          ${live ? "" : `
-          <details class="demo-menu" id="demo-menu">
-            <summary class="btn btn-ghost btn-sm" aria-label="Demo tools">${icon("wrench", 14)} Demo tools</summary>
-            <div class="demo-menu-list" role="menu">
-              <div class="demo-menu-title">Prototype only — removed in production</div>
-              ${demoItems}
-            </div>
-          </details>`}
+          <div class="topbar-actions" style="display:flex;align-items:center;gap:8px">
+            ${AJThemeToggleButton()}
+            ${live ? "" : `
+            <details class="demo-menu" id="demo-menu">
+              <summary class="btn btn-ghost btn-sm" aria-label="Demo tools">${icon("wrench", 14)} Demo tools</summary>
+              <div class="demo-menu-list" role="menu">
+                <div class="demo-menu-title">Prototype only — removed in production</div>
+                ${demoItems}
+              </div>
+            </details>`}
+          </div>
         </header>
         <main class="app-content">
           ${contentHtml}
