@@ -1355,18 +1355,21 @@ html[data-theme="dark"] .grok-landing {
 }
 .grok-landing .founding-badge {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  white-space: nowrap;
   font-size: 0.6875rem;
   font-weight: 600;
   font-family: var(--font-mono);
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: var(--radius-full);
-  background: var(--accent-muted);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
   color: var(--accent);
 }
 .grok-landing .founding-badge-scarce {
-  background: var(--warning-muted);
+  background: color-mix(in srgb, var(--warning) 16%, var(--bg-surface));
   color: var(--warning);
 }
 .grok-landing .founding-card h3 {
