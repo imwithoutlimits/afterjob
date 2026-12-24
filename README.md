@@ -17,6 +17,9 @@ restaurant). Single location per account in the MVP.
 | Auth | **Better Auth** on D1 (`/api/auth/*`). No Clerk/Supabase/custom auth. |
 | Data | **D1 normalized**: `business` (incl. validated `industry`), `settings`, `review`, `analytics_event`. No state blob. |
 | AI drafts | **Workers AI** (`src/ai.ts`, `/api/ai/draft`), PRD rules + industry vocabulary, 15/min, offline template fallback (`js/drafts.js`). Draft only; human approves. |
+| Lead Saver | Missed call → instant text → short AI conversation (open-weight model via Workers AI) → owner gets the details. Twilio + **n8n** carry the SMS; all logic lives in the Worker (`src/lead-saver.ts`, `src/internal.ts`). See `docs/LEAD-SAVER-SETUP.md`. |
+| Review requests | Outbound Google review-request texts (no review gating, 60-day dedupe, quiet hours, STOP honoured). `src/review-requests.ts`. |
+| Google posts | Weekly Business Profile post **drafts**; human approval required; publishing stays behind a flag until Google grants API access. `src/posts.ts`, `src/gbp.ts`. |
 | Payments | **Creem** (creem.io, merchant of record; never Stripe). Founding Starter $29/mo, Pro $49/mo locked for life (public $59/$89), 14-day trial, $999 lifetime Pro capped at 10 spots. See `docs/CREEM-SETUP.md`. |
 | Frontend | Vanilla JS, no build step. Demo mode on static hosts; live mode when the Worker answers `/api/health`. |
 
@@ -31,8 +34,13 @@ restaurant). Single location per account in the MVP.
   `docs/CREEM-SETUP.md` is opened by the owner.
 - Google Business Profile sync/reply posting: not wired yet (API
   access pending). Demo seed reviews are labelled demo data.
-- Workers AI binding is commented in `wrangler.jsonc` (local dev
-  needs remote proxy with it on); without it drafts fall back to the
+- **Lead Saver / review requests / posts** (migration **0005**): code
+  and tests are in, nothing is provisioned. Needs Twilio numbers + A2P
+  registration, n8n, and the secrets listed in
+  `docs/LEAD-SAVER-SETUP.md`. Decisions to confirm:
+  `docs/LEAD-SAVER-DECISIONS.md`.
+- Workers AI binding is enabled in `wrangler.jsonc` (local dev needs
+  a remote proxy with it on); without it drafts fall back to the
   offline template engine.
 
 ## Develop
@@ -44,6 +52,7 @@ npm run db:migrate:local
 npm run dev                      # wrangler dev
 npm run typecheck
 npm run test:billing
+npm run test:leadsaver           # or: npm test (runs both)
 ```
 
 Deploy is via Workers Builds (branch → `npx wrangler deploy`) once
@@ -54,9 +63,12 @@ merge + remote migrations.
 
 ```
 index.html, css/, js/, assets/, vendor/   public site (only these are served)
-src/            Worker: worker.ts, auth.ts, api.ts, billing.ts, ai.ts, industries.ts
-migrations/     D1 migrations 0001–0004 (ordered, additive)
-docs/           PRD, CREEM-SETUP.md
-tests/          billing tests
+src/            Worker: worker.ts, auth.ts, api.ts, billing.ts, ai.ts, industries.ts,
+                lead-saver.ts, review-requests.ts, posts.ts, gbp.ts, internal.ts,
+                automation-api.ts, lib/ (pure helpers)
+migrations/     D1 migrations 0001–0005 (ordered, additive)
+n8n/            importable n8n workflows (Twilio <-> Worker bridge)
+docs/           PRD, CREEM-SETUP.md, LEAD-SAVER-SETUP.md, LEAD-SAVER-DECISIONS.md
+tests/          billing + leadsaver tests
 .assetsignore   keeps src/docs/migrations/scripts/tests off the public site
 ```

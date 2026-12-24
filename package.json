@@ -17,7 +17,9 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "typecheck": "tsc --noEmit",
-    "test:billing": "esbuild src/billing.ts --bundle --platform=node --format=esm --outfile=tests/.build/billing.mjs && node tests/billing.test.mjs"
+    "test:billing": "esbuild src/billing.ts --bundle --platform=node --format=esm --outfile=tests/.build/billing.mjs && node tests/billing.test.mjs",
+    "test:leadsaver": "esbuild src/lib/sms.ts src/lead-saver.ts src/review-requests.ts src/posts.ts src/internal.ts --bundle --platform=node --format=esm --outdir=tests/.build/ls --out-extension:.js=.mjs && node tests/leadsaver.test.mjs",
+    "test": "npm run test:billing && npm run test:leadsaver"
   },
   "type": "module",
   "version": "0.1.0"

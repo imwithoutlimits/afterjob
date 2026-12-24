@@ -13,3 +13,11 @@ CREEM_PRODUCT_FOUNDING_PRO=prod_replace_me
 CREEM_PRODUCT_LIFETIME_PRO=prod_replace_me
 # LIVE-PAYMENT GATE: do NOT set CREEM_LIVE_PAYMENTS_APPROVED=true until
 # Abayomi gives separate, explicit go-live approval. Unset = test mode only.
+
+# Lead Saver / review requests / posts (docs/LEAD-SAVER-SETUP.md)
+N8N_SHARED_SECRET=replace-with-openssl-rand-base64-32
+TWILIO_AUTH_TOKEN=replace-me          # only used to verify X-Twilio-Signature
+# SMS_AI_MODEL=@cf/qwen/qwen3-30b-a3b-fp8
+# GBP_POSTING_ENABLED=false           # true only after Google grants API access
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=

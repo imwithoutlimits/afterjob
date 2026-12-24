@@ -37,7 +37,13 @@
   "vars": {
     // Public base URL of the deployed app. Update when a custom domain
     // is added; BETTER_AUTH_SECRET is a secret and must NOT go here.
-    "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev"
+    "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev",
+    // Lead Saver / posts (docs/LEAD-SAVER-SETUP.md). GBP publishing stays
+    // off until Google grants Business Profile API access.
+    "SMS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
+    "GBP_POSTING_ENABLED": "false"
+    // Secrets (never here): N8N_SHARED_SECRET, TWILIO_AUTH_TOKEN,
+    // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
     // Creem product IDs (not secret) are set as dashboard variables per
     // docs/CREEM-SETUP.md: CREEM_PRODUCT_FOUNDING_STARTER ($29/mo founding),
     // CREEM_PRODUCT_FOUNDING_PRO ($49/mo founding),
@@ -45,6 +51,10 @@
     // CREEM_API_KEY + CREEM_WEBHOOK_SECRET are dashboard SECRETS, never here.
     // CREEM_LIVE_PAYMENTS_APPROVED must stay unset until Abayomi's explicit
     // go-live approval (live-payment gate in src/billing.ts).
+  },
+  // Weekly Business Profile post drafts, Mondays 14:00 UTC.
+  "triggers": {
+    "crons": ["0 14 * * 1"]
   },
   "observability": {
     "enabled": true

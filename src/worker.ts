@@ -2,6 +2,9 @@ import { createAuth, type Env } from "./auth";
 import { handleApi } from "./api";
 import { handleBilling } from "./billing";
 import { handleAiDraft } from "./ai";
+import { handleInternal } from "./internal";
+import { handleAutomationApi } from "./automation-api";
+import { runWeeklyPostDrafts } from "./posts";
 
 /**
  * AfterJob Worker.
@@ -14,6 +17,11 @@ import { handleAiDraft } from "./ai";
  * /api/billing/* -> Creem checkout + webhooks (see billing.ts)
  * /api/ai/draft  -> Workers AI reply draft (see ai.ts; draft only,
  *                   human approval mandatory, never auto-posts)
+ * /api/internal/* -> n8n <-> Twilio bridge, bearer-secret only (internal.ts)
+ * /api/leads, /api/review-requests, /api/posts, /api/me/automation
+ *                -> Lead Saver, review requests, Business Profile post
+ *                   drafts (automation-api.ts)
+ * Cron (Mondays): weekly Business Profile post drafts (posts.ts).
  * Later phases add Google sync on a Cron Trigger.
  */
 export default {
@@ -51,10 +59,28 @@ export default {
       return handleBilling(request, env);
     }
 
+    if (url.pathname.startsWith("/api/internal/")) {
+      return handleInternal(request, env);
+    }
+
+    if (
+      url.pathname === "/api/me/automation" ||
+      url.pathname === "/api/leads" || url.pathname.startsWith("/api/leads/") ||
+      url.pathname === "/api/review-requests" ||
+      url.pathname === "/api/posts" || url.pathname.startsWith("/api/posts/")
+    ) {
+      return handleAutomationApi(request, env);
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return handleApi(request, env);
     }
 
     return env.ASSETS.fetch(request);
+  },
+
+  // Cron Trigger (wrangler.jsonc "triggers"): weekly Business Profile drafts.
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runWeeklyPostDrafts(env).then(() => undefined));
   },
 } satisfies ExportedHandler<Env>;

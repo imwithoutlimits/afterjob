@@ -154,6 +154,10 @@ const AJStore = (() => {
         city: remoteUser.city !== undefined ? remoteUser.city : state.user.city,
         phone: remoteUser.phone !== undefined ? remoteUser.phone : state.user.phone,
       });
+      // Carry onboarding progress from the server; without this a returning
+      // live user was sent back through onboarding on every reload.
+      if (remoteUser.onboardingComplete !== undefined) state.user.onboardingComplete = !!remoteUser.onboardingComplete;
+      if (remoteUser.onboardingStep !== undefined) state.user.onboardingStep = remoteUser.onboardingStep;
       migrate(state);
     }
     save();

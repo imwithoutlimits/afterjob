@@ -23,3 +23,4 @@ db/
 scripts/
 tests/
 wrangler.toml
+n8n/

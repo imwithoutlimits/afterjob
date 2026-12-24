@@ -20,6 +20,14 @@ export interface Env {
   CREEM_PRODUCT_FOUNDING_PRO?: string;
   CREEM_PRODUCT_LIFETIME_PRO?: string;
   CREEM_LIVE_PAYMENTS_APPROVED?: string;
+  // Lead Saver / review requests / posts (docs/LEAD-SAVER-SETUP.md).
+  // N8N_SHARED_SECRET and TWILIO_AUTH_TOKEN are Cloudflare secrets.
+  N8N_SHARED_SECRET?: string;     // bearer token n8n presents to /api/internal/*
+  TWILIO_AUTH_TOKEN?: string;     // only used to verify X-Twilio-Signature
+  SMS_AI_MODEL?: string;          // open-weight model for the SMS agent
+  GBP_POSTING_ENABLED?: string;   // "true" only after Google access is approved
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 }
 
 /**
@@ -50,8 +58,23 @@ export function createAuth(env: Env) {
       requireEmailVerification: false,
       minPasswordLength: 8,
     },
-    // Google sign-in (socialProviders.google) and the Google Business
-    // Profile connection are separate OAuth flows; both land in a later
-    // phase. Payments will be Creem (creem.io), not Stripe.
+    // Google Business Profile connection (account linking, offline access
+    // so posts can be published after approval). Only configured when the
+    // OAuth client is present; otherwise posts fall back to copy-to-clipboard.
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          socialProviders: {
+            google: {
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+              accessType: "offline" as const,
+              prompt: "consent" as const,
+              scope: ["https://www.googleapis.com/auth/business.manage"],
+            },
+          },
+          account: { accountLinking: { enabled: true } },
+        }
+      : {}),
+    // Payments are Creem (creem.io), not Stripe.
   });
 }
