@@ -45,177 +45,448 @@ const AJViewsPublic = (() => {
       </footer>`;
   }
 
-  /* ---------- landing (#/) ---------- */
+  /* ---------- landing (#/) — Grok design graft (afterjob-grok) ----------
+     Markup/demo/design from the afterjob-grok branch, scoped via
+     css/grok-landing.css (.grok-landing). All copy, pricing, founding
+     terms and checkout wiring are main's: founding $29 / $999 center /
+     $49 above regular $49/$99/$199, founding no trial charged today,
+     regular 14-day card-upfront trial, data-founding-checkout ->
+     AJApi.createCheckout (signup + pending plan when signed out). */
+
+  const GROK_INDUSTRIES = [
+    { id: "hvac", label: "HVAC", job: "AC repair", customer: "Marcus T.", city: "Austin" },
+    { id: "dental", label: "Dental", job: "cleaning & exam", customer: "Priya S.", city: "Denver" },
+    { id: "medspa", label: "Med Spa", job: "facial treatment", customer: "Elena R.", city: "Miami" },
+    { id: "roofing", label: "Roofing", job: "roof inspection", customer: "James K.", city: "Phoenix" },
+    { id: "auto", label: "Auto Repair", job: "brake service", customer: "Chris L.", city: "Chicago" },
+    { id: "plumbing", label: "Plumbing", job: "water heater install", customer: "Dana M.", city: "Seattle" },
+    { id: "electrical", label: "Electrical", job: "panel upgrade", customer: "Omar H.", city: "Atlanta" },
+    { id: "landscaping", label: "Landscaping", job: "lawn renovation", customer: "Sofia P.", city: "Portland" },
+    { id: "pest", label: "Pest Control", job: "termite inspection", customer: "Nina W.", city: "Houston" },
+    { id: "cleaning", label: "Cleaning", job: "deep clean", customer: "Alex B.", city: "Boston" },
+    { id: "salon", label: "Salon", job: "color treatment", customer: "Taylor Q.", city: "Nashville" },
+    { id: "fitness", label: "Fitness", job: "personal training", customer: "Jordan V.", city: "San Diego" },
+  ];
+  const GROK_SCENARIOS = [
+    { id: "missed-call", label: "Missed Call → Lead Saver", short: "Missed Call", title: "Inbound missed call triggers Lead Saver SMS" },
+    { id: "bad-review", label: "2★ Review → AI Draft", short: "2★ Review", title: "Guardrailed AI draft for a critical review" },
+    { id: "job-complete", label: "Job Complete → Request & GBP", short: "Job Done", title: "Review request + weekly GBP post draft" },
+  ];
+  const GROK_DRAFTS = [
+    (ind, name) => `Hi ${name}, thank you for taking the time to share this. I'm sorry your ${ind.job} experience didn't meet the standard we hold ourselves to. I'd like to make this right — please reply here or call us so we can resolve it directly. We value your feedback and your business.`,
+    (ind, name) => `Hi ${name}, I appreciate you writing this. Falling short on your ${ind.job} is on us. Let's fix it — reach out and we'll make it right without excuses.`,
+    (ind, name) => `${name}, thank you for the honest review. Your ${ind.job} should have gone better. I'm personally following up — please contact us so we can address this properly.`,
+  ];
+  const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  const CHEV_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+  function grokScenario(scenario, ind, draftIndex) {
+    const first = ind.customer.split(" ")[0];
+    if (scenario.id === "missed-call") {
+      return `
+        <div class="demo-panels">
+          <div class="demo-panel">
+            <div class="text-xs text-tertiary mb-2 mono">INBOUND · MISSED</div>
+            <div class="card demo-card">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="demo-avatar danger">!</div>
+                <div><div class="font-semibold">${ind.customer}</div>
+                <div class="text-xs text-tertiary">Missed call · just now</div></div>
+              </div>
+              <p class="text-sm text-secondary">Caller hung up after 4 rings. Lead Saver SMS fired automatically.</p>
+            </div>
+            <div class="lead-conversation mt-3" style="max-height:200px">
+              <div class="lead-bubble outbound">Hi ${first}, we missed your call about ${ind.job}. Reply with a quick description and preferred time — we'll get back ASAP.</div>
+              <div class="lead-bubble inbound">Need ${ind.job} this week if possible. Around north side.</div>
+              <div class="lead-bubble outbound">Got it. One of our techs will confirm a window within the hour. Anything else we should know?</div>
+            </div>
+          </div>
+          <div class="demo-panel">
+            <div class="text-xs text-tertiary mb-2 mono">STRUCTURED LEAD CARD</div>
+            <div class="lead-card">
+              <div class="lead-card-header">
+                <div><div class="font-semibold">${ind.customer}</div>
+                <div class="text-xs text-tertiary">${ind.city} · ${ind.label}</div></div>
+                <span class="chip chip-pending">New lead</span>
+              </div>
+              <div class="lead-fields">
+                <div class="lead-field"><label>Job</label><div class="value">${ind.job}</div></div>
+                <div class="lead-field"><label>Urgency</label><div class="value">This week</div></div>
+                <div class="lead-field"><label>Area</label><div class="value">North side</div></div>
+                <div class="lead-field"><label>Source</label><div class="value">Missed call → SMS</div></div>
+              </div>
+              <a href="#/signup" class="btn btn-primary w-full btn-sm">Get Lead Saver on Growth</a>
+            </div>
+          </div>
+        </div>`;
+    }
+    if (scenario.id === "bad-review") {
+      const draft = GROK_DRAFTS[draftIndex % GROK_DRAFTS.length](ind, first);
+      return `
+        <div class="demo-panels">
+          <div class="demo-panel">
+            <div class="text-xs text-tertiary mb-2 mono">NEW REVIEW · 2★</div>
+            <div class="card demo-card">
+              <div class="flex items-center justify-between mb-2">
+                <div class="font-semibold">${ind.customer}</div>${AJUI.stars(2, 14)}
+              </div>
+              <p class="text-sm text-secondary">"Waited longer than expected for the ${ind.job}. Communication could have been better."</p>
+              <div class="text-xs text-muted mt-2 mono">Google · 12 min ago</div>
+            </div>
+          </div>
+          <div class="demo-panel">
+            <div class="text-xs text-tertiary mb-2 mono flex items-center gap-2">AI DRAFT · <span class="chip chip-draft">Workers AI</span> · &lt;120 words · policy-safe</div>
+            <div class="card demo-card">
+              <p class="text-sm demo-draft-text" style="line-height:1.55">${draft}</p>
+              <div class="flex gap-2 mt-4 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm" data-demo-action="approve">One-tap Approve</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-demo-action="edit">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-demo-action="regenerate">Regenerate</button>
+              </div>
+              <p class="text-xs text-tertiary mt-3">Nothing posts until you approve. No invented refunds.</p>
+            </div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="demo-panels">
+        <div class="demo-panel">
+          <div class="text-xs text-tertiary mb-2 mono">JOB COMPLETE · REVIEW REQUEST</div>
+          <div class="card demo-card">
+            <div class="font-semibold mb-1">${ind.customer} · ${ind.job}</div>
+            <p class="text-sm text-secondary mb-3">Completed yesterday. 60-day dedupe clear. Quiet hours respected (send after 9am local).</p>
+            <div class="banner banner-info" style="margin:0">Suggested SMS: "Thanks again for choosing us for your ${ind.job}. If you're happy with the work, a quick Google review helps a lot: [link]"</div>
+            <button type="button" class="btn btn-primary btn-sm mt-3 w-full" data-demo-action="approve-request">Approve &amp; queue send</button>
+          </div>
+        </div>
+        <div class="demo-panel">
+          <div class="text-xs text-tertiary mb-2 mono">WEEKLY GBP DRAFT · AWAITING APPROVAL</div>
+          <div class="card demo-card">
+            <p class="text-sm" style="line-height:1.55">This week our team completed several ${ind.job} jobs across ${ind.city}. Grateful for the trust local homeowners place in us. Questions about ${ind.label.toLowerCase()}? We're here.</p>
+            <div class="flex gap-2 mt-4 flex-wrap">
+              <button type="button" class="btn btn-primary btn-sm" data-demo-action="approve-gbp">Approve post</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-demo-action="edit-gbp">Edit</button>
+            </div>
+            <p class="text-xs text-tertiary mt-3">Drafts wait for your approval — approve-and-copy into Google until API posting lands.</p>
+          </div>
+        </div>
+      </div>`;
+  }
 
   function landing() {
-    const u = AJStore.state.user;
-    const demoActive = AJStore.isDemoForced() || (u && u.onboardingComplete && !isLive());
-    const industryList = AJIndustries.all().filter((i) => i.id !== "other");
-    const strip = industryList.map((i) =>
-      `<a class="ind-chip" href="#/signup" title="${esc(i.blurb)}">${icon(i.icon, 16)} <span>${esc(i.label.replace(" company", "").replace(" practice", ""))}</span></a>`
-    ).join("");
-
-    const mockRow = (rating, name, text, pill) => `
-      <div class="mock-row">
-        <div class="mock-row-top">${AJUI.stars(rating, 13)}<span class="mock-name">${esc(name)}</span>${pill}</div>
-        <div class="mock-text">${esc(text)}</div>
-      </div>`;
+    const check = icon("check", 15);
+    const state = { industry: GROK_INDUSTRIES[0], scenario: GROK_SCENARIOS[0], draftIndex: 0 };
+    const bento = [
+      { icon: "inbox", title: "Review Inbox", body: "Every Google review in one place, with instant negative alerts. AI draft badge shows Workers AI or offline template." },
+      { icon: "phone", title: "Lead Saver", body: "Missed calls become structured SMS conversations. Qualify job scope automatically. Owner sees a clear lead card — never a voicemail black hole. (Growth)" },
+      { icon: "message", title: "Review Requests", body: "Job-complete triggers with 60-day dedupe and quiet-hours respect. Ask everyone, no gating. One-tap send after you approve." },
+      { icon: "settings", title: "GBP Drafts", body: "Weekly Google Business Profile post drafts await your approval. Nothing auto-posts. Copy-post fallback until API access lands. (Pro)" },
+      { icon: "mic", title: "Voice & Tone Engine", body: "Per-industry voice notes and example replies. AI stays on-brand and under 120 words. No invented refunds or policy violations." },
+      { icon: "volume", title: "Web Audio Alerts", body: "Notification tones for new reviews, with a separate urgent pulse for ≤3★ — so you know before you even look." },
+    ];
+    const faq = [
+      { q: "Does AfterJob auto-post replies or GBP posts?", a: "No. Every AI draft is a suggestion only. You must explicitly approve before anything is posted or sent. Human-in-the-loop is non-negotiable, on every plan." },
+      { q: "How does the trial work?", a: "Regular plans ($49/$99/$199) start with a 14-day trial: card required at signup, no charge for 14 days, cancel anytime before day 14 and pay nothing. Founding plans have no free trial — the discount is the deal — so the first month is charged today, covered by the 30-day money-back guarantee." },
+      { q: "What are the founding seats?", a: "The first 20 workspaces (or signups before January 31, whichever comes first) lock lifetime rates: Starter at $29/mo, Pro at $49/mo, or a $999 one-time lifetime seat (capped at 10). When seats fill, founding pricing is removed from the page and launch prices go up for everyone after." },
+      { q: "Why no \"was $99, now $49\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12)." },
+      { q: "What happens if Google Business Profile disconnects?", a: "The inbox stays readable and drafts still work; publishing pauses with a clear banner until you reconnect. You are never left guessing what went out." },
+      { q: "What industries are supported?", a: "17 verticals plus Other: HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning, painting, dental, med spa, chiro, salon, auto, vet, fitness, restaurant — and a flexible fallback for any single-location shop." },
+    ];
 
     const html = `
-      ${publicNav()}
-      <main>
-        <section class="hero">
-          <div class="container hero-grid">
-            <div class="hero-copy">
-              <span class="hero-eyebrow">For single-location local businesses — 17 trades and counting</span>
-              <h1>Review inbox for local businesses</h1>
-              <p class="hero-h2">New Google reviews in one place. AI drafts the reply — in your trade's voice. You approve in one tap.</p>
-              <div class="hero-cta">
-                <a href="#/signup" class="btn btn-primary btn-lg">Start free 14-day trial</a>
-                <a href="#/demo" class="btn btn-secondary btn-lg">${icon("play", 15)} Try the live demo</a>
-              </div>
-              <p class="hero-note">HVAC, plumbing, dental, med spas, solar, roofing, salons and more — pick your trade and the whole app tailors itself to it. No auto-posting, ever.</p>
-            </div>
-            <div class="hero-mock" aria-hidden="true">
-              <div class="mock-card">
-                <div class="mock-head"><span class="mock-title">Inbox</span><span class="pill pill-amber">2 need reply</span></div>
-                ${mockRow(5, "Dana R.", "Mike showed up right when the text said he would. AC running again before my kids got home…", '<span class="pill pill-green">Replied</span>')}
-                ${mockRow(1, "Carlos M.", "Three-hour arrival window blew past five hours. Bill didn't match the estimate either.", '<span class="pill pill-amber">Needs reply</span>')}
-                <div class="mock-alert">${icon("volume", 14)} You'll hear the next one land — pick your notification tone in Settings.</div>
-              </div>
-            </div>
-          </div>
-        </section>
+    <div class="grok-landing">
+      <nav class="public-nav" aria-label="Primary">
+        <div class="flex items-center gap-3">
+          <a href="#/" class="brand-link"><img src="assets/icon.svg" width="28" height="28" alt="" class="brand-icon" /><span class="brand-text">AfterJob</span></a>
+        </div>
+        <div class="public-nav-links">
+          <button type="button" data-scroll-to="product">Product</button>
+          <button type="button" data-scroll-to="founding">Founding</button>
+          <button type="button" data-scroll-to="pricing">Pricing</button>
+          <button type="button" data-scroll-to="demo-workspace">Demo</button>
+        </div>
+        <div class="public-nav-actions">
+          <button class="theme-toggle" type="button" aria-label="Toggle theme" id="public-theme-toggle">${MOON_SVG}</button>
+          <a href="#/login" class="btn btn-ghost btn-sm">Log in</a>
+          <a href="#/signup" class="btn btn-primary btn-sm">Start free trial</a>
+          <button class="btn btn-ghost btn-sm btn-icon mobile-menu-btn" type="button" aria-label="Menu" id="mobile-menu-btn">${icon("menu", 18)}</button>
+        </div>
+      </nav>
 
-        <section class="section section-alt" id="industries">
-          <div class="container">
-            <h2 class="section-title">Built for your trade, not just trades</h2>
-            <p class="section-sub">Onboarding asks what kind of business you run — then everything inside adapts: the sample reviews, the reply templates, the wording, even what the AI calls your customers.</p>
-            <div class="ind-strip">${strip}</div>
-            <p class="muted center">…plus <strong>“Other local business”</strong> — any single-location shop works the same way.</p>
-          </div>
-        </section>
+      <section class="hero">
+        <div class="hero-badge">
+          <span class="chip chip-dot chip-live" style="height:20px;padding:0 8px">Human-in-the-loop</span>
+          Review inbox + missed-call leads for local businesses
+        </div>
+        <h1>Own every review. Catch every missed call.</h1>
+        <p class="hero-sub">AfterJob is the review inbox and Lead Saver workspace for service businesses. AI drafts suggestions — you approve every reply and post.</p>
+        <div class="hero-ctas">
+          <a href="#/signup" class="btn btn-primary btn-lg">Start 14-day trial</a>
+          <a href="#/demo" class="btn btn-secondary btn-lg">Try interactive demo</a>
+        </div>
+        <div class="hero-proof">
+          <span>Card required · no charge for 14 days</span><span>·</span>
+          <span>30-day money-back after first charge</span><span>·</span>
+          <span>Cancel anytime before day 14</span>
+        </div>
+      </section>
 
-        <section class="trust">
-          <div class="container trust-row">
-            <span>${icon("google", 16)} Google Business Profile</span>
-            <span>${icon("bell", 16)} Email + SMS + push alerts</span>
-            <span>${icon("lock", 16)} Human approval on every post</span>
-            <span>${icon("message", 16)} Installable as a PWA</span>
+      <div class="demo-workspace section-pad" id="demo-workspace" aria-label="Interactive product demo">
+        <div class="demo-toolbar">
+          <div class="segmented" id="scenario-segmented" role="tablist">
+            ${GROK_SCENARIOS.map((s, i) => `<button type="button" class="segmented-btn ${i === 0 ? "active" : ""}" role="tab" data-scenario="${s.id}" aria-selected="${i === 0}"><span class="seg-label-full">${s.label}</span><span class="seg-label-short">${s.short}</span></button>`).join("")}
           </div>
-        </section>
-
-        <section class="section" id="how">
-          <div class="container">
-            <h2 class="section-title">Built for the workday, not the desk</h2>
-            <p class="section-sub">You're with customers, patients or clients — not on email. AfterJob keeps the review inbox in your pocket and the replies professional.</p>
-            <div class="steps-grid">
-              <div class="card step-card">
-                <div class="step-num">1</div>
-                <h3>Connect Google</h3>
-                <p>One sign-in pulls your recent reviews and keeps checking for new ones every 15–30 minutes. One shop, one location — that's the whole setup.</p>
-              </div>
-              <div class="card step-card">
-                <div class="step-num">2</div>
-                <h3>AI drafts the reply</h3>
-                <p>Every review gets a professional draft in your trade's voice: thanks for the good ones, ownership and a phone call for the bad ones. No slang, no invented offers.</p>
-              </div>
-              <div class="card step-card">
-                <div class="step-num">3</div>
-                <h3>You approve in one tap</h3>
-                <p>Edit if you want, then <strong>Approve &amp; Post</strong>. On Pro, a thumbs-up straight from the push notification posts the current draft.</p>
-              </div>
-            </div>
-            <div class="card callout-card">
-              <h3>${icon("alert", 16)} Bad review while you're working?</h3>
-              <p>A 1–3★ review triggers email on every plan, and SMS + push on Pro within about 2 minutes. The app plays your chosen notification tone the moment it comes in — so you know it's a new review before you even look. You can pick a distinct tone for negative reviews.</p>
-            </div>
+        </div>
+        <div class="industry-marquee-wrap" aria-label="Choose industry">
+          <div class="industry-marquee" id="industry-marquee">
+            ${[...GROK_INDUSTRIES, ...GROK_INDUSTRIES].map((ind) => `<button type="button" class="industry-pill ${ind.id === state.industry.id ? "active" : ""}" data-industry="${ind.id}">${ind.label}</button>`).join("")}
           </div>
-        </section>
+        </div>
+        <div class="demo-stage" id="demo-stage" role="tabpanel" aria-live="polite">${grokScenario(state.scenario, state.industry, 0)}</div>
+        <div class="demo-status" id="demo-status">Scenario: ${state.scenario.title} · Industry: ${state.industry.label}</div>
+      </div>
 
-        <section class="section section-alt" id="pricing">
-          <div class="container">
-            <h2 class="section-title">Every review answered. Nothing posts without you.</h2>
-            <p class="section-sub">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Nothing auto-posts — you approve every reply.</p>
-            <p class="center"><span class="pill pill-green">30-day money-back guarantee</span> <span class="muted small">Regular plans: card required to start the 14-day trial, no charge for 14 days — cancel anytime before day 14 and pay nothing. Founding plans start today — no trial, guarantee applies.</span></p>
-            <h3 class="center" style="margin:8px 0 4px">Founding 20 — foundation offer</h3>
-            <p class="center muted small">20 founding spots (10 lifetime) because setup is personal and done-for-you. Locked for life while subscribed. <strong>No free trial on founding — charged today</strong>, covered by the 30-day money-back guarantee. Includes done-for-you setup, backlog cleanup (up to 25 drafts) and the private founding group.</p>
-            <div class="pricing-grid" style="margin-bottom:28px">
-              <div class="card price-card">
-                <div class="pill pill-green price-flag">Founding · 20 spots</div>
-                <h3>Founding Starter</h3>
-                <p class="muted small">Never miss or mishandle a review.</p>
-                <div class="price">$29<span>/mo locked for life</span></div>
-                <ul><li>Everything in Starter, at the founding rate</li><li>Done-for-you setup + backlog cleanup (up to 25 drafts)</li><li>Private founding group</li><li>No free trial — $29 charged today</li><li>30-day money-back guarantee</li></ul>
-                <button type="button" class="btn btn-secondary btn-block" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
-                <p class="muted small">Locked for life while subscribed · charged today · per location</p>
+      <section class="founding-section section-pad" id="founding" aria-labelledby="founding-heading">
+        <div class="founding-inner">
+          <div class="founding-header">
+            <span class="chip chip-trial chip-dot">20 founding seats</span>
+            <h2 id="founding-heading">Founding member pricing</h2>
+            <p class="founding-lead">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. <strong>No free trial on founding — charged today</strong>, covered by the 30-day money-back guarantee. Done-for-you setup, backlog cleanup (up to 25 drafts) and the private founding group included.</p>
+          </div>
+          <div class="founding-grid">
+            <article class="founding-card">
+              <div class="founding-card-top">
+                <h3>Founding Starter · lifetime rate</h3>
+                <div class="founding-price">$29<span>/mo forever</span></div>
+                <p class="founding-desc">Never miss or mishandle a review. Everything in Starter, at the founding rate.</p>
               </div>
-              <div class="card price-card price-featured founding-lifetime-center">
-                <div class="pill pill-green price-flag">Best value — pay once · only 10 spots</div>
+              <ul class="founding-features">
+                <li>${check} Review inbox &amp; AI drafts — you approve every one</li>
+                <li>${check} Instant negative alerts</li>
+                <li>${check} Done-for-you setup + backlog cleanup</li>
+                <li>${check} No free trial — $29 charged today</li>
+                <li>${check} 30-day money-back guarantee</li>
+              </ul>
+              <button type="button" class="btn btn-secondary w-full" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
+              <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
+            </article>
+
+            <article class="founding-card founding-card-lifetime founding-card-center">
+              <span class="founding-badge founding-badge-scarce">Best value — pay once · only 10 spots</span>
+              <div class="founding-card-top">
                 <h3>Founding Lifetime Pro</h3>
-                <p class="muted small">Pay once. Never pay for reviews again.</p>
-                <div class="price">$999<span> once</span></div>
-                <ul><li><strong>Founding Pro is $49/mo = $588 every year.</strong> Lifetime breaks even in about 20 months — then it is free, forever</li><li>Starter + Pro review suite, one location, fair-use, life of the product</li><li>Done-for-you setup + backlog cleanup (up to 25 drafts)</li><li>Private founding group</li><li>No free trial — $999 charged today</li><li>30-day money-back guarantee</li></ul>
-                <button type="button" class="btn btn-primary btn-block" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
-                <p class="muted small">10 spots only · Growth telephony is a founding add-on · charged today</p>
+                <div class="founding-price">$999<span> one time</span></div>
+                <p class="founding-desc">Pay once. Never pay for reviews again. <strong>Founding Pro is $49/mo = $588 every year.</strong> Lifetime breaks even in about 20 months — then it is free, forever.</p>
               </div>
-              <div class="card price-card">
-                <div class="pill pill-green price-flag">Founding · most popular</div>
-                <h3>Founding Pro</h3>
-                <p class="muted small">Get more reviews, consistently.</p>
-                <div class="price">$49<span>/mo locked for life</span></div>
-                <ul><li>Everything in Pro (launch price $99), locked at $49</li><li>Done-for-you setup + backlog cleanup (up to 25 drafts)</li><li>Private founding group</li><li>No free trial — $49 charged today</li><li>30-day money-back guarantee</li></ul>
-                <button type="button" class="btn btn-secondary btn-block" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
-                <p class="muted small">Locked for life while subscribed · charged today · per location</p>
+              <ul class="founding-features">
+                <li>${check} Starter + Pro review suite, one location, fair-use</li>
+                <li>${check} No recurring charge — life of the product</li>
+                <li>${check} Done-for-you setup + backlog cleanup</li>
+                <li>${check} No free trial — $999 charged today</li>
+                <li>${check} 30-day money-back guarantee</li>
+              </ul>
+              <button type="button" class="btn btn-primary w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
+              <p class="text-xs text-tertiary mt-2" style="text-align:center">10 spots only · Growth telephony is a founding add-on</p>
+            </article>
+
+            <article class="founding-card founding-card-featured">
+              <span class="founding-badge">Most popular</span>
+              <div class="founding-card-top">
+                <h3>Founding Pro · lifetime rate</h3>
+                <div class="founding-price">$49<span>/mo forever</span></div>
+                <p class="founding-desc">Get more reviews, consistently. Everything in Pro (launch price $99), locked at $49.</p>
               </div>
-            </div>
-            <h3 class="center" style="margin:8px 0 4px">Regular launch plans</h3>
-            <div class="billing-cycle" role="group" aria-label="Billing cycle">
-              <button type="button" class="chip chip-active" data-launch-cycle="monthly">Monthly</button>
-              <button type="button" class="chip" data-launch-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
-            </div>
-            <div class="pricing-grid">
-              <div class="card price-card">
-                
-                <h3>Starter</h3>
-                <p class="muted small">Never miss or mishandle a review.</p>
-                <div class="price" data-launch-price data-monthly="49" data-annual="490">$49<span>/mo launch price</span></div>
-                <ul><li>1 location</li><li>Review inbox + instant negative alerts</li><li>AI reply drafts — you approve every one</li><li>Request link + QR</li><li>Backlog cleanup view</li><li>Basic analytics · 2 users</li></ul>
-                <a href="#/signup" class="btn btn-secondary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
-              </div>
-              <div class="card price-card price-featured">
-                <div class="pill pill-green price-flag">Recommended for most shops</div>
-                <h3>Pro</h3>
-                <p class="muted small">Get more reviews, consistently.</p>
-                <div class="price" data-launch-price data-monthly="99" data-annual="990">$99<span>/mo launch price</span></div>
-                <ul><li>Everything in Starter, plus:</li><li>Automated review requests by text — ask everyone, reminder included</li><li>Weekly Google post drafts in the same approve inbox</li><li>Monthly reputation report</li></ul>
-                <a href="#/signup" class="btn btn-primary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
-              </div>
-              <div class="card price-card">
-                
-                <h3>Growth</h3>
-                <p class="muted small">Never lose a lead.</p>
-                <div class="price" data-launch-price data-monthly="199" data-annual="1990">$199<span>/mo launch price</span></div>
-                <ul><li>Everything in Pro, plus:</li><li>Missed-call text-back + AI qualification (job, address, urgency — never quotes price or time)</li><li>Owner summary text + leads inbox</li><li>Weekly “leads recovered” report</li></ul>
-                <a href="#/signup" class="btn btn-secondary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
-              </div>
-            </div>
-            <div class="card price-card" style="margin-top:16px">
-              <p><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. On regular plans the 14-day trial comes first, so you judge on real reviews, not promises; founding plans start today, with the 30-day guarantee running from that first charge. Nothing posts without your tap — on every plan.</p>
+              <ul class="founding-features">
+                <li>${check} Everything in Starter, plus automated review requests</li>
+                <li>${check} Weekly Google post drafts</li>
+                <li>${check} Done-for-you setup + backlog cleanup</li>
+                <li>${check} No free trial — $49 charged today</li>
+                <li>${check} 30-day money-back guarantee</li>
+              </ul>
+              <button type="button" class="btn btn-secondary w-full" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
+              <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
+            </article>
+          </div>
+          <p class="founding-footnote">After these 20 seats fill — or January 31, whichever comes first — founding rates close permanently. Standard pricing (Starter $49 · Pro $99 · Growth $199) is what everyone else sees.</p>
+        </div>
+      </section>
+
+      <section class="bento section-pad" id="product" aria-labelledby="capabilities-heading">
+        <h2 id="capabilities-heading" class="section-title">Everything you need to own the conversation</h2>
+        ${bento.map((c) => `<article class="bento-card"><div class="bento-icon">${icon(c.icon, 20)}</div><h3>${c.title}</h3><p>${c.body}</p></article>`).join("")}
+      </section>
+
+      <section class="pricing-section section-pad" id="pricing">
+        <div class="pricing-header">
+          <h2 class="section-title">Regular launch plans</h2>
+          <p class="text-secondary">For everyone after the founding cohort. 14-day trial (card required, no charge for 14 days, cancel anytime before day 14). 30-day money-back from first charge. Annual = 2 months free.</p>
+          <div class="pricing-toggle-wrap">
+            <div class="segmented segmented-pricing" role="tablist" aria-label="Billing cycle">
+              <button type="button" class="segmented-btn active" data-launch-cycle="monthly" aria-selected="true">Monthly</button>
+              <button type="button" class="segmented-btn" data-launch-cycle="annual" aria-selected="false">Annual <span class="chip chip-save">2 mo free</span></button>
             </div>
           </div>
-        </section>
-      </main>
-      ${publicFooter()}`;
+        </div>
+        <div class="pricing-grid">
+          <div class="pricing-card">
+            <div class="text-sm font-semibold text-secondary">Starter</div>
+            <div class="price mt-2" data-launch-price data-monthly="49" data-annual="490">$49<span class="price-period">/mo launch price</span></div>
+            <p class="text-sm text-tertiary mt-2">Never miss or mishandle a review.</p>
+            <ul class="pricing-features">
+              <li>${check}1 location</li>
+              <li>${check}Review inbox + instant negative alerts</li>
+              <li>${check}AI reply drafts — you approve every one</li>
+              <li>${check}Request link + QR</li>
+              <li>${check}Backlog cleanup view</li>
+              <li>${check}Basic analytics · 2 users</li>
+            </ul>
+            <a href="#/signup" class="btn btn-secondary w-full">Start 14-day trial</a>
+            <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
+          </div>
+          <div class="pricing-card featured">
+            <span class="chip chip-live" style="position:absolute;top:12px;right:12px">Recommended</span>
+            <div class="text-sm font-semibold text-secondary">Pro</div>
+            <div class="price mt-2" data-launch-price data-monthly="99" data-annual="990">$99<span class="price-period">/mo launch price</span></div>
+            <p class="text-sm text-tertiary mt-2">Get more reviews, consistently.</p>
+            <ul class="pricing-features">
+              <li>${check}Everything in Starter, plus:</li>
+              <li>${check}Automated review requests by text — ask everyone, reminder included</li>
+              <li>${check}Weekly Google post drafts in the same approve inbox</li>
+              <li>${check}Monthly reputation report</li>
+            </ul>
+            <a href="#/signup" class="btn btn-primary w-full">Start 14-day trial</a>
+            <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
+          </div>
+          <div class="pricing-card">
+            <div class="text-sm font-semibold text-secondary">Growth</div>
+            <div class="price mt-2" data-launch-price data-monthly="199" data-annual="1990">$199<span class="price-period">/mo launch price</span></div>
+            <p class="text-sm text-tertiary mt-2">Never lose a lead.</p>
+            <ul class="pricing-features">
+              <li>${check}Everything in Pro, plus:</li>
+              <li>${check}Missed-call text-back + AI qualification (job, address, urgency — never quotes price or time)</li>
+              <li>${check}Owner summary text + leads inbox</li>
+              <li>${check}Weekly "leads recovered" report</li>
+            </ul>
+            <a href="#/signup" class="btn btn-secondary w-full">Start 14-day trial</a>
+            <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
+          </div>
+        </div>
+        <div class="card" style="max-width:860px;margin:24px auto 0;padding:20px">
+          <p class="text-sm" style="line-height:1.6"><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. On regular plans the 14-day trial comes first; founding plans start today, with the guarantee running from that first charge. Nothing posts without your tap — on every plan.</p>
+        </div>
+      </section>
+
+      <section class="faq-section section-pad" id="faq" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="section-title" style="text-align:center">Questions</h2>
+        ${faq.map((item, i) => `
+          <div class="faq-item ${i === 0 ? "active" : ""}" data-faq>
+            <button type="button" class="faq-trigger" aria-expanded="${i === 0}">${item.q}${CHEV_SVG}</button>
+            <div class="faq-panel">${item.a}</div>
+          </div>`).join("")}
+      </section>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div class="footer-brand flex items-center gap-2"><img src="assets/icon.svg" width="24" height="24" alt="" /><span class="brand-text">AfterJob</span></div>
+          <div class="footer-links">
+            <a href="#/privacy">Privacy</a>
+            <a href="#/terms">Terms</a>
+            <a href="#/login">Log in</a>
+            <a href="#/signup">Start trial</a>
+          </div>
+          <p class="footer-copy">© ${new Date().getFullYear()} AfterJob — the review inbox for local businesses. Nothing auto-posts, ever.</p>
+        </div>
+      </footer>
+    </div>`;
 
     return {
       html,
       mount(root) {
-        if (demoActive) { /* stays visual only */ }
         const scope = root || document;
+        const toast = (title, body) => AJUI.toast({ kind: "info", title, body });
+
+        /* theme toggle (persisted; bootstrap in index.html) */
+        const themeBtn = scope.querySelector("#public-theme-toggle");
+        const paintThemeBtn = () => {
+          if (themeBtn) themeBtn.innerHTML = document.documentElement.getAttribute("data-theme") === "dark" ? icon("sun", 17) : MOON_SVG;
+        };
+        paintThemeBtn();
+        if (themeBtn) themeBtn.addEventListener("click", () => {
+          const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try { localStorage.setItem("afterjob.theme", next); } catch (e) {}
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = next === "dark" ? "#09090B" : "#FAFAFA";
+          paintThemeBtn();
+        });
+
+        /* in-page scroll (hash is the router's, so no #anchor links) */
+        scope.querySelectorAll("[data-scroll-to]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const el = scope.querySelector("#" + btn.dataset.scrollTo);
+            if (el) el.scrollIntoView({ behavior: "smooth" });
+          });
+        });
+        const menuBtn = scope.querySelector("#mobile-menu-btn");
+        if (menuBtn) menuBtn.addEventListener("click", () => {
+          const el = scope.querySelector("#founding");
+          if (el) el.scrollIntoView({ behavior: "smooth" });
+        });
+
+        /* interactive demo */
+        const updateDemo = () => {
+          const stage = scope.querySelector("#demo-stage");
+          const status = scope.querySelector("#demo-status");
+          if (stage) stage.innerHTML = grokScenario(state.scenario, state.industry, state.draftIndex);
+          if (status) status.textContent = `Scenario: ${state.scenario.title} · Industry: ${state.industry.label}`;
+          scope.querySelectorAll(".industry-pill").forEach((p) => p.classList.toggle("active", p.dataset.industry === state.industry.id));
+          scope.querySelectorAll("[data-scenario]").forEach((b) => {
+            const on = b.dataset.scenario === state.scenario.id;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", String(on));
+          });
+        };
+        scope.querySelectorAll("[data-scenario]").forEach((btn) => btn.addEventListener("click", () => {
+          state.scenario = GROK_SCENARIOS.find((s) => s.id === btn.dataset.scenario) || GROK_SCENARIOS[0];
+          state.draftIndex = 0;
+          updateDemo();
+        }));
+        scope.querySelectorAll(".industry-pill").forEach((pill) => pill.addEventListener("click", () => {
+          const ind = GROK_INDUSTRIES.find((i) => i.id === pill.dataset.industry);
+          if (ind) { state.industry = ind; state.draftIndex = 0; updateDemo(); }
+        }));
+        const marquee = scope.querySelector(".industry-marquee-wrap");
+        if (marquee) {
+          marquee.addEventListener("mouseenter", () => marquee.classList.add("paused"));
+          marquee.addEventListener("mouseleave", () => marquee.classList.remove("paused"));
+          marquee.addEventListener("focusin", () => marquee.classList.add("paused"));
+          marquee.addEventListener("focusout", () => marquee.classList.remove("paused"));
+        }
+        scope.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-demo-action]");
+          if (!btn) return;
+          const action = btn.dataset.demoAction;
+          if (action === "approve") toast("Reply approved (demo)", "In the app this posts only after your tap — nothing auto-sent.");
+          else if (action === "regenerate") { state.draftIndex += 1; updateDemo(); toast("Draft regenerated (demo)", "Still requires your approval."); }
+          else if (action === "edit" || action === "edit-gbp") toast("Edit in the app (demo)", "The composer opens with this draft loaded.");
+          else if (action === "approve-request") toast("Review request queued (demo)", "Sends after quiet hours · 60-day dedupe applied.");
+          else if (action === "approve-gbp") toast("GBP post approved (demo)", "Publishes only after this explicit approval.");
+        });
+
+        /* FAQ */
+        scope.querySelectorAll("[data-faq]").forEach((item) => {
+          const trigger = item.querySelector(".faq-trigger");
+          trigger.addEventListener("click", () => {
+            const open = item.classList.contains("active");
+            scope.querySelectorAll("[data-faq]").forEach((i) => {
+              i.classList.remove("active");
+              i.querySelector(".faq-trigger").setAttribute("aria-expanded", "false");
+            });
+            if (!open) { item.classList.add("active"); trigger.setAttribute("aria-expanded", "true"); }
+          });
+        });
+
+        /* founding checkout — main's wiring, unchanged */
         scope.querySelectorAll("[data-founding-checkout]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const plan = btn.dataset.foundingCheckout;
@@ -237,14 +508,19 @@ const AJViewsPublic = (() => {
             } finally { btn.disabled = false; btn.textContent = label; }
           });
         });
+
+        /* regular billing-cycle toggle — main's wiring, unchanged */
         scope.querySelectorAll("[data-launch-cycle]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const cycle = btn.dataset.launchCycle;
-            scope.querySelectorAll("[data-launch-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
+            scope.querySelectorAll("[data-launch-cycle]").forEach((b) => {
+              b.classList.toggle("active", b === btn);
+              b.setAttribute("aria-selected", String(b === btn));
+            });
             scope.querySelectorAll("[data-launch-price]").forEach((el) => {
               el.innerHTML = cycle === "annual"
-                ? `$${Number(el.dataset.annual).toLocaleString()}<span>/yr · 2 months free</span>`
-                : `$${el.dataset.monthly}<span>/mo launch price</span>`;
+                ? `$${Number(el.dataset.annual).toLocaleString()}<span class="price-period">/yr · 2 months free</span>`
+                : `$${el.dataset.monthly}<span class="price-period">/mo launch price</span>`;
             });
           });
         });
