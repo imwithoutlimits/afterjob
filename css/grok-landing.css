@@ -1213,14 +1213,22 @@ html[data-theme="dark"] .grok-landing {
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
+/* Industry pills: ONE row, auto-scrolling marquee (Grok behaviour,
+   Abayomi 2026-12-24) — never wraps, on any viewport or motion
+   setting. Track content is duplicated in JS; pill margin (not flex
+   gap/padding) keeps each half identical so translateX(-50%) loops
+   seamlessly. */
 .grok-landing .industry-marquee {
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  flex-wrap: nowrap;
+  padding: var(--space-3) 0;
   width: max-content;
+  will-change: transform;
   animation: marquee-scroll 40s linear infinite;
 }
-.grok-landing .industry-marquee-wrap.paused .industry-marquee {
+.grok-landing .industry-marquee .industry-pill { margin-right: var(--space-2); }
+.grok-landing .industry-marquee-wrap.paused .industry-marquee,
+.grok-landing .industry-marquee-wrap:hover .industry-marquee {
   animation-play-state: paused;
 }
 @keyframes marquee-scroll {
@@ -1228,8 +1236,12 @@ html[data-theme="dark"] .grok-landing {
   100% { transform: translateX(-50%); }
 }
 @media (prefers-reduced-motion: reduce){
-.grok-landing .industry-marquee { animation: none; flex-wrap: wrap; width: 100%; justify-content: center; }
-.grok-landing .industry-marquee-wrap { mask-image: none; -webkit-mask-image: none; }
+  /* Marquee exempt from the global reduced-motion kill-switch above:
+     still a single scrolling row, never wrapped/static. */
+  .grok-landing .industry-marquee {
+    flex-wrap: nowrap;
+    animation: marquee-scroll 40s linear infinite !important;
+  }
 }
 .grok-landing .industry-pill {
   flex-shrink: 0;
@@ -1802,3 +1814,66 @@ html[data-theme="light"] .grok-landing .card, html[data-theme="light"] .grok-lan
 .grok-landing .demo-toolbar .segmented { margin-left: auto; margin-right: auto; justify-content: center; }
 .grok-landing .demo-toolbar .segmented-btn { text-align: center; }
 .grok-landing .demo-status { text-align: center; padding: 0 var(--space-5) var(--space-4); }
+
+/* ---- demo segmented control: neat single row, centred, click
+   effects (Abayomi 2026-12-24 mobile screenshot) ---- */
+.grok-landing .demo-toolbar { flex-wrap: nowrap; }
+.grok-landing .demo-toolbar .segmented {
+  display: flex;
+  flex-wrap: nowrap;
+  width: min(640px, 100%);
+  margin-left: auto;
+  margin-right: auto;
+  overflow: visible;
+}
+.grok-landing .demo-toolbar .segmented-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  white-space: nowrap;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid transparent;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .18s ease, color .18s ease,
+    box-shadow .18s ease, transform .12s ease;
+}
+.grok-landing .demo-toolbar .segmented-btn:hover { color: var(--text-primary); }
+.grok-landing .demo-toolbar .segmented-btn:active { transform: scale(.965); }
+.grok-landing .demo-toolbar .segmented-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.grok-landing .demo-toolbar .segmented-btn[aria-selected="true"],
+.grok-landing .demo-toolbar .segmented-btn.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm), var(--inner-highlight);
+  border: 1px solid var(--border-hairline);
+}
+html[data-theme="light"] .grok-landing .demo-toolbar .segmented-btn[aria-selected="true"],
+html[data-theme="light"] .grok-landing .demo-toolbar .segmented-btn.active,
+html:not([data-theme="dark"]) .grok-landing .demo-toolbar .segmented-btn[aria-selected="true"],
+html:not([data-theme="dark"]) .grok-landing .demo-toolbar .segmented-btn.active {
+  background: #FFFFFF;
+  border-color: color-mix(in srgb, #09090B 12%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, #09090B 12%, transparent);
+}
+.grok-landing .seg-label-short { display: none; }
+@media (max-width: 699px) {
+  .grok-landing .demo-toolbar { padding: var(--space-3) 10px; }
+  .grok-landing .demo-toolbar .segmented { width: 100%; }
+  .grok-landing .demo-toolbar .segmented-btn {
+    font-size: 0.75rem;
+    padding: 0 4px;
+    height: 38px;
+    min-height: 38px;
+  }
+  .grok-landing .seg-label-full { display: none; }
+  .grok-landing .seg-label-short { display: inline; }
+}

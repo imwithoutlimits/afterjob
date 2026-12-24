@@ -68,9 +68,9 @@ const AJViewsPublic = (() => {
     { id: "fitness", label: "Fitness", job: "personal training", customer: "Jordan V.", city: "San Diego" },
   ];
   const GROK_SCENARIOS = [
-    { id: "missed-call", label: "Missed Call → Lead Saver", title: "Inbound missed call triggers Lead Saver SMS" },
-    { id: "bad-review", label: "2★ Review → AI Draft", title: "Guardrailed AI draft for a critical review" },
-    { id: "job-complete", label: "Job Complete → Request & GBP", title: "Review request + weekly GBP post draft" },
+    { id: "missed-call", label: "Missed Call → Lead Saver", short: "Missed Call", title: "Inbound missed call triggers Lead Saver SMS" },
+    { id: "bad-review", label: "2★ Review → AI Draft", short: "2★ Review", title: "Guardrailed AI draft for a critical review" },
+    { id: "job-complete", label: "Job Complete → Request & GBP", short: "Job Done", title: "Review request + weekly GBP post draft" },
   ];
   const GROK_DRAFTS = [
     (ind, name) => `Hi ${name}, thank you for taking the time to share this. I'm sorry your ${ind.job} experience didn't meet the standard we hold ourselves to. I'd like to make this right — please reply here or call us so we can resolve it directly. We value your feedback and your business.`,
@@ -234,7 +234,7 @@ const AJViewsPublic = (() => {
       <div class="demo-workspace section-pad" id="demo-workspace" aria-label="Interactive product demo">
         <div class="demo-toolbar">
           <div class="segmented" id="scenario-segmented" role="tablist">
-            ${GROK_SCENARIOS.map((s, i) => `<button type="button" class="segmented-btn ${i === 0 ? "active" : ""}" role="tab" data-scenario="${s.id}" aria-selected="${i === 0}">${s.label}</button>`).join("")}
+            ${GROK_SCENARIOS.map((s, i) => `<button type="button" class="segmented-btn ${i === 0 ? "active" : ""}" role="tab" data-scenario="${s.id}" aria-selected="${i === 0}"><span class="seg-label-full">${s.label}</span><span class="seg-label-short">${s.short}</span></button>`).join("")}
           </div>
         </div>
         <div class="industry-marquee-wrap" aria-label="Choose industry">
