@@ -79,7 +79,7 @@ const AJApi = (() => {
       id: user.id, name: user.name, email: user.email,
       company: b.company || "", industry: b.industry || "hvac",
       industryLabel: b.industryLabel || "", city: b.city || "",
-      phone: b.phone || "", plan: b.plan || "trial", trialEnds: b.trialEnds,
+      phone: b.phone || "", plan: b.plan || "trial", trialEnds: b.trialEnds, billing: b.billing || null,
       onboardingStep: b.onboardingStep, onboardingComplete: b.onboardingComplete,
     };
   }

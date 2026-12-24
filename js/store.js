@@ -149,6 +149,7 @@ const AJStore = (() => {
         email: remoteUser.email || state.user.email,
         plan: remoteUser.plan || state.user.plan || "trial",
         trialEnds: remoteUser.trialEnds || state.user.trialEnds,
+        billing: remoteUser.billing || state.user.billing || null,
         industry: remoteUser.industry || state.user.industry,
         company: remoteUser.company || state.user.company,
         city: remoteUser.city !== undefined ? remoteUser.city : state.user.city,
