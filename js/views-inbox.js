@@ -83,7 +83,7 @@ const AJViewsInbox = (() => {
           <button type="button" class="btn btn-secondary btn-sm" id="add-review-btn" title="Paste a real review you received">${icon("plus", 14)} Add review</button>
         </div>
         ${banners.join("")}
-        <div data-agency-card></div>
+        <div data-agency-card data-agency-context="prompt"></div>
         <div class="filter-chips" role="tablist" aria-label="Inbox filters">
           ${FILTERS.map((f) => `<button type="button" class="chip ${filter === f.id ? "chip-active" : ""}" data-filter="${f.id}" role="tab" aria-selected="${filter === f.id}">${f.label}</button>`).join("")}
         </div>
