@@ -136,7 +136,8 @@ const AJViewsPublic = (() => {
         <section class="section section-alt" id="pricing">
           <div class="container">
             <h2 class="section-title">Every review answered. Nothing posts without you.</h2>
-            <p class="section-sub">Launch prices — they go up after go-live. 14-day trial · nothing auto-posts · cancel in the dashboard.</p>
+            <p class="section-sub">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Nothing auto-posts — you approve every reply.</p>
+            <p class="center"><span class="pill pill-green">30-day money-back guarantee</span> <span class="muted small">Card required to start the trial, no charge for 14 days. Cancel anytime before day 14 and pay nothing.</span></p>
             <div class="billing-cycle" role="group" aria-label="Billing cycle">
               <button type="button" class="chip chip-active" data-launch-cycle="monthly">Monthly</button>
               <button type="button" class="chip" data-launch-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
@@ -149,7 +150,7 @@ const AJViewsPublic = (() => {
                 <div class="price" data-launch-price data-monthly="49" data-annual="490">$49<span>/mo launch price</span></div>
                 <ul><li>1 location</li><li>Review inbox + instant negative alerts</li><li>AI reply drafts — you approve every one</li><li>Request link + QR</li><li>Backlog cleanup view</li><li>Basic analytics · 2 users</li></ul>
                 <a href="#/signup" class="btn btn-secondary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · per location · cancel any time</p>
+                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
               </div>
               <div class="card price-card price-featured">
                 <div class="pill pill-green price-flag">Recommended for most shops</div>
@@ -158,7 +159,7 @@ const AJViewsPublic = (() => {
                 <div class="price" data-launch-price data-monthly="99" data-annual="990">$99<span>/mo launch price</span></div>
                 <ul><li>Everything in Starter, plus:</li><li>Automated review requests by text — ask everyone, reminder included</li><li>Weekly Google post drafts in the same approve inbox</li><li>Monthly reputation report</li></ul>
                 <a href="#/signup" class="btn btn-primary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · per location · cancel any time</p>
+                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
               </div>
               <div class="card price-card">
                 
@@ -167,14 +168,15 @@ const AJViewsPublic = (() => {
                 <div class="price" data-launch-price data-monthly="199" data-annual="1990">$199<span>/mo launch price</span></div>
                 <ul><li>Everything in Pro, plus:</li><li>Missed-call text-back + AI qualification (job, address, urgency — never quotes price or time)</li><li>Owner summary text + leads inbox</li><li>Weekly “leads recovered” report</li></ul>
                 <a href="#/signup" class="btn btn-secondary btn-block">Start 14-day trial</a>
-                <p class="muted small">14-day trial · per location · cancel any time</p>
+                <p class="muted small">14-day trial · card required, no charge for 14 days · cancel anytime before day 14 · per location</p>
               </div>
             </div>
             <div class="card price-card" style="margin-top:16px">
               <h3>Founding 20 — foundation offer</h3>
-              <p>Founding Starter <strong>$29/mo</strong> / Founding Pro <strong>$49/mo</strong>, locked for life while subscribed. Founding Pro $49 locked — launch price $99. Includes 14-day trial, done-with-you setup, backlog cleanup (up to 25 drafts) and the private founding group. Capped at 20 shops because setup is personal.</p>
+              <p>Founding Starter <strong>$29/mo</strong> / Founding Pro <strong>$49/mo</strong>, locked for life while subscribed. Founding Pro $49 locked — launch price $99. Includes 14-day trial (card required, no charge for 14 days, cancel anytime before day 14), done-with-you setup, backlog cleanup (up to 25 drafts) and the private founding group. Capped at 20 shops because setup is personal.</p>
               <p><strong>$999 lifetime</strong> (10 spots): the review suite — Starter + Pro features — for one location, fair-use, life of the product. Growth missed-call telephony is a founding add-on, not included in lifetime, because call/text costs recur every month.</p>
-              <p class="muted small">Honest scarcity only: the caps above are real. No timers, no invented proof. Nothing posts without your tap — on every plan.</p>
+              <p class="muted small">Honest scarcity only: 20 founding spots, 10 lifetime spots — the caps are real because setup is personal. No invented proof, no crossed-out future prices. Nothing posts without your tap — on every plan.</p>
+              <p><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. The 14-day trial comes first, so you judge on real reviews, not promises.</p>
             </div>
           </div>
         </section>
@@ -211,7 +213,7 @@ const AJViewsPublic = (() => {
       <main class="auth-main">
         <div class="card auth-card">
           <h1 class="auth-title">${isSignup ? "Create your account" : "Welcome back"}</h1>
-          <p class="auth-sub">${isSignup ? "Start your free 14-day trial. No card needed until you pick a plan." : "Log in to your review inbox."}</p>
+          <p class="auth-sub">${isSignup ? "Start your 14-day trial. Card required at checkout, no charge for 14 days — cancel anytime before day 14." : "Log in to your review inbox."}</p>
           <form id="auth-form" novalidate>
             ${isSignup ? `
             <div class="field">
@@ -418,13 +420,13 @@ const AJViewsPublic = (() => {
       body = `
         <div class="ob-card card">
           <h2>Choose your plan</h2>
-          <p>Start on the trial — everything works, no card needed. You can change any time in Settings → Billing.</p>
+          <p>Start on the trial — everything works. Card required at checkout, no charge for 14 days; cancel anytime before day 14. 30-day money-back guarantee after your first charge. Change any time in Settings → Billing.</p>
           <div class="plan-pick-grid">
             ${["trial", "starter", "pro"].map((p) => `
               <button type="button" class="plan-pick ${plan === p ? "selected" : ""}" data-plan="${p}">
                 <span class="plan-pick-name">${p === "trial" ? "Free trial" : p === "starter" ? "Starter" : "Pro"}</span>
                 <span class="plan-pick-price">${p === "trial" ? "14 days" : p === "starter" ? "$49/mo" : "$99/mo"}</span>
-                <span class="plan-pick-desc">${p === "trial" ? "Full access, no card" : p === "starter" ? "Inbox, AI drafts, email alerts" : "Adds SMS + push with one-tap approve"}</span>
+                <span class="plan-pick-desc">${p === "trial" ? "Full access · card required, $0 for 14 days" : p === "starter" ? "Inbox, AI drafts, email alerts" : "Adds SMS + push with one-tap approve"}</span>
               </button>`).join("")}
           </div>
           <button type="button" class="btn btn-primary btn-lg" id="ob-finish">Finish setup</button>
@@ -568,7 +570,7 @@ const AJViewsPublic = (() => {
             <h2>The service</h2>
             <p>AfterJob is a review inbox for single-location local businesses of any trade: it pulls Google reviews, drafts replies with AI, and posts only what you approve. One account covers one business location.</p>
             <h2>Plans and billing</h2>
-            <p>Trial: 14 days with full feature access. Launch prices: Starter $49/month, Pro $99/month, Growth $199/month; launch prices go up after go-live. Annual billing includes 2 months free ($490/$990/$1,990 per year). Founding 20: Starter $29 / Pro $49 locked for life while subscribed; $999 lifetime covers the review suite (Starter + Pro features) for one location, fair-use, Growth telephony excluded. Payments and invoicing run through Creem (creem.io) as merchant of record; cancel any time and access continues to the end of the paid period.</p>
+            <p>Trial: 14 days with full feature access. A payment card is required to start the trial; no charge is made for 14 days, and you may cancel anytime before day 14 to avoid any charge. Money-back guarantee: if you are not satisfied within 30 days of your first charge, contact us for a refund of that charge. Launch prices: Starter $49/month, Pro $99/month, Growth $199/month. Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Annual billing includes 2 months free ($490/$990/$1,990 per year). Founding 20: Starter $29 / Pro $49 locked for life while subscribed; $999 lifetime covers the review suite (Starter + Pro features) for one location, fair-use, Growth telephony excluded. Payments and invoicing run through Creem (creem.io) as merchant of record; cancel any time and access continues to the end of the paid period.</p>
             <h2>Acceptable use</h2>
             <p>Use AfterJob for locations you own or manage. Replies must comply with Google's policies — no spam, no fake engagement. The AI never posts without your approval, and you remain responsible for approved content.</p>`}
           <p><a href="#/">← Back to home</a></p>

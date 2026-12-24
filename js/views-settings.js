@@ -438,7 +438,7 @@ const AJViewsSettings = (() => {
   /* ---------- Billing tab (PRD §6.10) ---------- */
 
   const PLANS = {
-    trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days"] },
+    trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days · card required, no charge for 14 days"] },
     starter: { label: "Starter", monthly: 49, annual: 490, features: ["1 location", "Review inbox + instant negative alerts", "AI reply drafts — you approve every one", "Request link + QR", "Backlog cleanup view", "Basic analytics · 2 users"] },
     pro: { label: "Pro", monthly: 99, annual: 990, features: ["Everything in Starter, plus:", "Automated review requests by text (ask everyone)", "Weekly Google post drafts in your approve inbox", "Monthly reputation report"] },
     growth: { label: "Growth", monthly: 199, annual: 1990, features: ["Everything in Pro, plus:", "Missed-call text-back + AI qualification", "Owner summary text + leads inbox", "Weekly \u201cleads recovered\u201d report"] },
@@ -487,7 +487,7 @@ const AJViewsSettings = (() => {
           </div>`;
         }).join("")}
       </div>
-      <p class="muted small">Launch prices — they go up after go-live. Founding 20: Starter $29 / Pro $49 locked for life while subscribed (Founding Pro $49 locked — launch price $99). $999 lifetime covers the review suite (Starter + Pro features), one location, fair-use; Growth missed-call telephony is a founding add-on. Nothing posts without your tap.</p>`;
+      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. 14-day trial: card required, no charge for 14 days, cancel anytime before day 14. 30-day money-back guarantee from your first charge. Founding 20: Starter $29 / Pro $49 locked for life while subscribed (Founding Pro $49 locked — launch price $99). $999 lifetime covers the review suite (Starter + Pro features), one location, fair-use; Growth missed-call telephony is a founding add-on. Nothing posts without your tap.</p>`;
   }
 
   function wireBillingTab(root) {
@@ -519,7 +519,7 @@ const AJViewsSettings = (() => {
               <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount.toLocaleString()}${cycle === "lifetime" ? " once" : cycle === "annual" ? "/yr" : "/mo"}</strong></div>
               ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
             </div>
-            <p class="demo-note">Demo checkout — no card needed, no payment call is made. In live mode this opens a Creem.io checkout.</p>
+            <p class="demo-note">Demo checkout — no payment call is made. In live mode this opens a Creem.io checkout: card required, no charge for 14 days on trial plans, cancel anytime before day 14, 30-day money-back guarantee from your first charge.</p>
             <div class="modal-actions">
               <button type="button" class="btn btn-secondary" id="co-cancel">Cancel</button>
               <button type="button" class="btn btn-primary" id="co-pay">Confirm switch to ${PLANS[p].label}</button>

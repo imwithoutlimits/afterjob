@@ -11,9 +11,12 @@ by Abayomi personally. Creem only — never Stripe.
 
 | Offer | Price | Type | Notes |
 |---|---|---|---|
-| Founding Starter | **$29/mo** | recurring | Locked for life. Public price stays $59/mo. |
-| Founding Pro | **$49/mo** | recurring | Locked for life. Public price stays $89/mo. |
-| Free trial | **14 days** | on both subscription products | Not 60 days. |
+| Starter / Pro / Growth (launch) | **$49 / $99 / $199/mo** | recurring | Annual $490/$990/$1,990 (2 months free). Tier names final 2026-12-24. |
+| Founding Starter | **$29/mo** | recurring | Locked for life. Launch price $49/mo. |
+| Founding Pro | **$49/mo** | recurring | Locked for life. Launch price $99/mo. |
+| Trial | **14 days, card upfront** | all subscription products | Card required at checkout, no charge for 14 days, cancel anytime before day 14 (Abayomi, 2026-12-24). Not 60 days. |
+| Money-back guarantee | **30 days** | from first charge | Refund of first charge on request; stacks after the trial. |
+| Price-rise trigger | — | — | "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life." No crossed-out invented future prices. |
 | Lifetime Pro | **$999 one-time** | one-time | **Max 10 spots**, one location, fair-use. Not $599. |
 
 The 10-spot cap is enforced in the database (`founding_lifetime_spot`
