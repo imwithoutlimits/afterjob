@@ -61,7 +61,7 @@ function trimToWordCap(text: string, cap = 120): string {
 function planAllowsAI(business: Record<string, unknown>, now: number): boolean {
   if (business.founding_lifetime) return true;
   const plan = String(business.plan || "trial");
-  if (plan === "starter" || plan === "pro") return true;
+  if (plan === "starter" || plan === "pro" || plan === "growth") return true;
   // Trial: full access until trial_ends_at (14-day founding trial).
   return typeof business.trial_ends_at === "number" && business.trial_ends_at > now;
 }

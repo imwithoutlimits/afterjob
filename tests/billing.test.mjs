@@ -57,6 +57,12 @@ function makeEnv(db, extra = {}) {
     BETTER_AUTH_URL: "https://afterjob.example.test",
     CREEM_API_KEY: "creem_test_dummy",
     CREEM_WEBHOOK_SECRET: SECRET,
+    CREEM_PRODUCT_STARTER: "prod_launch_starter",
+    CREEM_PRODUCT_PRO: "prod_launch_pro",
+    CREEM_PRODUCT_GROWTH: "prod_launch_growth",
+    CREEM_PRODUCT_STARTER_ANNUAL: "prod_launch_starter_annual",
+    CREEM_PRODUCT_PRO_ANNUAL: "prod_launch_pro_annual",
+    CREEM_PRODUCT_GROWTH_ANNUAL: "prod_launch_growth_annual",
     CREEM_PRODUCT_FOUNDING_STARTER: "prod_starter",
     CREEM_PRODUCT_FOUNDING_PRO: "prod_pro",
     CREEM_PRODUCT_LIFETIME_PRO: "prod_lifetime",
@@ -115,6 +121,36 @@ await test("terms are exactly the confirmed founding terms", async () => {
   assert.equal(FOUNDING_TERMS.plans["lifetime-pro"].priceCents, 99900);
   assert.equal(FOUNDING_TERMS.trialDays, 14);
   assert.equal(FOUNDING_TERMS.lifetimeSpotCap, 10);
+});
+
+await test("launch tiers: $49/$99/$199, annual 2 months free, founding separate", async () => {
+  const P = FOUNDING_TERMS.plans;
+  assert.equal(P.starter.priceCents, 4900);
+  assert.equal(P.pro.priceCents, 9900);
+  assert.equal(P.growth.priceCents, 19900);
+  assert.equal(P.growth.plan, "growth");
+  assert.equal(P["starter-annual"].priceCents, 49000);
+  assert.equal(P["pro-annual"].priceCents, 99000);
+  assert.equal(P["growth-annual"].priceCents, 199000);
+  for (const k of ["starter","pro","growth"]) {
+    assert.equal(P[k+"-annual"].priceCents, P[k].priceCents * 10); // 2 months free
+    assert.equal(P[k].billingType, "recurring");
+  }
+  assert.equal(P["founding-starter"].publicPriceCents, 4900);
+  assert.equal(P["founding-pro"].publicPriceCents, 9900);
+});
+
+await test("growth-annual checkout maps to its Creem product", async () => {
+  const db = makeDb(); const biz = seedBusiness(db, 1);
+  let seenBody = null;
+  const fetchFn = async (url, init) => { seenBody = JSON.parse(init.body);
+    return Response.json({ id: "ch_g", checkout_url: "https://checkout.creem.io/ch_g" }); };
+  const res = await createCheckout(makeEnv(db),
+    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "growth-annual" },
+    { fetchFn });
+  assert.equal(res.status, 200);
+  assert.equal(seenBody.product_id, "prod_launch_growth_annual");
+  assert.equal(seenBody.metadata.plan_key, "growth-annual");
 });
 
 await test("happy path: lifetime checkout grants Pro + spot 1", async () => {

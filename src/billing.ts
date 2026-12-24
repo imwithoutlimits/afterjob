@@ -4,9 +4,13 @@ import { ensureBusiness } from "./api";
 /**
  * AfterJob billing — Creem only (creem.io), never Stripe.
  *
- * Confirmed Founding terms (Abayomi, 2026-12-20 — encode exactly these):
- *   - Founding Starter: $29/mo, locked for life (public price $59/mo)
- *   - Founding Pro:     $49/mo, locked for life (public price $89/mo)
+ * Launch pricing (Abayomi, 2026-12-23): Starter $49 / Pro $99 / Growth
+ * $199 per month, launch prices rising after go-live; annual = 2 months
+ * free ($490/$990/$1,990). Founding band separate: Starter $29 / Pro $49
+ * locked for life while subscribed (label "Founding Pro $49 locked —
+ * launch price $99" so the two $49s never confuse). $999 lifetime scoped
+ * to the review suite (Starter+Pro features), one location, fair-use;
+ * Growth telephony is a founding add-on, not in lifetime.
  *   - 14-day free trial once live (trial is configured on the Creem
  *     subscription products: trial_period_days = 14, free)
  *   - Optional lifetime Pro: $999 one-time, MAX 10 spots, one location,
@@ -35,8 +39,7 @@ import { ensureBusiness } from "./api";
  * Test-mode keys always work. No live charges can happen by accident.
  *
  * Routes (wired in worker.ts):
- *   POST /api/billing/checkout  authenticated; { plan: "founding-starter"
- *                               | "founding-pro" | "lifetime-pro" }
+ *   POST /api/billing/checkout  authenticated; { plan: PlanKey }
  *                               -> { checkoutUrl }
  *   GET  /api/billing/status    authenticated; plan + lifetime spots left
  *   POST /api/billing/webhook   Creem only; signature-verified, idempotent
@@ -46,17 +49,23 @@ export const FOUNDING_TERMS = {
   trialDays: 14,
   lifetimeSpotCap: 10,
   plans: {
+    starter: { plan: "starter", priceCents: 4900, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_STARTER" },
+    pro: { plan: "pro", priceCents: 9900, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_PRO" },
+    growth: { plan: "growth", priceCents: 19900, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_GROWTH" },
+    "starter-annual": { plan: "starter", priceCents: 49000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_STARTER_ANNUAL" },
+    "pro-annual": { plan: "pro", priceCents: 99000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_PRO_ANNUAL" },
+    "growth-annual": { plan: "growth", priceCents: 199000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_GROWTH_ANNUAL" },
     "founding-starter": {
       plan: "starter",
       priceCents: 2900,
-      publicPriceCents: 5900,
+      publicPriceCents: 4900,
       billingType: "recurring",
       envProductId: "CREEM_PRODUCT_FOUNDING_STARTER",
     },
     "founding-pro": {
       plan: "pro",
       priceCents: 4900,
-      publicPriceCents: 8900,
+      publicPriceCents: 9900,
       billingType: "recurring",
       envProductId: "CREEM_PRODUCT_FOUNDING_PRO",
     },
@@ -574,7 +583,7 @@ export async function handleBilling(request: Request, env: Env): Promise<Respons
   if (url.pathname === "/api/billing/checkout" && request.method === "POST") {
     const body = (await request.json().catch(() => ({}))) as Row;
     if (!isPlanKey(body.plan)) {
-      return json({ error: "plan must be founding-starter, founding-pro, or lifetime-pro" }, 400);
+      return json({ error: "plan must be one of: " + Object.keys(FOUNDING_TERMS.plans).join(", ") }, 400);
     }
     return createCheckout(env, {
       user: { id: session.user.id, email: session.user.email },
