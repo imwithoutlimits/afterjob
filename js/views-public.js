@@ -214,10 +214,19 @@ const AJViewsPublic = (() => {
     const faq = [
       { q: "Does AfterJob auto-post replies or GBP posts?", a: "No. Every AI draft is a suggestion only. You must explicitly approve before anything is posted or sent. Human-in-the-loop is non-negotiable, on every plan." },
       { q: "How does the trial work?", a: "Regular plans ($49/$99/$199) start with a 14-day trial: card required at signup, no charge for 14 days, cancel anytime before day 14 and pay nothing. Founding plans have no free trial — the discount is the deal — so the first month is charged today, covered by the 30-day money-back guarantee." },
-      { q: "What are the founding seats?", a: "The first 20 workspaces (or signups before January 31, whichever comes first) lock lifetime rates: Starter at $29/mo, Pro at $49/mo, or a $999 one-time lifetime seat (capped at 10). When seats fill, founding pricing is removed from the page and launch prices go up for everyone after." },
-      { q: "Why no \"was $99, now $49\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12)." },
+      { q: "What are the founding seats?", a: "The first 20 founding members lock their rate for life while subscribed: Starter at $29/mo or Pro at $49/mo, with done-for-you setup, backlog reply drafts, and a private founding group. A $999 one-time lifetime Pro seat is also available, capped at 10." },
+      { q: "When do prices go up?", a: "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life while subscribed." },
+      { q: "How does Lead Saver handle a missed call?", a: "On Growth, when Lead Saver is enabled on your number, a missed call triggers a text-back to the caller. The conversation collects the job, address, and urgency, and you get a clear lead card instead of a voicemail black hole. Nothing is sent to your customers without the rules you approve in setup." },
+      { q: "How do review requests work — do you gate reviews?", a: "No gating, ever. After a job, your customer gets a text or email with a direct link to your public Google review page, and everyone is asked the same way. Requests respect quiet hours and a 60-day dedupe so nobody gets nagged, and you approve sends before they go out." },
+      { q: "How long does setup take?", a: "Setup is done-for-you. We configure your workspace, industry voice, review-request link, and backlog reply drafts with you — you approve the wording, and nothing goes live to customers until you say so. Most of your time is one setup conversation, not software homework." },
+      { q: "Can I cancel? What about refunds?", a: "Cancel anytime. Regular plans: cancel before day 14 of the trial and pay nothing. Every plan, including founding, is covered by a 30-day money-back guarantee from the first charge — email us within 30 days and we refund that charge, no forms and no exit interview." },
+      { q: "I have multiple locations. How does pricing work?", a: "Pricing is per location, because each location has its own reviews, rating, and Google profile. Founding and lifetime seats cover one location. Running several locations? Contact us and we will set each one up properly rather than cramming them into one inbox." },
+      { q: "What exactly does the $999 lifetime seat include?", a: "Lifetime Pro for the review suite at one location, fair-use: review inbox, AI reply drafts you approve, review requests, and GBP post drafts — pay once, never pay for reviews again. Growth telephony (Lead Saver missed-call text-back) is a founding add-on, not included in the lifetime seat, because phone usage has real per-message costs." },
+      { q: "Do you need my Google password? Is my data safe?", a: "Never your password. Where Google access is needed, you add us as a manager on your Google Business Profile — access you can revoke anytime. Until Google API sync is approved, the flow is approve-and-copy: AfterJob drafts, you tap approve, and the reply goes into Google in seconds. API sync, when it lands, is an automation upgrade founding members get at their locked price." },
       { q: "What happens if Google Business Profile disconnects?", a: "The inbox stays readable and drafts still work; publishing pauses with a clear banner until you reconnect. You are never left guessing what went out." },
-      { q: "What industries are supported?", a: "17 verticals plus Other: HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning, painting, dental, med spa, chiro, salon, auto, vet, fitness, restaurant — and a flexible fallback for any single-location shop." },
+      { q: "What support do I get?", a: "Real support from the team building AfterJob — email buildingsaasapps@gmail.com. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
+      { q: "What industries are supported?", a: "17 verticals plus Other: HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning, painting, dental, med spa, chiro, salon, auto, vet, fitness, restaurant — and a flexible fallback for any review-driven local business." },
+      { q: "Why no \"was $99, now $49\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12)." },
     ];
 
     const html = `
@@ -294,7 +303,7 @@ const AJViewsPublic = (() => {
                 <li>${check} No free trial — $29 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-secondary w-full" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
+              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
             </article>
 
@@ -312,7 +321,7 @@ const AJViewsPublic = (() => {
                 <li>${check} No free trial — $999 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-primary w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
+              <button type="button" class="btn btn-primary btn-lifetime w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">10 spots only · Growth telephony is a founding add-on</p>
             </article>
 
@@ -330,7 +339,7 @@ const AJViewsPublic = (() => {
                 <li>${check} No free trial — $49 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-secondary w-full" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
+              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
             </article>
           </div>
@@ -367,7 +376,7 @@ const AJViewsPublic = (() => {
               <li>${check}Backlog cleanup view</li>
               <li>${check}Basic analytics · 2 users</li>
             </ul>
-            <a href="#/signup" class="btn btn-secondary w-full">Start 14-day trial</a>
+            <a href="#/signup" class="btn btn-primary w-full">Start 14-day trial</a>
             <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
           </div>
           <div class="pricing-card featured">
@@ -394,7 +403,7 @@ const AJViewsPublic = (() => {
               <li>${check}Owner summary text + leads inbox</li>
               <li>${check}Weekly "leads recovered" report</li>
             </ul>
-            <a href="#/signup" class="btn btn-secondary w-full">Start 14-day trial</a>
+            <a href="#/signup" class="btn btn-primary w-full">Start 14-day trial</a>
             <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
           </div>
         </div>
@@ -405,11 +414,14 @@ const AJViewsPublic = (() => {
 
       <section class="faq-section section-pad" id="faq" aria-labelledby="faq-heading">
         <h2 id="faq-heading" class="section-title" style="text-align:center">Questions</h2>
+        <p class="faq-sub">Straight answers — pricing, trials, Google access, and what AfterJob will never do without your tap.</p>
+        <div class="faq-list">
         ${faq.map((item, i) => `
           <div class="faq-item ${i === 0 ? "active" : ""}" data-faq>
-            <button type="button" class="faq-trigger" aria-expanded="${i === 0}">${item.q}${CHEV_SVG}</button>
-            <div class="faq-panel">${item.a}</div>
+            <button type="button" class="faq-trigger" aria-expanded="${i === 0}"><span class="faq-q">${item.q}</span>${CHEV_SVG}</button>
+            <div class="faq-panel"><p>${item.a}</p></div>
           </div>`).join("")}
+        </div>
       </section>
 
       <footer class="site-footer">
