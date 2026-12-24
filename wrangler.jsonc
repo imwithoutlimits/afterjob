@@ -44,7 +44,9 @@
     // Lead Saver / posts (docs/LEAD-SAVER-SETUP.md). GBP publishing stays
     // off until Google grants Business Profile API access.
     "SMS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
-    "GBP_POSTING_ENABLED": "false"
+    "GBP_POSTING_ENABLED": "false",
+    // Google Agency Group ID (public — every owner copies it into GBP Manager)
+    "GOOGLE_AGENCY_GROUP_ID": "5899905556"
     // Secrets (never here): N8N_SHARED_SECRET, TWILIO_AUTH_TOKEN,
     // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
     // Creem product IDs (not secret) are set as dashboard variables per
@@ -68,7 +70,8 @@
     "vars": {
       "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev",
       "SMS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
-      "GBP_POSTING_ENABLED": "false"
+      "GBP_POSTING_ENABLED": "false",
+      "GOOGLE_AGENCY_GROUP_ID": "5899905556"
     },
     "ai": {
       "binding": "AI"

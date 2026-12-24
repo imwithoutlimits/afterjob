@@ -35,7 +35,8 @@ function AJShell(active, contentHtml) {
     ${u.plan === "trial" && !AJStore.isTrialExpired() ? '<button type="button" data-demo="expire">Expire trial now (test paywall)</button>' : ""}
     <button type="button" data-demo="reset" class="demo-danger">Reset demo data</button>`;
 
-  const titles = { inbox: "Inbox", request: "Review request", leads: "Leads", posts: "Google posts", settings: "Settings" };
+  const titles = { inbox: "Inbox", request: "Review request", leads: "Leads", posts: "Google posts", settings: "Settings", admin: "Admin" };
+  const isAdmin = live && String(u.email || "").trim().toLowerCase() === "buildingsaasapps@gmail.com";
 
   return `
     <div class="app-shell">
@@ -49,6 +50,7 @@ function AJShell(active, contentHtml) {
           ${navItem("inbox", "app/inbox", "inbox", "Inbox")}
           ${navItem("request", "app/request", "link", "Request link")}
           ${navItem("settings", "app/settings", "settings", "Settings")}
+          ${isAdmin ? navItem("admin", "app/admin", "lock", "Admin") : ""}
         </nav>
         <div class="sidebar-foot">
           <div class="plan-chip">${planLabel}</div>
@@ -81,6 +83,7 @@ function AJShell(active, contentHtml) {
         ${navItem("inbox", "app/inbox", "inbox", "Inbox")}
         ${navItem("request", "app/request", "link", "Request")}
         ${navItem("settings", "app/settings", "settings", "Settings")}
+        ${isAdmin ? navItem("admin", "app/admin", "lock", "Admin") : ""}
       </nav>
     </div>`;
 }
