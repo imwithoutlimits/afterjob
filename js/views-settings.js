@@ -232,12 +232,22 @@ const AJViewsSettings = (() => {
 
   /* ---------- Profile tab ---------- */
 
+  function industryOptionsHtml(selectedId) {
+    return AJIndustries.groups().map((group) => {
+      const opts = AJIndustries.all()
+        .filter((i) => i.group === group)
+        .map((i) => `<option value="${i.id}" ${i.id === selectedId ? "selected" : ""}>${esc(i.label)}</option>`)
+        .join("");
+      return `<optgroup label="${esc(group)}">${opts}</optgroup>`;
+    }).join("");
+  }
+
   function profileTab() {
     const u = AJStore.state.user || {};
     return `
       <div class="card settings-card">
         <h2>${icon("user", 15)} Profile</h2>
-        <p class="muted">Used across drafts, alerts and your request page.</p>
+        <p class="muted">Used across drafts, alerts and your request page. Changing your industry re-tailors the sample inbox.</p>
         <form id="profile-form" novalidate>
           <div class="field-row">
             <div class="field">
@@ -245,18 +255,21 @@ const AJViewsSettings = (() => {
               <input id="pf-name" type="text" value="${esc(u.name || "")}">
             </div>
             <div class="field">
-              <label for="pf-company">Company display name</label>
-              <input id="pf-company" type="text" value="${esc(u.company || "")}" placeholder="Ridgeline Heating &amp; Cooling">
+              <label for="pf-company">Business display name</label>
+              <input id="pf-company" type="text" value="${esc(u.company || "")}" placeholder="${esc(AJStore.industry().sampleCompany)}">
             </div>
           </div>
           <div class="field-row">
             <div class="field">
-              <label for="pf-vertical">Trade</label>
-              <select id="pf-vertical">
-                <option value="HVAC" ${u.vertical === "HVAC" ? "selected" : ""}>HVAC</option>
-                <option value="Plumbing" ${u.vertical === "Plumbing" ? "selected" : ""}>Plumbing</option>
-              </select>
+              <label for="pf-vertical">Industry</label>
+              <select id="pf-vertical">${industryOptionsHtml(u.industry || AJIndustries.DEFAULT_ID)}</select>
             </div>
+            <div class="field">
+              <label for="pf-city">Location <span class="optional">one location</span></label>
+              <input id="pf-city" type="text" value="${esc(u.city || "")}" placeholder="City, State">
+            </div>
+          </div>
+          <div class="field-row">
             <div class="field">
               <label for="pf-phone">Phone (for SMS + negative-review replies)</label>
               <input id="pf-phone" type="tel" value="${esc(u.phone || "")}" placeholder="(555) 555-0100">
@@ -272,16 +285,35 @@ const AJViewsSettings = (() => {
       e.preventDefault();
       const company = root.querySelector("#pf-company").value.trim();
       if (!company) {
-        AJUI.toast({ kind: "error", title: "Company name is required", body: "Drafts sign off with it." });
+        AJUI.toast({ kind: "error", title: "Business name is required", body: "Drafts sign off with it." });
         return;
       }
+      const prevIndustry = AJStore.currentIndustryId();
+      const nextIndustry = root.querySelector("#pf-vertical").value;
+      const city = root.querySelector("#pf-city").value.trim();
+      const i = AJIndustries.get(nextIndustry);
       AJStore.updateUser({
         name: root.querySelector("#pf-name").value.trim(),
         company,
-        vertical: root.querySelector("#pf-vertical").value,
+        industry: nextIndustry,
+        vertical: i.label,
+        city,
         phone: root.querySelector("#pf-phone").value.trim(),
       });
+      if (nextIndustry !== prevIndustry) {
+        AJUI.confirm({
+          title: `Switch to ${i.label}?`,
+          body: "Replace the sample reviews with ones for this industry? Cancel keeps your current inbox — the vocabulary and templates switch either way.",
+          confirmLabel: "Replace samples",
+        }).then((ok) => {
+          if (ok) {
+            AJStore.reseedIndustry(nextIndustry, company);
+            AJRouter.render();
+          }
+        });
+      }
       AJUI.toast({ kind: "success", title: "Profile saved" });
+      AJRouter.render();
     });
   }
 
@@ -407,14 +439,16 @@ const AJViewsSettings = (() => {
 
   const PLANS = {
     trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days"] },
-    starter: { label: "Starter", monthly: 59, annual: 590, features: ["Google review inbox", "AI drafts + approve/post", "Email alerts", "Request link + QR"] },
-    pro: { label: "Pro", monthly: 89, annual: 890, features: ["Everything in Starter", "SMS on 1–3★ reviews", "Web push with one-tap approve", "Custom notification tones", "Facebook when ready"] },
+    starter: { label: "Starter (founding)", monthly: 29, annual: 29, features: ["Google review inbox", "AI drafts + approve/post", "Email alerts", "Request link + QR"] },
+    pro: { label: "Pro (founding)", monthly: 49, annual: 49, features: ["Everything in Starter", "SMS on 1–3★ reviews", "Web push with one-tap approve", "Custom notification tones", "Facebook when ready"] },
   };
 
   function billingTab() {
     const u = AJStore.state.user || {};
     const plan = PLANS[u.plan || "trial"] ? (u.plan || "trial") : "trial";
     const daysLeft = AJStore.trialDaysLeft();
+    const live = AJStore.getMode() === "live";
+    const billingLive = live && AJApi.billingEnabled();
     return `
       <div class="card settings-card">
         <h2>${icon("dollar", 15)} Current plan</h2>
@@ -422,14 +456,18 @@ const AJViewsSettings = (() => {
           <div><strong>${PLANS[plan].label}</strong> — $${plan === "trial" ? "0" : PLANS[plan].monthly}/mo
             ${plan === "trial" && !AJStore.isTrialExpired() ? `<span class="muted">· ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span>` : ""}
             ${AJStore.isTrialExpired() ? '<span class="pill pill-red">Trial ended</span>' : ""}</div>
-          <span class="muted small">Payment runs through Stripe in production. This demo simulates checkout and webhooks.</span>
+          <span class="muted small">${live
+            ? (billingLive
+              ? "Payments run through Creem (creem.io), merchant of record — cards, invoices and taxes handled there."
+              : "Live mode: billing is not configured yet (set CREEM_API_KEY + product IDs — see docs/CREEM-SETUP.md).")
+            : "Demo mode: checkout is simulated locally, no payment is made."}</span>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage billing (Stripe portal — demo)</button>
+        ${live ? '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage subscription (Creem)</button>' : '<button type="button" class="btn btn-secondary btn-sm" id="portal-btn">Manage billing (demo)</button>'}
       </div>
 
       <div class="billing-cycle" role="group" aria-label="Billing cycle">
         <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
-        <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
+        <button type="button" class="chip" data-cycle="lifetime">Lifetime Pro <span class="chip-note">$999 · 10 spots</span></button>
       </div>
 
       <div class="pricing-grid settings-pricing">
@@ -457,44 +495,68 @@ const AJViewsSettings = (() => {
         root.querySelectorAll("[data-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
         root.querySelectorAll("[data-price]").forEach((el) => {
           const p = el.dataset.price;
-          el.innerHTML = cycle === "annual"
-            ? `$${PLANS[p].annual}<span>/yr</span>`
-            : `$${PLANS[p].monthly}<span>/mo</span>`;
+          el.innerHTML = cycle === "lifetime"
+            ? `$999<span> once · Pro for life</span>`
+            : `$${PLANS[p].monthly}<span>/mo founding</span>`;
         });
       });
     });
 
     root.querySelectorAll("[data-upgrade]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const p = btn.dataset.upgrade;
-        const amount = cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
-        const m = AJUI.modal(`
-          <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "annual" ? "Annual" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
-          <div class="checkout-summary">
-            <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount}/${cycle === "annual" ? "yr" : "mo"}</strong></div>
-            ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
-          </div>
-          <p class="demo-note">Demo checkout — no card needed, no Stripe call is made. In production this opens Stripe Checkout and AfterJob listens for <code>checkout.session.completed</code>.</p>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="co-cancel">Cancel</button>
-            <button type="button" class="btn btn-primary" id="co-pay">Confirm switch to ${PLANS[p].label}</button>
-          </div>`);
-        m.el.querySelector("#co-cancel").addEventListener("click", m.close);
-        m.el.querySelector("#co-pay").addEventListener("click", () => {
-          m.close();
-          AJStore.setPlan(p);
-          AJUI.toast({ kind: "success", title: `You're on ${PLANS[p].label}`, body: `Webhook received (demo): checkout.session.completed → plan=${p}` });
-          AJRouter.render();
-        });
+        const live = AJStore.getMode() === "live" && AJApi.billingEnabled();
+        if (!live) {
+          const amount = cycle === "lifetime" ? 999 : PLANS[p].monthly;
+          const m = AJUI.modal(`
+            <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "lifetime" ? "Lifetime" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
+            <div class="checkout-summary">
+              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount}${cycle === "lifetime" ? " once" : "/mo"}</strong></div>
+              ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
+            </div>
+            <p class="demo-note">Demo checkout — no card needed, no payment call is made. In live mode this opens a Creem.io checkout.</p>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-secondary" id="co-cancel">Cancel</button>
+              <button type="button" class="btn btn-primary" id="co-pay">Confirm switch to ${PLANS[p].label}</button>
+            </div>`);
+          m.el.querySelector("#co-cancel").addEventListener("click", m.close);
+          m.el.querySelector("#co-pay").addEventListener("click", () => {
+            m.close();
+            AJStore.setPlan(p);
+            AJUI.toast({ kind: "success", title: `You're on ${PLANS[p].label}`, body: "Demo checkout — plan switched locally." });
+            AJRouter.render();
+          });
+          return;
+        }
+
+        // live: create a Creem checkout session and redirect
+        btn.disabled = true;
+        btn.textContent = "Opening checkout…";
+        try {
+          const res = await AJApi.createCheckout(cycle === "lifetime" ? "lifetime" : p);
+          if (res && res.url) {
+            window.location.href = res.url;
+            return;
+          }
+          AJUI.toast({ kind: "error", title: "Checkout unavailable", body: (res && res.error) || "Billing is not configured yet." });
+        } catch (err) {
+          AJUI.toast({ kind: "error", title: "Checkout failed", body: err.message || "Try again in a moment." });
+        } finally {
+          btn.disabled = false;
+          btn.textContent = `Switch to ${PLANS[p].label}`;
+        }
       });
     });
 
     const portal = root.querySelector("#portal-btn");
     if (portal) {
       portal.addEventListener("click", () => {
+        const live = AJStore.getMode() === "live";
         const m = AJUI.modal(`
-          <div class="oauth-head">${icon("external", 18)} <span>Stripe Customer Portal</span></div>
-          <p class="modal-body">In production this opens the hosted Stripe portal where you can update cards, switch plans or cancel. The demo stops here — billing state is local.</p>
+          <div class="oauth-head">${icon("external", 18)} <span>${live ? "Creem customer portal" : "Billing portal (demo)"}</span></div>
+          <p class="modal-body">${live
+            ? "Creem hosts the customer portal (update card, invoices, cancel). Connect a portal link once your Creem account has one — see docs/CREEM-SETUP.md."
+            : "In production this opens the Creem customer portal where you can update cards, switch plans or cancel. The demo stops here — billing state is local."}</p>
           <div class="modal-actions"><button type="button" class="btn btn-primary" id="pt-ok">Got it</button></div>`);
         m.el.querySelector("#pt-ok").addEventListener("click", m.close);
       });
@@ -504,45 +566,62 @@ const AJViewsSettings = (() => {
   /* ---------- Danger zone ---------- */
 
   function dangerTab() {
+    const live = AJStore.getMode() === "live";
     return `
+      ${live ? "" : `
       <div class="card settings-card danger-card">
         <h2>Reset demo data</h2>
-        <p class="muted">Brings back the sample reviews and clears replies. Keeps your profile and device preferences (including your notification tone).</p>
+        <p class="muted">Brings back the sample reviews for your industry and clears replies. Keeps your profile and device preferences (including your notification tone).</p>
         <button type="button" class="btn btn-secondary" id="reset-demo">${icon("refresh", 14)} Reset demo data</button>
-      </div>
+      </div>`}
       <div class="card settings-card danger-card">
         <h2>Delete account</h2>
-        <p class="muted">Removes your profile and all local data, and severs the Google connection. Nothing is recoverable.</p>
+        <p class="muted">${live
+          ? "Permanently removes your account, reviews, drafts and synced data from our servers, and cancels any active subscription."
+          : "Removes your profile and all local data, and severs the Google connection. Nothing is recoverable."}</p>
         <button type="button" class="btn btn-danger" id="delete-account">${icon("trash", 14)} Delete account</button>
       </div>`;
   }
 
   function wireDangerTab(root) {
-    root.querySelector("#reset-demo").addEventListener("click", async () => {
-      const ok = await AJUI.confirm({
-        title: "Reset demo data?",
-        body: "Sample reviews and replies are restored. Your profile and notification preferences are kept.",
-        confirmLabel: "Reset demo",
+    const resetBtn = root.querySelector("#reset-demo");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", async () => {
+        const ok = await AJUI.confirm({
+          title: "Reset demo data?",
+          body: "Sample reviews and replies are restored. Your profile and notification preferences are kept.",
+          confirmLabel: "Reset demo",
+        });
+        if (ok) {
+          AJStore.resetDemo(true);
+          AJUI.toast({ kind: "success", title: "Demo data reset" });
+          AJRouter.render();
+        }
       });
-      if (ok) {
-        AJStore.resetDemo(true);
-        AJUI.toast({ kind: "success", title: "Demo data reset" });
-        AJRouter.render();
-      }
-    });
-    root.querySelector("#delete-account").addEventListener("click", async () => {
-      const ok = await AJUI.confirm({
-        title: "Delete account?",
-        body: "All local data is wiped and the Google connection is severed. This cannot be undone.",
-        confirmLabel: "Delete everything",
-        danger: true,
+    }
+    const del = root.querySelector("#delete-account");
+    if (del) {
+      del.addEventListener("click", async () => {
+        const live = AJStore.getMode() === "live";
+        const ok = await AJUI.confirm({
+          title: "Delete account?",
+          body: live
+            ? "All server data (profile, reviews, drafts) is permanently removed and your subscription is canceled. This cannot be undone."
+            : "All local data is wiped and the Google connection is severed. This cannot be undone.",
+          confirmLabel: "Delete everything",
+          danger: true,
+        });
+        if (ok) {
+          if (live) {
+            await AJApi.deleteAccount().catch(() => {});
+            AJApi.logout().catch(() => {});
+          }
+          AJStore.wipeAll();
+          AJUI.toast({ kind: "info", title: "Account deleted", body: live ? "All server and local data removed." : "All local data removed." });
+          AJRouter.go("");
+        }
       });
-      if (ok) {
-        AJStore.wipeAll();
-        AJUI.toast({ kind: "info", title: "Account deleted", body: "All local data removed." });
-        AJRouter.go("");
-      }
-    });
+    }
   }
 
   /* ---------- settings page ---------- */

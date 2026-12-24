@@ -1,0 +1,221 @@
+{
+  "name": "AfterJob 3 - Send due review requests",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "every-2-minutes",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-AFTERJOB-HOST/api/internal/review-requests/claim",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {} }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "claim-due-requests",
+      "name": "Claim due requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "AfterJob internal (Authorization: Bearer <N8N_SHARED_SECRET>)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// AfterJob returns {actions:[{messageId, from, to, body}]}. One item per SMS to send.\nreturn ($json.actions || []).map((a) => ({ json: a }));"
+      },
+      "id": "explode-actions",
+      "name": "Explode actions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twilio.com/2010-04-01/Accounts/YOUR_TWILIO_ACCOUNT_SID/Messages.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twilioApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "From",
+              "value": "={{ $json.from }}"
+            },
+            {
+              "name": "To",
+              "value": "={{ $json.to }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $json.body }}"
+            },
+            {
+              "name": "StatusCallback",
+              "value": "https://YOUR-N8N-HOST/webhook/afterjob-status"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "send-sms-via-twilio",
+      "name": "Send SMS via Twilio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Twilio answers 201 with a sid on success, or a JSON error body (code/message) otherwise.\nconst src = $(\"Explode actions\").item.json;\nconst ok = !!$json.sid;\nreturn [{ json: { messageId: src.messageId, sid: $json.sid || null, status: ok ? \"sent\" : \"failed\", errorCode: ok ? null : ($json.code || \"send-failed\") } }];"
+      },
+      "id": "shape-delivery-report",
+      "name": "Shape delivery report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-AFTERJOB-HOST/api/internal/delivery",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "report-delivery",
+      "name": "Report delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "AfterJob internal (Authorization: Bearer <N8N_SHARED_SECRET>)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Claim due requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim due requests": {
+      "main": [
+        [
+          {
+            "node": "Explode actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explode actions": {
+      "main": [
+        [
+          {
+            "node": "Send SMS via Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send SMS via Twilio": {
+      "main": [
+        [
+          {
+            "node": "Shape delivery report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape delivery report": {
+      "main": [
+        [
+          {
+            "node": "Report delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [],
+  "pinData": {}
+}

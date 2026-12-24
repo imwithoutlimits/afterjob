@@ -1,0 +1,279 @@
+{
+  "name": "AfterJob 2 - Inbound SMS -> agent reply",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "afterjob-sms",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "twilio-webhook",
+      "name": "Twilio webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "afterjob-afterjob-sms"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The URL must be EXACTLY what Twilio calls (scheme + host + path), because the AfterJob Worker\n// re-verifies X-Twilio-Signature against it. Edit PUBLIC_URL once.\nconst PUBLIC_URL = \"https://YOUR-N8N-HOST/webhook/afterjob-sms\";\nconst h = $json.headers || {};\nreturn [{ json: { twilio: { url: PUBLIC_URL, signature: h[\"x-twilio-signature\"] || \"\", params: $json.body || {} } } }];"
+      },
+      "id": "build-request",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-AFTERJOB-HOST/api/internal/inbound-sms",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "afterjob-inbound-sms",
+      "name": "AfterJob inbound-sms",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "AfterJob internal (Authorization: Bearer <N8N_SHARED_SECRET>)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      },
+      "id": "respond-to-twilio",
+      "name": "Respond to Twilio",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// AfterJob returns {actions:[{messageId, from, to, body}]}. One item per SMS to send.\nreturn ($json.actions || []).map((a) => ({ json: a }));"
+      },
+      "id": "explode-actions",
+      "name": "Explode actions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.twilio.com/2010-04-01/Accounts/YOUR_TWILIO_ACCOUNT_SID/Messages.json",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "twilioApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "From",
+              "value": "={{ $json.from }}"
+            },
+            {
+              "name": "To",
+              "value": "={{ $json.to }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $json.body }}"
+            },
+            {
+              "name": "StatusCallback",
+              "value": "https://YOUR-N8N-HOST/webhook/afterjob-status"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "send-sms-via-twilio",
+      "name": "Send SMS via Twilio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Twilio answers 201 with a sid on success, or a JSON error body (code/message) otherwise.\nconst src = $(\"Explode actions\").item.json;\nconst ok = !!$json.sid;\nreturn [{ json: { messageId: src.messageId, sid: $json.sid || null, status: ok ? \"sent\" : \"failed\", errorCode: ok ? null : ($json.code || \"send-failed\") } }];"
+      },
+      "id": "shape-delivery-report",
+      "name": "Shape delivery report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-AFTERJOB-HOST/api/internal/delivery",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "report-delivery",
+      "name": "Report delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "AfterJob internal (Authorization: Bearer <N8N_SHARED_SECRET>)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Twilio webhook": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "AfterJob inbound-sms",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AfterJob inbound-sms": {
+      "main": [
+        [
+          {
+            "node": "Respond to Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Twilio": {
+      "main": [
+        [
+          {
+            "node": "Explode actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explode actions": {
+      "main": [
+        [
+          {
+            "node": "Send SMS via Twilio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send SMS via Twilio": {
+      "main": [
+        [
+          {
+            "node": "Shape delivery report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape delivery report": {
+      "main": [
+        [
+          {
+            "node": "Report delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [],
+  "pinData": {}
+}

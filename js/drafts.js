@@ -15,38 +15,18 @@
 const AJDrafts = (() => {
   "use strict";
 
-  /* keyword → human phrase, so drafts feel specific to the job */
-  const ISSUE_WORDS = [
-    ["air conditioner", "cooling"],
-    ["a/c", "cooling"],
-    [" ac ", "cooling"],
-    ["ac quit", "cooling"],
-    ["furnace", "furnace"],
-    ["heater", "heating"],
-    ["heating", "heating"],
-    ["water heater", "water heater"],
-    ["pipe", "piping"],
-    ["burst pipe", "piping"],
-    ["drain", "drain"],
-    ["toilet", "toilet"],
-    ["leak", "leak"],
-    ["thermostat", "thermostat"],
-    ["capacitor", "capacitor"],
-    ["compressor", "compressor"],
-    ["main line", "main line"],
-    ["blower", "blower motor"],
-    ["diagnostic", "diagnostic"],
-    ["estimate", "estimate"],
-    ["quote", "quote"],
-    ["schedule", "scheduling"],
-    ["appointment", "scheduling"],
-    ["window", "arrival window"],
-    ["late", "arrival"],
-    ["cleanup", "cleanup"],
-    ["mess", "cleanup"],
-    ["mud", "cleanup"],
-    ["cleanup could", "cleanup"],
-  ];
+  /* keyword → human phrase, so drafts feel specific to the job.
+     The global trade words plus the per-industry words come from
+     the industry catalog (AJIndustries.issueWords). */
+
+  function issueWordsFor() {
+    try {
+      const u = AJStore.state.user || {};
+      return AJIndustries.issueWords(u.industry);
+    } catch (e) {
+      return AJIndustries.GENERIC_ISSUE_WORDS;
+    }
+  }
 
   function first(author) {
     const base = (author || "").split("&")[0].trim().split(/\s+/)[0] || "";
@@ -55,7 +35,7 @@ const AJDrafts = (() => {
 
   function detectIssue(text) {
     const t = " " + (text || "").toLowerCase() + " ";
-    for (const [k, label] of ISSUE_WORDS) {
+    for (const [k, label] of issueWordsFor()) {
       if (t.includes(k)) return label;
     }
     return null;
@@ -75,11 +55,16 @@ const AJDrafts = (() => {
     (issue) => (issue ? `Getting the ${issue} sorted quickly is exactly the service we aim for.` : "Doing the job right the first time is the standard we hold ourselves to."),
     (issue) => (issue ? `We're happy the ${issue} is behind you and everything is running like it should.` : "We're happy everything is running like it should again."),
   ];
-  const POS_CLOSE = [
+  const POS_CLOSE_FALLBACK = [
     () => "If you ever need us again, you know where to find us.",
-    () => "We'll be ready when the next job comes around.",
-    () => "Thanks for trusting us with your home.",
+    () => "We appreciate you supporting a local business.",
+    () => "Thanks for choosing us.",
   ];
+
+  function posCloseFor(industry, variant) {
+    const lines = (industry && industry.close) || POS_CLOSE_FALLBACK;
+    return () => lines[variant % lines.length];
+  }
 
   const NEG_OPEN = [
     (f) => (f ? `${f}, we're sorry this experience fell short.` : "We're sorry this experience fell short."),
@@ -119,7 +104,8 @@ const AJDrafts = (() => {
   function generate(review, variant = 0) {
     const st = AJStore.state;
     const u = st.user || {};
-    const company = u.company || AJStore.DEMO_COMPANY;
+    const company = u.company || AJStore.companyName();
+    const ind = AJStore.industry();
     const phone = (u.phone || "").trim();
     const f = first(review.author);
     const issue = detectIssue(review.text);
@@ -129,7 +115,7 @@ const AJDrafts = (() => {
       parts = [
         pick(POS_OPEN, variant)(f),
         pick(POS_MID, variant)(issue),
-        pick(POS_CLOSE, variant + 1)(),
+        posCloseFor(ind, variant + 1)(),
         signoff(company),
       ];
     } else if (review.rating === 3) {

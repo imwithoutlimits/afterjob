@@ -2,7 +2,9 @@
    AfterJob — App core: authenticated shell (sidebar + topbar +
    mobile bottom nav), the new-review notification engine (tone →
    browser push → in-app push-style toast), demo simulation tools,
-   route guards and boot. (PRD §5.3, §5.4, §6.7)
+   manual review entry, route guards, and boot with live/demo
+   mode detection (Cloudflare backend or offline demo).
+   (PRD §5.3, §5.4, §6.7; multi-industry + live edition)
    ============================================================ */
 
 /* ---------- global shell used by all authenticated views ---------- */
@@ -13,7 +15,10 @@ function AJShell(active, contentHtml) {
   const u = st.user || {};
   const unread = AJStore.unreadCount();
   const planLabel = u.plan === "pro" ? "Pro plan" : u.plan === "starter" ? "Starter plan" : `Trial · ${AJStore.trialDaysLeft()}d left`;
-  const company = u.company || AJStore.DEMO_COMPANY;
+  const company = AJStore.companyName();
+  const ind = AJStore.industry();
+  const location = u.city ? `${esc(u.city)} · one location` : "one location";
+  const live = AJStore.getMode() === "live";
 
   const navItem = (id, href, ic, label) => `
     <a class="nav-item ${active === id ? "active" : ""}" href="#/${href}">
@@ -26,6 +31,7 @@ function AJShell(active, contentHtml) {
     <button type="button" data-demo="5">Simulate 5★ review</button>
     <button type="button" data-demo="3">Simulate 3★ review</button>
     <button type="button" data-demo="1">Simulate 1★ review</button>
+    <button type="button" data-demo="add">${icon("plus", 13)} Add a review manually</button>
     ${u.plan === "trial" && !AJStore.isTrialExpired() ? '<button type="button" data-demo="expire">Expire trial now (test paywall)</button>' : ""}
     <button type="button" data-demo="reset" class="demo-danger">Reset demo data</button>`;
 
@@ -37,7 +43,7 @@ function AJShell(active, contentHtml) {
         <a class="brand" href="#/">${AJViewsPublic.logo(24)}<span class="brand-name">AfterJob</span></a>
         <div class="sidebar-company">
           <span class="sidebar-company-name">${esc(company)}</span>
-          <span class="muted small">${esc(u.vertical || "HVAC")} · one location</span>
+          <span class="muted small">${icon(ind.icon, 12)} ${esc(ind.label)} · ${location}</span>
         </div>
         <nav class="sidebar-nav" aria-label="App">
           ${navItem("inbox", "app/inbox", "inbox", "Inbox")}
@@ -46,19 +52,21 @@ function AJShell(active, contentHtml) {
         </nav>
         <div class="sidebar-foot">
           <div class="plan-chip">${planLabel}</div>
+          ${live ? '<div class="mode-chip mode-live">Live · Cloudflare</div>' : '<div class="mode-chip mode-demo">Demo mode</div>'}
           <button type="button" class="btn btn-ghost btn-sm btn-block" id="signout">${icon("logout", 14)} Sign out</button>
         </div>
       </aside>
       <div class="app-main">
         <header class="topbar">
           <span class="topbar-title">${titles[active] || ""}</span>
+          ${live ? "" : `
           <details class="demo-menu" id="demo-menu">
             <summary class="btn btn-ghost btn-sm" aria-label="Demo tools">${icon("wrench", 14)} Demo tools</summary>
             <div class="demo-menu-list" role="menu">
               <div class="demo-menu-title">Prototype only — removed in production</div>
               ${demoItems}
             </div>
-          </details>
+          </details>`}
         </header>
         <main class="app-content">
           ${contentHtml}
@@ -79,7 +87,7 @@ function updateBadges() {
   const unread = authed ? AJStore.unreadCount() : 0;
   document.title = authed && unread > 0
     ? `(${unread}) AfterJob — Inbox`
-    : "AfterJob — Review inbox for HVAC & plumbing companies";
+    : "AfterJob — Review inbox for local businesses";
   const badge = document.getElementById("nav-badge");
   if (badge) {
     badge.textContent = unread > 0 ? String(unread) : "";
@@ -154,7 +162,13 @@ const AJNotify = (() => {
       return;
     }
     AJStore.markReplied(reviewId, draft, "push");
-    AJUI.toast({ kind: "success", title: "Reply posted from notification (demo)", body: "Push-approved action — logged with the review for audit." });
+    AJUI.toast({
+      kind: "success",
+      title: "Reply approved from notification",
+      body: AJStore.getMode() === "live"
+        ? "Marked as replied — use Copy reply to paste it on Google while auto-posting is in review."
+        : "Push-approved action — logged with the review for audit.",
+    });
     updateBadges();
     const p = AJRouter.currentPath();
     if (p.startsWith("app/inbox")) AJRouter.render();
@@ -204,34 +218,18 @@ const AJNotify = (() => {
 })();
 
 /* ============================================================
-   Demo simulation controls (topbar "Demo tools")
+   Demo simulation controls (topbar "Demo tools", demo mode only)
+   The review pool comes from the visitor's own industry, so a
+   dental demo simulates dental reviews, a roofer simulates
+   roofing reviews, and so on.
    ============================================================ */
 
 const AJDemo = (() => {
   "use strict";
 
-  const POOL = {
-    1: [
-      { author: "Greg H.", text: "Tech never showed in the window. Sat home all afternoon for nothing. No callback either." },
-      { author: "Alicia P.", text: "Water is STILL backing up into the tub after the 'repair'. Two visits and the same problem." },
-    ],
-    2: [
-      { author: "Devon C.", text: "Furnace stopped again two days after the repair. This is getting old." },
-      { author: "M. Torres", text: "Quoted one price on the phone, charged another when they left. Not cool." },
-    ],
-    3: [
-      { author: "Sasha L.", text: "Job got done but the quote doubled once they opened things up. Should've been clearer up front." },
-      { author: "Pete K.", text: "Average experience. Fixed the drain, but tracked debris through the garage." },
-    ],
-    4: [
-      { author: "Imani W.", text: "Quick response and fair pricing. Receptionist could be a bit friendlier on the phone." },
-    ],
-    5: [
-      { author: "Rob N.", text: "Same-day fix on our leaking water heater. Tech was courteous and explained everything. Highly recommend." },
-      { author: "The Garcias", text: "Cleared a main line blockage that two other companies couldn't. Worth every penny." },
-      { author: "Felicia J.", text: "Diagnosed our dying compressor in ten minutes and had the part on the truck. Back cool by dinner." },
-    ],
-  };
+  function pool() {
+    return AJIndustries.demoPool(AJStore.currentIndustryId());
+  }
 
   function simulate(rating) {
     if (AJStore.state.google.status !== "connected") {
@@ -239,11 +237,57 @@ const AJDemo = (() => {
       return;
     }
     const r = rating === "random" ? Number([5, 4, 5, 3, 2, 5, 1][Math.floor(Math.random() * 7)]) : Number(rating);
-    const pool = POOL[r] || POOL[5];
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const p = pool();
+    const pickList = p[r] || p[5];
+    const pick = pickList[Math.floor(Math.random() * pickList.length)];
     const review = AJStore.addReview({ rating: r, text: pick.text, author: pick.author });
     AJStore.track("demo-review-simulated", { rating: r });
     AJNotify.newReview(review);
+  }
+
+  /* manual entry — the live-mode way to feed real reviews into the
+     inbox until the Google sync ships */
+  function addManual() {
+    const m = AJUI.modal(`
+      <h3 class="modal-title">Add a review manually</h3>
+      <p class="modal-body">Paste a real Google review you received (or test one). It lands in the inbox like a synced review.</p>
+      <form id="manual-review-form" novalidate>
+        <div class="field">
+          <label for="mr-author">Author</label>
+          <input id="mr-author" type="text" placeholder="e.g. Dana R." required>
+        </div>
+        <div class="field">
+          <label for="mr-rating">Rating</label>
+          <select id="mr-rating">
+            ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${n === 1 ? "selected" : ""}>${n}★</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label for="mr-text">Review text</label>
+          <textarea id="mr-text" rows="4" placeholder="Paste or type the review…" required></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="mr-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add to inbox</button>
+        </div>
+      </form>`);
+    m.el.querySelector("#mr-cancel").addEventListener("click", m.close);
+    m.el.querySelector("#manual-review-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const author = m.el.querySelector("#mr-author").value.trim();
+      const text = m.el.querySelector("#mr-text").value.trim();
+      if (!author || !text) {
+        AJUI.toast({ kind: "error", title: "Author and text are required" });
+        return;
+      }
+      m.close();
+      const review = AJStore.addReview({
+        rating: Number(m.el.querySelector("#mr-rating").value),
+        text, author,
+      });
+      AJStore.track("review-added-manually", { rating: review.rating });
+      AJNotify.newReview(review);
+    });
   }
 
   function handleAction(action) {
@@ -255,22 +299,76 @@ const AJDemo = (() => {
       AJStore.resetDemo(true);
       AJUI.toast({ kind: "success", title: "Demo data reset" });
       AJRouter.render();
+    } else if (action === "add") {
+      addManual();
     } else {
       simulate(action);
     }
   }
 
-  return { simulate, handleAction };
+  return { simulate, addManual, handleAction };
 })();
 
 /* ============================================================
-   Boot: guards, routes, service worker, audio unlock
+   Boot: mode detection, guards, routes, service worker, audio
    ============================================================ */
+
+/* Live session bootstrap — shared with the auth views (signup/login). */
+async function bootLiveSession() {
+  AJStore.setMode("live");
+  const me = await AJApi.fetchMe();
+  const remote = await AJApi.loadState().catch(() => ({ empty: true }));
+  if (remote && remote.data && remote.data.v === 1) {
+    AJStore.adoptRemote(remote.data, me);
+  } else {
+    // first login on a fresh account — start from the seeded local
+    // state; onboarding will tailor it and the PUT will persist it.
+    AJStore.adoptRemote(null, me);
+  }
+  AJStore.setPersistHook((state) => {
+    AJApi.syncState(state).catch(() => {
+      try { console.warn("[AfterJob] state sync failed — will retry on next change"); } catch (e) {}
+    });
+  });
+  return me;
+}
 
 (function boot() {
   "use strict";
 
   AJStore.init();
+
+  /* ---- live / demo mode detection (async, before first render) ---- */
+  const finishBoot = () => {
+    AJRouter.render();
+    updateBadges();
+  };
+
+  AJApi.probe().then(({ mode, health }) => {
+    AJStore.setMode(mode);
+    if (mode === "live") {
+      // restore an existing session, if the cookie is still valid
+      bootLiveSession()
+        .then(() => {
+          if (AJStore.state.user && !AJStore.state.user.onboardingComplete) {
+            location.hash = "#/onboarding";
+          }
+        })
+        .catch(() => {
+          // not logged in (401) or network hiccup — public area works anyway
+          try { console.info("[AfterJob] live mode, no active session"); } catch (e) {}
+        })
+        .finally(finishBoot);
+    } else {
+      finishBoot();
+    }
+    if (health) {
+      try { console.info("[AfterJob] live backend detected — AI:", AJApi.aiModel(), "billing:", AJApi.billingEnabled()); } catch (e) {}
+    }
+  }).catch(() => {
+    AJStore.setMode("demo");
+    finishBoot();
+  });
 
   /* ---- guards (auth + forced onboarding, PRD §5.1) ---- */
   AJRouter.onGuard((path) => {
@@ -294,6 +392,7 @@ const AJDemo = (() => {
   AJRouter.register("", AJViewsPublic.landing);
   AJRouter.register("login", AJViewsPublic.login);
   AJRouter.register("signup", AJViewsPublic.signup);
+  AJRouter.register("demo", AJViewsPublic.demoEntry);
   AJRouter.register("onboarding", AJViewsPublic.onboarding);
   AJRouter.register("privacy", AJViewsPublic.privacy);
   AJRouter.register("terms", AJViewsPublic.terms);
@@ -306,10 +405,6 @@ const AJDemo = (() => {
   AJRouter.onNotFound(() => ({
     html: `<div class="empty-state"><h3>Page not found</h3><p><a class="btn btn-primary" href="#/">Back home</a></p></div>`,
   }));
-
-  AJRouter.render();
-  updateBadges();
-  window.addEventListener("hashchange", updateBadges);
 
   /* ---- shell wiring after each render ---- */
   document.addEventListener("click", (e) => {
@@ -326,11 +421,23 @@ const AJDemo = (() => {
       AJDemo.handleAction(demoBtn.dataset.demo);
       return;
     }
+    // manual review button (live mode, inbox page head)
+    if (e.target.closest("#add-review-btn")) {
+      AJDemo.addManual();
+      return;
+    }
     // sign out
     if (e.target.closest("#signout")) {
-      AJStore.signOut();
-      AJUI.toast({ kind: "info", title: "Signed out" });
-      AJRouter.go("");
+      const done = () => {
+        AJStore.wipeAll();
+        AJUI.toast({ kind: "info", title: "Signed out" });
+        AJRouter.go("");
+      };
+      if (AJStore.getMode() === "live") {
+        AJApi.logout().catch(() => {}).finally(done);
+      } else {
+        done();
+      }
     }
   });
 
