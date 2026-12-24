@@ -165,6 +165,14 @@ const AJViewsInbox = (() => {
 
     const html = `
       ${AJShell("inbox", `
+        <div class="aj-split">
+        <aside class="aj-list" aria-label="Reviews">
+          <div class="filter-chips" role="group" aria-label="Inbox filters">
+            ${FILTERS.map((x) => `<button type="button" class="chip ${filter === x.id ? "chip-active" : ""}" data-filter="${x.id}" aria-pressed="${filter === x.id}">${x.label}</button>`).join("")}
+          </div>
+          <div class="review-list">${applyFilter(st.reviews).map((x) => rowHtml(x.id === r.id ? { ...x, isRead: true } : x)).join("") || '<p class="empty-state">No reviews match this filter.</p>'}</div>
+        </aside>
+        <section class="aj-detail" aria-label="Selected review">
         <a class="back-link" href="#/app/inbox">${icon("back", 15)} Inbox</a>
         ${banners.join("")}
         <div class="card review-detail">
@@ -179,6 +187,7 @@ const AJViewsInbox = (() => {
           <p class="review-fulltext">${esc(r.text)}</p>
         </div>
         ${draftBlock}
+        </section></div>
       `)}`;
 
     return {
@@ -189,6 +198,32 @@ const AJViewsInbox = (() => {
 
         const ta = root.querySelector("#draft");
         const meta = root.querySelector("#draft-meta");
+
+        root.querySelectorAll(".aj-list [data-filter]").forEach((c) => c.addEventListener("click", () => {
+          if (ta && canPost && r.status === "needs-reply" && ta.value.trim()) AJStore.saveDraft(r.id, ta.value.trim());
+          filter = c.dataset.filter;
+          AJRouter.render();
+        }));
+        const current = root.querySelector(`.aj-list [data-id="${CSS.escape(r.id)}"]`);
+        if (current) {
+          current.setAttribute("aria-current", "true");
+          current.parentElement.scrollTop = current.offsetTop - current.parentElement.offsetTop;
+        }
+        if (ta) {
+          const count = document.createElement("p");
+          count.className = "small muted";
+          ta.after(count);
+          let last;
+          const tick = () => {
+            if (!ta.isConnected) return clearInterval(timer);
+            if (ta.value === last) return;
+            last = ta.value;
+            const n = last.trim() ? last.trim().split(/\s+/).length : 0;
+            count.textContent = `${n} words${n > 120 ? ". Over the 120-word guide." : ""}`;
+          };
+          const timer = setInterval(tick, 300);
+          tick();
+        }
 
         function rateLimited() {
           return AJStore.aiCallsInLastMinute() >= 15;

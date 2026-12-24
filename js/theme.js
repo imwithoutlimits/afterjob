@@ -93,6 +93,23 @@
     }
     document.querySelectorAll(".pub-links, .sidebar-foot, .topbar").forEach((h) => { if (!h.querySelector(".aj-theme")) h.appendChild(toggle()); });
   }
+  function menu() {
+    const nav = document.querySelector(".pub-nav");
+    const links = nav && nav.querySelector(".pub-links");
+    if (!links || links.querySelector(".aj-menu")) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn btn-secondary btn-sm aj-menu";
+    b.textContent = "Menu";
+    b.setAttribute("aria-expanded", "false");
+    const set = (open) => { nav.classList.toggle("aj-open", open); b.setAttribute("aria-expanded", open); b.textContent = open ? "Close" : "Menu"; };
+    b.onclick = () => set(!nav.classList.contains("aj-open"));
+    nav.addEventListener("keydown", (e) => { if (e.key === "Escape") { set(false); b.focus(); } });
+    links.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+    links.appendChild(b);
+  }
+  new MutationObserver(() => menu()).observe(document.getElementById("app"), { childList: true, subtree: true });
+  menu();
   new MutationObserver(enhance).observe(document.getElementById("app"), { childList: true, subtree: true });
   enhance();
 })();
