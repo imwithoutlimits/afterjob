@@ -9,8 +9,10 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="manifest" href="assets/manifest.webmanifest">
+  <script>(function(){var t;try{t=localStorage.getItem("afterjob.theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/leadsaver.css">
+  <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
   <div id="app">
@@ -44,5 +46,6 @@
   <script defer src="js/app.js"></script>
   <!-- extends the shell/router registered by app.js; must load after it -->
   <script defer src="js/views-leadsaver.js"></script>
+  <script defer src="js/theme.js"></script>
 </body>
 </html>
