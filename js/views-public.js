@@ -39,14 +39,14 @@
     draftIndex: 0,
   };
 
-  const LOGO_SVG = `<svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M10 16.5l4 4 8-9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const LOGO_IMG = `<img src="assets/icon.svg" width="28" height="28" alt="" class="brand-icon" />`;
 
   function renderLanding(root) {
     root.innerHTML = `
       <nav class="public-nav" aria-label="Primary">
         <div class="flex items-center gap-3">
           <a href="#/" class="brand-link">
-            ${LOGO_SVG}
+            ${LOGO_IMG}
             <span class="brand-text">AfterJob</span>
           </a>
         </div>
@@ -143,6 +143,22 @@
               <a href="#/onboarding?plan=founding-starter" class="btn btn-secondary w-full">Claim founding Starter</a>
             </article>
 
+            <article class="founding-card founding-card-lifetime founding-card-center">
+              <span class="founding-badge founding-badge-scarce">Only 10 seats</span>
+              <div class="founding-card-top">
+                <h3>Lifetime access</h3>
+                <div class="founding-price">$999<span> one time</span></div>
+                <p class="founding-desc">Pay once. Own AfterJob forever — no monthly bill. Capped at 10 seats so we can sustain support for life buyers.</p>
+              </div>
+              <ul class="founding-features">
+                <li>${AJUI.icons.check} Full Pro feature set</li>
+                <li>${AJUI.icons.check} No recurring charge</li>
+                <li>${AJUI.icons.check} Direct line to the team</li>
+                <li>${AJUI.icons.check} Hard cap: 10 seats only</li>
+              </ul>
+              <a href="#/onboarding?plan=lifetime" class="btn btn-primary w-full">Claim lifetime seat</a>
+            </article>
+
             <article class="founding-card founding-card-featured">
               <span class="founding-badge">Most chosen</span>
               <div class="founding-card-top">
@@ -157,23 +173,7 @@
                 <li>${AJUI.icons.check} QR review codes</li>
                 <li>${AJUI.icons.check} Priority support · life lock</li>
               </ul>
-              <a href="#/onboarding?plan=founding-pro" class="btn btn-primary w-full">Claim founding Pro</a>
-            </article>
-
-            <article class="founding-card founding-card-lifetime">
-              <span class="founding-badge founding-badge-scarce">Only 10 seats</span>
-              <div class="founding-card-top">
-                <h3>Lifetime access</h3>
-                <div class="founding-price">$999<span> one time</span></div>
-                <p class="founding-desc">Pay once. Own AfterJob forever — no monthly bill. Capped at 10 seats so we can sustain support for life buyers.</p>
-              </div>
-              <ul class="founding-features">
-                <li>${AJUI.icons.check} Full Pro feature set</li>
-                <li>${AJUI.icons.check} No recurring charge</li>
-                <li>${AJUI.icons.check} Direct line to the team</li>
-                <li>${AJUI.icons.check} Hard cap: 10 seats only</li>
-              </ul>
-              <a href="#/onboarding?plan=lifetime" class="btn btn-secondary w-full">Claim lifetime seat</a>
+              <a href="#/onboarding?plan=founding-pro" class="btn btn-secondary w-full">Claim founding Pro</a>
             </article>
           </div>
 
@@ -206,13 +206,11 @@
           <h2 class="section-title">Standard pricing</h2>
           <p class="text-secondary">For everyone after the founding cohort. 14-day trial (card required, no charge). 30-day money-back from first charge. Annual = 2 months free.</p>
           <div class="pricing-toggle-wrap">
-            <span class="text-sm font-medium">Monthly</span>
-            <div class="segmented" id="billing-segmented" role="tablist">
+            <div class="segmented segmented-pricing" id="billing-segmented" role="tablist">
               <div class="segmented-indicator"></div>
               <button type="button" class="segmented-btn" data-value="monthly" aria-selected="false">Monthly</button>
-              <button type="button" class="segmented-btn active" data-value="annual" aria-selected="true">Annual <span class="chip" style="height:18px;padding:0 6px;margin-left:4px;background:var(--success-muted);color:var(--success)">2 mo free</span></button>
+              <button type="button" class="segmented-btn active" data-value="annual" aria-selected="true">Annual <span class="chip chip-save">2 mo free</span></button>
             </div>
-            <span class="text-sm font-medium">Annual</span>
           </div>
         </div>
         <div class="pricing-grid" id="pricing-grid">
@@ -243,7 +241,7 @@
 
       <footer class="site-footer">
         <div class="footer-inner">
-          <div class="footer-brand flex items-center gap-2">${LOGO_SVG} AfterJob</div>
+          <div class="footer-brand flex items-center gap-2">${LOGO_IMG}<span class="brand-text">AfterJob</span></div>
           <div class="footer-links">
             <a href="#/privacy">Privacy</a>
             <a href="#/terms">Terms</a>
@@ -374,12 +372,21 @@
       { name: "Growth", monthly: 199, desc: "Higher limits & dedicated onboarding", features: ["Everything in Pro", "Higher rate limits", "Dedicated onboarding", "Custom voice samples", "Quarterly strategy call"], cta: "Start trial" },
     ];
     return plans.map((p) => {
-      const price = isAnnual ? Math.round((p.monthly * 10) / 12) : p.monthly;
+      // Annual = 2 months free → pay 10 months, show effective monthly + yearly total
+      const yearly = p.monthly * 10;
+      const effectiveMo = Math.round(yearly / 12);
+      const priceLabel = isAnnual
+        ? `$${effectiveMo}<span class="price-period">/mo</span>`
+        : `$${p.monthly}<span class="price-period">/mo</span>`;
+      const subLabel = isAnnual
+        ? `$${yearly}/yr · billed annually`
+        : `Billed monthly`;
       return `
         <div class="pricing-card ${p.featured ? "featured" : ""}">
           ${p.featured ? `<span class="chip chip-live" style="position:absolute;top:12px;right:12px">Most popular</span>` : ""}
           <div class="text-sm font-semibold text-secondary">${p.name}</div>
-          <div class="price mt-2">$${price}<span>/${isAnnual ? "mo billed annually" : "mo"}</span></div>
+          <div class="price mt-2">${priceLabel}</div>
+          <div class="price-sub">${subLabel}</div>
           <p class="text-sm text-tertiary mt-2">${p.desc}</p>
           <ul class="pricing-features">
             ${p.features.map((f) => `<li>${AJUI.icons.check}${f}</li>`).join("")}
@@ -539,7 +546,7 @@
   function legalPage(title, body) {
     return `
       <nav class="public-nav">
-        <a href="#/" class="brand-link">${LOGO_SVG}<span class="brand-text">AfterJob</span></a>
+        <a href="#/" class="brand-link">${LOGO_IMG}<span class="brand-text">AfterJob</span></a>
         <a href="#/" class="btn btn-ghost btn-sm">Back</a>
       </nav>
       <div class="legal-wrap section-pad">
@@ -687,7 +694,7 @@
   function renderSignIn(root) {
     root.innerHTML = `
       <nav class="public-nav">
-        <a href="#/" class="brand-link">${LOGO_SVG}<span class="brand-text">AfterJob</span></a>
+        <a href="#/" class="brand-link">${LOGO_IMG}<span class="brand-text">AfterJob</span></a>
       </nav>
       <div class="auth-wrap section-pad">
         <h1 style="font-size:1.5rem;margin-bottom:var(--space-2)">Sign in</h1>
