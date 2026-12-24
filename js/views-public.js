@@ -551,7 +551,10 @@ const AJViewsPublic = (() => {
             </div>
             <div class="field">
               <label for="f-pass">Password</label>
-              <input id="f-pass" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="${live ? "At least 8 characters" : "At least 6 characters"}" required minlength="${live ? 8 : 6}">
+              <div class="password-field">
+                <input id="f-pass" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="${live ? "At least 8 characters" : "At least 6 characters"}" required minlength="${live ? 8 : 6}">
+                <button type="button" class="password-toggle" id="f-pass-toggle" aria-label="Show password" aria-pressed="false" aria-controls="f-pass">${icon("eye", 18)}</button>
+              </div>
             </div>
             <div class="form-error" id="auth-error" hidden></div>
             <button type="submit" class="btn btn-primary btn-block">${isSignup ? "Create account" : "Log in"}</button>
@@ -580,6 +583,18 @@ const AJViewsPublic = (() => {
           errEl.hidden = false;
         };
         const btn = form.querySelector('button[type="submit"]');
+
+        const passInput = root.querySelector("#f-pass");
+        const passToggle = root.querySelector("#f-pass-toggle");
+        if (passInput && passToggle) {
+          passToggle.addEventListener("click", () => {
+            const show = passInput.type === "password";
+            passInput.type = show ? "text" : "password";
+            passToggle.setAttribute("aria-pressed", String(show));
+            passToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+            passToggle.innerHTML = icon(show ? "eye-off" : "eye", 18);
+          });
+        }
 
         form.addEventListener("submit", async (e) => {
           e.preventDefault();
