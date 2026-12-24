@@ -152,15 +152,15 @@ const AJViewsInbox = (() => {
             <h2>Reply</h2>
             <span class="draft-meta muted small" id="draft-meta">${(r.aiDraft || "").trim() ? "AI draft · editable" : needsDraft ? "Drafting your reply…" : "Write your reply"}</span>
           </div>
-          <textarea id="draft" rows="6" placeholder="${connected ? "Your reply will be posted publicly on Google." : "Reconnect Google to reply."}" ${canPost ? "" : "disabled"}>${esc(r.aiDraft || "")}</textarea>
+          <textarea id="draft" rows="6" placeholder="${connected ? (AJStore.getMode() === "live" ? "Write a reply to copy into Google after approval." : "Demo reply preview — approval changes local demo state only.") : "Reconnect Google to reply."}" ${canPost ? "" : "disabled"}>${esc(r.aiDraft || "")}</textarea>
           <div class="composer-actions">
-            <button type="button" class="btn btn-primary" id="approve" ${canPost ? "" : "disabled"}>Approve &amp; Post</button>
+            <button type="button" class="btn btn-primary" id="approve" ${canPost ? "" : "disabled"}>${AJStore.getMode() === "live" ? "Approve &amp; mark replied" : "Approve &amp; Post (demo)"}</button>
             <button type="button" class="btn btn-secondary" id="regen" ${canPost ? "" : "disabled"}>${icon("refresh", 14)} Regenerate draft</button>
             <button type="button" class="btn btn-secondary" id="save-draft" ${canPost ? "" : "disabled"}>Save draft</button>
             <button type="button" class="btn btn-secondary btn-sm" id="copy-draft" title="Copy reply text">${icon("copy", 14)} Copy</button>
             <button type="button" class="btn btn-ghost" id="mark-replied" ${canPost ? "" : "disabled"}>Mark as replied without posting</button>
           </div>
-          <p class="composer-note">${icon("check", 13)} Nothing is posted until you press <strong>Approve &amp; Post</strong>. Drafts stay under ~120 words and never promise refunds or discounts.</p>
+          <p class="composer-note">${icon("check", 13)} ${AJStore.getMode() === "live" ? "Approval marks this reply handled in AfterJob. Copy it and paste it into Google; direct reply posting is not enabled yet." : "Demo only: approval marks the review replied in this local simulation."} Drafts stay under ~120 words and never promise refunds or discounts.</p>
         </div>`;
 
     const html = `
