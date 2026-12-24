@@ -5,7 +5,6 @@ import { handleAiDraft } from "./ai";
 import { handleInternal } from "./internal";
 import { handleAutomationApi } from "./automation-api";
 import { runWeeklyPostDrafts } from "./posts";
-import { handleAdminReset } from "./admin-reset";
 
 /**
  * AfterJob Worker.
@@ -31,12 +30,6 @@ export default {
 
     if (url.pathname.startsWith("/api/auth/")) {
       return createAuth(env).handler(request);
-    }
-
-    // TEMPORARY one-time owner password reset (see admin-reset.ts).
-    // Remove this route and src/admin-reset.ts after use.
-    if (url.pathname === "/api/admin-reset") {
-      return handleAdminReset(request, env);
     }
 
     if (url.pathname === "/api/health") {
