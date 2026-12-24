@@ -1,305 +1,474 @@
-/* ============================================================
-   AfterJob — UI kit: icons, stars, toasts, modals, helpers
-   ============================================================ */
-
-const AJUI = (() => {
-  "use strict";
-
-  /* ---------- tiny inline SVG icons (stroke style) ---------- */
-  const STROKE = {
-    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
-    wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
-    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
-    check: '<polyline points="20 6 9 17 4 12"/>',
-    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
-    back: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
-    refresh: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
-    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-    external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
-    menu: '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
-    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
-    alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
-    mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-    phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
-    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-    volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>',
-    "volume-x": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>',
-    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-    dollar: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
-    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/>',
-    // industry icons (multi-industry catalog, js/industries.js)
-    thermometer: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
-    droplet: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
-    zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
-    home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/>',
-    leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
-    bug: '<rect x="8" y="6" width="8" height="14" rx="4"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="8" y1="10" x2="3" y2="8"/><line x1="16" y1="10" x2="21" y2="8"/><line x1="8" y1="14" x2="3" y2="14"/><line x1="16" y1="14" x2="21" y2="14"/><line x1="8" y1="18" x2="4" y2="20"/><line x1="16" y1="18" x2="20" y2="20"/>',
-    sparkles: '<path d="M12 3l1.9 5.2a2 2 0 0 0 1.2 1.2L20 11.3l-4.9 1.9a2 2 0 0 0-1.2 1.2L12 19.6l-1.9-5.2a2 2 0 0 0-1.2-1.2L4 11.3l4.9-1.9a2 2 0 0 0 1.2-1.2z"/><path d="M19 17v4"/><path d="M17 19h4"/><path d="M5 2v4"/><path d="M3 4h4"/>',
-    paint: '<rect x="3" y="3" width="14" height="7" rx="1.5"/><line x1="17" y1="6.5" x2="21" y2="6.5"/><line x1="21" y1="6.5" x2="21" y2="10"/><line x1="21" y1="10" x2="12" y2="10"/><line x1="12" y1="10" x2="12" y2="14"/><rect x="10" y="14" width="4" height="7" rx="1"/>',
-    tooth: '<path d="M12 5.5c2-2 5.5-2.2 7 .5 1.2 2.2.5 4.5-.3 6.5-.7 1.8-1 4.2-1.4 6.3-.2 1.3-1 2.2-1.8 1.7-.9-.6-1.2-2.3-1.5-4-.3-1.6-.6-3-2-3s-1.7 1.4-2 3c-.3 1.7-.6 3.4-1.5 4-.8.5-1.6-.4-1.8-1.7-.4-2.1-.7-4.5-1.4-6.3C4.5 10.5 3.8 8.2 5 6c1.5-2.7 5-2.5 7-.5z"/>',
-    flower: '<circle cx="12" cy="12" r="2.6"/><path d="M12 9.4c0-3 .5-5.4 2.4-6.6 1.6-1 3.6-.2 3.6 1.8 0 2.4-2.6 3.7-6 4.8zM14.6 12c3 0 5.4.5 6.6 2.4 1 1.6.2 3.6-1.8 3.6-2.4 0-3.7-2.6-4.8-6zM12 14.6c0 3-.5 5.4-2.4 6.6-1.6 1-3.6.2-3.6-1.8 0-2.4 2.6-3.7 6-4.8zM9.4 12c-3 0-5.4-.5-6.6-2.4-1-1.6-.2-3.6 1.8-3.6 2.4 0 3.7 2.6 4.8 6z"/>',
-    activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
-    scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
-    car: '<path d="M5 17H3v-4l2-5h14l2 5v4h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/><path d="M5 13h14"/>',
-    paw: '<circle cx="7" cy="8" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="17" cy="8" r="1.8"/><path d="M12 12c2.5 0 5 2 5 4.6 0 2-1.6 3.4-3.4 3-1-.2-1.1-.8-1.6-.8s-.6.6-1.6.8c-1.8.4-3.4-1-3.4-3C7 14 9.5 12 12 12z"/>',
-    dumbbell: '<path d="M6.5 6.5v11"/><path d="M3.5 9v6"/><path d="M17.5 6.5v11"/><path d="M20.5 9v6"/><line x1="6.5" y1="12" x2="17.5" y2="12"/>',
-    utensils: '<path d="M4 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2"/><line x1="6" y1="11" x2="6" y2="22"/><path d="M18 2c-1.7 0-3 2-3 5s1.3 5 3 5v10"/>',
-    store: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-3 3v0a3 3 0 0 1-3-3v0a3 3 0 0 1-3 3v0a3 3 0 0 1-3-3v0a3 3 0 0 1-3 3v0a3 3 0 0 1-3-3z"/><path d="M5 14v7h14v-7"/><path d="M9 21v-4h6v4"/>',
-    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
-  };
-  const FILLED = {
-    star: '<path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>',
-    play: '<polygon points="6 3 20 12 6 21 6 3"/>',
-    google: '<path fill="#4285F4" stroke="none" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" stroke="none" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" stroke="none" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" stroke="none" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>',
-  };
-
-  function icon(name, size = 16, cls = "") {
-    const body = FILLED[name] || STROKE[name] || "";
-    const filled = !!FILLED[name];
-    return `<svg class="icon ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" stroke="${filled ? "none" : "currentColor"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
-  }
+/* ------------------------------------------------------------------
+   AfterJob UI kit — icons, toasts, drawer, modals, segmented control,
+   theme, skeletons, focus trap, AJNotify Web Audio tone engine.
+   Motion honors prefers-reduced-motion everywhere.
+   ------------------------------------------------------------------ */
+(function (global) {
+  'use strict';
+  var AJ = global.AJ = global.AJ || {};
+  var ui = AJ.ui = {};
 
   /* ---------- helpers ---------- */
-
-  function esc(s) {
-    return String(s == null ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  }
-
-  function stars(rating, size = 15) {
-    let out = `<span class="stars" role="img" aria-label="${rating} out of 5 stars">`;
-    for (let i = 1; i <= 5; i++) {
-      out += `<span class="star ${i <= rating ? "star-on" : "star-off"}">${icon("star", size)}</span>`;
-    }
-    return out + "</span>";
-  }
-
-  function relTime(ts) {
-    if (!ts) return "";
-    const d = Date.now() - ts;
-    if (d < 60e3) return "just now";
-    const m = Math.floor(d / 60e3);
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    const days = Math.floor(h / 24);
-    if (days < 30) return `${days}d ago`;
-    return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  }
-
-  function fmtDate(ts) {
-    if (!ts) return "";
-    return new Date(ts).toLocaleString(undefined, {
-      month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+  ui.escapeHtml = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
-  }
+  };
+  ui.reduced = function () {
+    return global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  };
+  (function watchReduced() {
+    if (!global.matchMedia) return;
+    var mq = global.matchMedia('(prefers-reduced-motion: reduce)');
+    var apply = function () { document.documentElement.setAttribute('data-reduced', mq.matches ? '1' : '0'); };
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+    else if (mq.addListener) mq.addListener(apply);
+  })();
+  ui.relTime = function (iso) {
+    var ms = Date.now() - new Date(iso).getTime();
+    if (ms < 0) ms = 0;
+    var m = Math.floor(ms / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    var d = Math.floor(h / 24);
+    if (d < 30) return d + 'd ago';
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+  ui.fmtMoney = function (n) { return '$' + Number(n).toLocaleString('en-US'); };
 
-  function initials(name) {
-    const parts = (name || "?").split(/\s+/).filter(Boolean);
-    return ((parts[0] || "?")[0] + (parts[1] ? parts[1][0] : "")).toUpperCase();
-  }
-
-  const AVATAR_HUES = ["#2563EB", "#0E7490", "#7C3AED", "#B45309", "#15803D", "#BE123C"];
-  function avatar(name, size = 38) {
-    let h = 0;
-    for (const ch of name || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const bg = AVATAR_HUES[h % AVATAR_HUES.length];
-    return `<span class="avatar" style="width:${size}px;height:${size}px;background:${bg}" aria-hidden="true">${esc(initials(name))}</span>`;
-  }
-
-  function statusPill(review) {
-    return review.status === "replied"
-      ? '<span class="pill pill-green">Replied</span>'
-      : '<span class="pill pill-amber">Needs reply</span>';
-  }
-
-  function ratingBadge(rating) {
-    const cls = rating >= 4 ? "b-green" : rating === 3 ? "b-amber" : "b-red";
-    return `<span class="rating-badge ${cls}"><span class="rb-num">${rating}</span>${icon("star", 12)}</span>`;
-  }
-
-  function platformBadge() {
-    return `<span class="platform-badge">${icon("google", 14)} Google</span>`;
-  }
-
-  function truncate2(text) {
-    return `<span class="clamp2">${esc(text)}</span>`;
-  }
-
-  function skeletonRows(n = 5) {
-    let out = '<div class="skeleton-list" aria-hidden="true">';
-    for (let i = 0; i < n; i++) {
-      out += `<div class="skeleton-row"><div class="sk sk-avatar"></div><div class="sk-lines"><div class="sk sk-line" style="width:${68 - i * 6}%"></div><div class="sk sk-line" style="width:${92 - i * 4}%"></div></div></div>`;
+  /* ---------- icons (inline SVG only) ---------- */
+  var S = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    chevDown: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5"/>',
+    chevRight: '<path d="M9.5 6.5l5.5 5.5-5.5 5.5"/>',
+    arrowRight: '<path d="M4.5 12h15M13 6l6.5 6-6.5 6"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    inbox: '<path d="M4 13.5V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6.5"/><path d="M4 13.5l1.8-1.8a2 2 0 0 1 1.4-.6h9.6a2 2 0 0 1 1.4.6l1.8 1.8V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+    phoneMissed: '<path d="M3.5 5.5c0 8 7 15 15 15l1.9-1.9a1.6 1.6 0 0 0 .4-1.7l-.7-1.8a1.6 1.6 0 0 0-1.5-1l-2.3.2a12 12 0 0 1-5-5l.2-2.3a1.6 1.6 0 0 0-1-1.5L7.8 4.8a1.6 1.6 0 0 0-1.7.4z"/><path d="M15 4.5l4.5 4.5M19.5 4.5L15 9"/>',
+    phone: '<path d="M3.5 5.5c0 8 7 15 15 15l1.9-1.9a1.6 1.6 0 0 0 .4-1.7l-.7-1.8a1.6 1.6 0 0 0-1.5-1l-2.3.2a12 12 0 0 1-5-5l.2-2.3a1.6 1.6 0 0 0-1-1.5L7.8 4.8a1.6 1.6 0 0 0-1.7.4z"/>',
+    message: '<path d="M12 3.5c-4.7 0-8.5 3.3-8.5 7.4 0 2.3 1.2 4.4 3.1 5.8v3.3l3.6-1.9c.6.1 1.2.2 1.8.2 4.7 0 8.5-3.3 8.5-7.4S16.7 3.5 12 3.5z"/>',
+    send: '<path d="M4 12l16-7.5L13 20l-2.2-6.2z"/>',
+    star: '<path d="M12 3.6l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="currentColor" stroke="none"/>',
+    alert: '<path d="M12 4.5L2.8 19.5h18.4z"/><path d="M12 10v4M12 16.8v.2"/>',
+    flag: '<path d="M6 4.5v15M6 4.5c2.5-1.2 4.5 1.2 7 .2s3.5-.6 5-1.2v9c-1.5.6-2.5 1.5-5 1.5s-4.5-2.3-7-1.5"/>',
+    sparkle: '<path d="M12 4l1.5 4.5L18 10l-4.5 1.5L12 16l-1.5-4.5L6 10l4.5-1.5z"/><path d="M18.5 16.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    shield: '<path d="M12 3.5l7 2.8v5.4c0 4.4-3 7.9-7 9.3-4-1.4-7-4.9-7-9.3V6.3z"/><path d="M9.2 12l2 2 3.6-3.8"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.8l1.9 1.1M17.2 15.1l1.9 1.1M4.9 16.2l1.9-1.1M17.2 8.9l1.9-1.1"/>',
+    users: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 6.6a3.2 3.2 0 0 1 0 4.8M17.5 14.4c1.7.8 2.7 2.3 3 4.6"/>',
+    card: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M6.5 14.5h3"/>',
+    qr: '<path d="M4.5 4.5h5v5h-5zM14.5 4.5h5v5h-5zM4.5 14.5h5v5h-5zM14.5 14.5h2v2h-2zM18 14.5h1.5v3H18zM14.5 18h3v1.5h-3z"/>',
+    volume: '<path d="M4 10v4h3l4 3.5v-15L7 6H4z"/><path d="M15 9.5a3.6 3.6 0 0 1 0 5M17.5 7.5a6.5 6.5 0 0 1 0 9"/>',
+    volumeOff: '<path d="M4 10v4h3l4 3.5v-15L7 6H4z"/><path d="M15 10l4.5 4.5M19.5 10L15 14.5"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5V4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>',
+    download: '<path d="M12 4v10M8 10l4 4 4-4M4.5 17.5v2h15v-2"/>',
+    external: '<path d="M10 6H5.5A1.5 1.5 0 0 0 4 7.5v11A1.5 1.5 0 0 0 5.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/><path d="M13 4h7v7M20 4l-8.5 8.5"/>',
+    plug: '<path d="M9 3.5v4M15 3.5v4M6.5 7.5h11v3a5.5 5.5 0 0 1-11 0zM12 16v4.5"/>',
+    link: '<path d="M10 14a4 4 0 0 1 0-5.7l2.3-2.3a4 4 0 0 1 5.7 5.7L16.8 13M14 10a4 4 0 0 1 0 5.7l-2.3 2.3a4 4 0 0 1-5.7-5.7L7.2 11"/>',
+    zap: '<path d="M13 3.5L5.5 13.5H11l-1 7 8-10h-5.5z"/>',
+    workflow: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M10 6.5h4.5a2.5 2.5 0 0 1 2.5 2.5v5"/>',
+    calCheck: '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-3.5"/>',
+    refresh: '<path d="M19 12a7 7 0 1 1-2-4.9M19 3.5V7h-3.5"/>',
+    sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>',
+    moon: '<path d="M19.5 13.5A7.5 7.5 0 0 1 10.5 4.5a8 8 0 1 0 9 9z"/>',
+    store: '<path d="M4 9.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9.5"/><path d="M3 9.5l1.7-4.9A1.5 1.5 0 0 1 6.1 3.5h11.8a1.5 1.5 0 0 1 1.4 1.1L21 9.5a3 3 0 0 1-4.5 3.2A3 3 0 0 1 12 14a3 3 0 0 1-4.5-1.3A3 3 0 0 1 3 9.5z"/>'
+  };
+  ui.icon = function (name, size) {
+    var p = ICONS[name] || ICONS.check;
+    return '<svg viewBox="0 0 24 24" width="' + (size || 18) + '" height="' + (size || 18) + '" ' + S + ' aria-hidden="true">' + p + '</svg>';
+  };
+  ui.logoMark = function (size) {
+    size = size || 26;
+    return '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--brand)"/><path d="M9 16.5l4.5 4.5L23 11.5" stroke="var(--brand-fg)" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  };
+  ui.googleG = function (size) {
+    size = size || 16;
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+      '<path fill="#4285F4" d="M23.1 12.2c0-.9-.1-1.6-.2-2.3H12v4.4h6.3c-.1 1.1-.8 2.8-2.3 3.9l3.5 2.7c2.1-2 3.6-5 3.6-8.7z"/>' +
+      '<path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.5-2.7c-1 .7-2.3 1.1-4.1 1.1-3.1 0-5.7-2-6.7-4.8l-3.7 2.9c2 3.7 6 6.3 10.4 6.3z"/>' +
+      '<path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.6 6.9C.6 8.4 0 10.1 0 12s.6 3.6 1.6 5.1l3.7-2.8z"/>' +
+      '<path fill="#EA4335" d="M12 4.6c2.2 0 3.7.9 4.6 1.7l3.3-3.2C17.7 1.1 15.2 0 12 0 7.6 0 3.6 2.6 1.6 6.9l3.7 2.8C6.3 6.6 8.9 4.6 12 4.6z"/></svg>';
+  };
+  ui.stars = function (rating, opts) {
+    opts = opts || {};
+    var out = '<span class="stars" role="img" aria-label="' + rating + ' out of 5 stars">';
+    for (var i = 1; i <= 5; i++) {
+      out += '<span class="' + (i <= Math.round(rating) ? 'stars-fill' : 'stars-empty') + '">' + ICONS.starSVG + '</span>';
     }
-    return out + "</div>";
-  }
-
-  /* ---------- clipboard ---------- */
-
-  async function copyText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (e) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand("copy");
-        document.body.removeChild(ta);
-        return ok;
-      } catch (e2) { return false; }
-    }
-  }
+    return out + '</span>';
+  };
+  ICONS.starSVG = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 3.6l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="currentColor"/></svg>';
 
   /* ---------- toasts ---------- */
-
-  let toastWrap = null;
-  function toastHost() {
-    if (!toastWrap) {
-      toastWrap = document.createElement("div");
-      toastWrap.className = "toast-wrap";
-      toastWrap.setAttribute("role", "status");
-      toastWrap.setAttribute("aria-live", "polite");
-      document.body.appendChild(toastWrap);
-    }
-    return toastWrap;
-  }
-
-  const TOAST_ICON = { success: "check", error: "alert", info: "bell", alert: "star" };
-
-  /* toast({kind, title, body, actions:[{label, primary, onClick}], timeout})
-     kind 'alert' renders the push-style toast (PRD §5.4) with actions. */
-  function toast({ kind = "info", title, body = "", actions = [], timeout }) {
-    const host = toastHost();
-    const el = document.createElement("div");
-    el.className = `toast toast-${kind}`;
-    const t = typeof timeout === "number" ? timeout : (kind === "alert" ? 16000 : 6000);
-
-    const actionsHtml = actions.length
-      ? `<div class="toast-actions">${actions.map((a, i) =>
-          `<button type="button" class="btn btn-sm ${a.primary ? "btn-primary" : "btn-secondary"}" data-aj-act="${i}">${esc(a.label)}</button>`
-        ).join("")}</div>`
-      : "";
-
-    el.innerHTML = `
-      <span class="toast-icon">${icon(TOAST_ICON[kind] || "bell", kind === "alert" ? 18 : 16)}</span>
-      <div class="toast-body">
-        ${title ? `<div class="toast-title">${title}</div>` : ""}
-        ${body ? `<div class="toast-msg">${body}</div>` : ""}
-        ${actionsHtml}
-      </div>
-      <button type="button" class="toast-x" aria-label="Dismiss">${icon("x", 14)}</button>`;
-
-    const close = () => {
-      el.classList.add("toast-out");
-      setTimeout(() => el.remove(), 180);
+  var TOAST_ICO = { info: 'bell', ok: 'check', warn: 'alert', danger: 'alert', brand: 'sparkle' };
+  ui.toast = function (msg, kind, timeout) {
+    var root = document.getElementById('aj-toasts');
+    if (!root) return;
+    kind = kind || 'info';
+    var el = document.createElement('div');
+    el.className = 'toast toast-' + kind;
+    el.innerHTML = '<span class="toast-ico">' + ui.icon(TOAST_ICO[kind] || 'bell', 16) + '</span><div class="grow">' + msg + '</div>';
+    root.appendChild(el);
+    var gone = false;
+    var dismiss = function () {
+      if (gone) return; gone = true;
+      el.classList.add('out');
+      setTimeout(function () { el.remove(); }, 180);
     };
-    el.querySelector(".toast-x").addEventListener("click", close);
-    el.querySelectorAll("[data-aj-act]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        close();
-        const a = actions[Number(btn.dataset.ajAct)];
-        if (a && typeof a.onClick === "function") a.onClick();
-      });
-    });
-
-    host.appendChild(el);
-    if (t > 0) setTimeout(close, t);
-    return close;
-  }
-
-  /* ---------- modal ---------- */
-
-  /* modal(html) → { close, el }. Escape / backdrop click closes. */
-  function modal(html) {
-    const overlay = document.createElement("div");
-    overlay.className = "modal-overlay";
-    overlay.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
-    document.body.appendChild(overlay);
-    const panel = overlay.querySelector(".modal");
-    const prevFocus = document.activeElement;
-
-    const close = () => {
-      document.removeEventListener("keydown", onKey);
-      overlay.classList.add("modal-out");
-      setTimeout(() => overlay.remove(), 150);
-      if (prevFocus && prevFocus.focus) prevFocus.focus();
-    };
-    const onKey = (e) => { if (e.key === "Escape") close(); };
-    document.addEventListener("keydown", onKey);
-    overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) close(); });
-
-    requestAnimationFrame(() => {
-      panel.classList.add("modal-in");
-      const f = panel.querySelector("input, textarea, button:not(.modal-x), select");
-      if (f) f.focus();
-    });
-
-    return { close, el: panel };
-  }
-
-  /* confirm({...}) → Promise<boolean>. OK → true; cancel, Escape,
-     backdrop click or removal of the dialog → false. */
-  function confirm({ title, body = "", confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false }) {
-    return new Promise((resolve) => {
-      let settled = false;
-      const done = (v) => { if (!settled) { settled = true; resolve(v); } };
-      const m = modal(`
-        <h3 class="modal-title">${title}</h3>
-        ${body ? `<p class="modal-body">${body}</p>` : ""}
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" data-aj-cancel>${esc(cancelLabel)}</button>
-          <button type="button" class="btn ${danger ? "btn-danger" : "btn-primary"}" data-aj-ok>${esc(confirmLabel)}</button>
-        </div>`);
-      m.el.querySelector("[data-aj-cancel]").addEventListener("click", () => { m.close(); done(false); });
-      m.el.querySelector("[data-aj-ok]").addEventListener("click", () => { m.close(); done(true); });
-
-      // any other dismissal path (Escape / backdrop, handled inside modal())
-      // also counts as "cancel"
-      const overlay = m.el.closest(".modal-overlay");
-      const onEsc = (e) => { if (e.key === "Escape") { done(false); document.removeEventListener("keydown", onEsc); } };
-      document.addEventListener("keydown", onEsc);
-      if (overlay) {
-        overlay.addEventListener("mousedown", (e) => { if (e.target === overlay) done(false); });
-        const obs = new MutationObserver(() => {
-          if (!document.body.contains(overlay)) { done(false); obs.disconnect(); document.removeEventListener("keydown", onEsc); }
-        });
-        obs.observe(document.body, { childList: true, subtree: true });
-      } else {
-        done(false);
-      }
-    });
-  }
-
-  /* switch toggle markup */
-  function switchHtml(id, checked, label, { disabled = false, hint = "" } = {}) {
-    return `
-      <label class="switch-row ${disabled ? "is-disabled" : ""}" for="${id}">
-        <span class="switch-text">
-          <span class="switch-label">${label}</span>
-          ${hint ? `<span class="switch-hint">${hint}</span>` : ""}
-        </span>
-        <span class="switch">
-          <input type="checkbox" id="${id}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}>
-          <span class="slider" aria-hidden="true"></span>
-        </span>
-      </label>`;
-  }
-
-  return {
-    icon, esc, stars, relTime, fmtDate, initials, avatar,
-    statusPill, ratingBadge, platformBadge, truncate2, skeletonRows,
-    copyText, toast, modal, confirm, switchHtml,
+    el.addEventListener('click', dismiss);
+    setTimeout(dismiss, timeout || 4200);
+    return dismiss;
   };
-})();
+
+  /* ---------- overlay plumbing (drawer + modal + ESC) ---------- */
+  var layerStack = [];
+  function pushLayer(closeFn) {
+    layerStack.push(closeFn);
+    if (layerStack.length === 1) document.addEventListener('keydown', escHandler);
+  }
+  function popLayer() {
+    layerStack.pop();
+    if (layerStack.length === 0) document.removeEventListener('keydown', escHandler);
+  }
+  function escHandler(e) {
+    if (e.key === 'Escape' && layerStack.length) { layerStack[layerStack.length - 1](); e.preventDefault(); }
+  }
+  function focusTrap(container) {
+    var prev = document.activeElement;
+    container.setAttribute('tabindex', '-1');
+    container.focus({ preventScroll: true });
+    container.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var f = container.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+    });
+    return function () { if (prev && prev.focus) prev.focus({ preventScroll: true }); };
+  }
+
+  ui.drawer = function (opts) {
+    var root = document.getElementById('aj-drawer-root');
+    var scrim = document.createElement('div');
+    scrim.className = 'scrim';
+    var drawer = document.createElement('aside');
+    drawer.className = 'drawer';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-label', opts.title || 'Panel');
+    drawer.innerHTML =
+      '<div class="drawer-head"><div class="grow"><div class="card-title">' + (opts.title || '') + '</div>' +
+      (opts.subtitle ? '<div class="card-sub" style="margin-top:3px">' + opts.subtitle + '</div>' : '') + '</div>' +
+      '<button class="x-btn" aria-label="Close panel">' + ui.icon('x', 16) + '</button></div>' +
+      '<div class="drawer-body">' + (opts.body || '') + '</div>' +
+      (opts.footer ? '<div class="drawer-foot">' + opts.footer + '</div>' : '');
+    root.appendChild(scrim); root.appendChild(drawer);
+    var closed = false;
+    var restore = focusTrap(drawer);
+    var close = function () {
+      if (closed) return; closed = true;
+      popLayer();
+      drawer.remove(); scrim.remove(); restore();
+      if (opts.onClose) opts.onClose();
+    };
+    drawer.querySelector('.x-btn').addEventListener('click', close);
+    scrim.addEventListener('click', close);
+    pushLayer(close);
+    if (opts.onMount) opts.onMount(drawer);
+    return { close: close, el: drawer };
+  };
+
+  ui.confirm = function (opts) {
+    return new Promise(function (resolve) {
+      var root = document.getElementById('aj-modal-root');
+      var scrim = document.createElement('div');
+      scrim.className = 'modal-scrim';
+      var card = document.createElement('div');
+      card.className = 'modal-card';
+      card.setAttribute('role', 'alertdialog');
+      card.setAttribute('aria-modal', 'true');
+      card.setAttribute('aria-label', opts.title || 'Confirm');
+      card.innerHTML =
+        '<div class="modal-head">' + (opts.title || 'Are you sure?') + '</div>' +
+        '<div class="modal-body">' + (opts.body || '') + '</div>' +
+        '<div class="modal-foot"><button class="btn btn-ghost aj-cancel">Cancel</button>' +
+        '<button class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + ' aj-ok">' + (opts.confirmLabel || 'Confirm') + '</button></div>';
+      scrim.appendChild(card);
+      root.appendChild(scrim);
+      var restore = focusTrap(card);
+      var done = function (val) {
+        popLayer(); scrim.remove(); restore(); resolve(val);
+      };
+      card.querySelector('.aj-cancel').addEventListener('click', function () { done(false); });
+      card.querySelector('.aj-ok').addEventListener('click', function () { done(true); });
+      scrim.addEventListener('click', function () { done(false); });
+      pushLayer(function () { done(false); });
+    });
+  };
+  ui.infoModal = function (title, bodyHtml) {
+    var root = document.getElementById('aj-modal-root');
+    var scrim = document.createElement('div');
+    scrim.className = 'modal-scrim';
+    var card = document.createElement('div');
+    card.className = 'modal-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.innerHTML = '<div class="modal-head">' + title + '</div><div class="modal-body">' + bodyHtml + '</div>' +
+      '<div class="modal-foot"><button class="btn aj-x">Close</button></div>';
+    scrim.appendChild(card); root.appendChild(scrim);
+    var restore = focusTrap(card);
+    var close = function () { popLayer(); scrim.remove(); restore(); };
+    card.querySelector('.aj-x').addEventListener('click', close);
+    scrim.addEventListener('click', close);
+    pushLayer(close);
+  };
+
+  /* ---------- segmented control ---------- */
+  ui.seg = function (container, onChange) {
+    var btns = container.querySelectorAll('.seg-btn');
+    if (!btns.length) return null;
+    var ind = document.createElement('div');
+    ind.className = 'seg-ind';
+    ind.setAttribute('aria-hidden', 'true');
+    container.appendChild(ind);
+    function move(btn) {
+      ind.style.width = btn.offsetWidth + 'px';
+      ind.style.transform = 'translateX(' + (btn.offsetLeft - 3) + 'px)';
+    }
+    function set(val, silent) {
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        var on = b.getAttribute('data-value') === String(val);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on) move(b);
+      }
+      if (!silent && onChange) onChange(val);
+    }
+    Array.prototype.forEach.call(btns, function (b) {
+      b.addEventListener('click', function () { set(b.getAttribute('data-value')); });
+    });
+    var initial = container.querySelector('.seg-btn[aria-selected="true"]') || btns[0];
+    if (initial) set(initial.getAttribute('data-value'), true);
+    var reMeasure = function () { var cur = container.querySelector('.seg-btn[aria-selected="true"]'); if (cur) move(cur); };
+    global.addEventListener('resize', reMeasure);
+    setTimeout(reMeasure, 60);
+    return { set: set, refresh: reMeasure, destroy: function () { global.removeEventListener('resize', reMeasure); ind.remove(); } };
+  };
+
+  /* ---------- theme ---------- */
+  ui.theme = {
+    get: function () { return document.documentElement.getAttribute('data-theme') || 'light'; },
+    set: function (t) {
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem('afterjob.theme', t); } catch (e) { }
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', t === 'dark' ? '#09090B' : '#FAFAFA');
+    },
+    toggle: function () {
+      var next = ui.theme.get() === 'dark' ? 'light' : 'dark';
+      ui.theme.set(next);
+      return next;
+    }
+  };
+  ui.bindThemeButtons = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.theme-btn'), function (b) {
+      if (b.getAttribute('data-bound')) return;
+      b.setAttribute('data-bound', '1');
+      b.addEventListener('click', function () {
+        var t = ui.theme.toggle();
+        b.innerHTML = ui.icon(t === 'dark' ? 'sun' : 'moon', 16);
+        b.setAttribute('aria-label', 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' theme');
+      });
+      b.setAttribute('aria-label', 'Toggle color theme');
+      b.innerHTML = ui.icon(ui.theme.get() === 'dark' ? 'sun' : 'moon', 16);
+    });
+  };
+
+  /* ---------- skeletons / misc ---------- */
+  ui.skeletonRows = function (n, h) {
+    var out = '';
+    for (var i = 0; i < (n || 5); i++) out += '<div class="skel" style="height:' + (h || 54) + 'px;border-radius:9px;margin-bottom:10px"></div>';
+    return out;
+  };
+  ui.copyText = function (text, label) {
+    var done = function () { ui.toast((label || 'Copied') + ' to clipboard', 'ok', 2200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { ui.fallbackCopy(text); done(); });
+    } else { ui.fallbackCopy(text); done(); }
+  };
+  ui.fallbackCopy = function (text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { }
+    ta.remove();
+  };
+  ui.offlineBanner = function (show) {
+    var el = document.getElementById('aj-offline');
+    if (el) el.hidden = !show;
+  };
+  ui.flash = function (urgent) {
+    if (ui.reduced()) return;
+    var el = document.createElement('div');
+    el.className = 'flash-pulse' + (urgent ? ' urgent' : '');
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 720);
+  };
+
+  /* ---------- AJNotify: Web Audio tone engine ---------- */
+  var AJNotify = {
+    ctx: null,
+    tones: {
+      chime: [{ f: 659, d: 0.13, t: 'sine' }, { f: 880, d: 0.24, t: 'sine' }],
+      pulse: [{ f: 440, d: 0.09, t: 'sine' }, { f: 0, d: 0.07, t: 'sine' }, { f: 440, d: 0.14, t: 'sine' }],
+      ding: [{ f: 1318, d: 0.19, t: 'sine' }],
+      cascade: [{ f: 523, d: 0.11, t: 'sine' }, { f: 659, d: 0.11, t: 'sine' }, { f: 784, d: 0.22, t: 'sine' }],
+      softbell: [{ f: 880, d: 0.3, t: 'triangle' }],
+      timber: [{ f: 330, d: 0.16, t: 'triangle' }]
+    },
+    unlock: function () {
+      if (AJNotify.ctx && AJNotify.ctx.state === 'suspended') AJNotify.ctx.resume();
+    },
+    _ensureCtx: function () {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      if (!AJNotify.ctx) {
+        try { AJNotify.ctx = new AC(); } catch (e) { return null; }
+      }
+      if (AJNotify.ctx.state === 'suspended') AJNotify.ctx.resume();
+      return AJNotify.ctx;
+    },
+    _vol: function () {
+      var s = (AJ.state && AJ.state.settings) ? AJ.state.settings : {};
+      if (s.muted) return 0;
+      return typeof s.volume === 'number' ? s.volume : 0.5;
+    },
+    _playOnce: function (notes, vol, when) {
+      var ctx = AJNotify._ensureCtx();
+      if (!ctx || !vol) return false;
+      var t = (when || 0) + ctx.currentTime;
+      notes.forEach(function (n) {
+        if (!n.f) { t += n.d; return; }
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = n.t || 'sine';
+        osc.frequency.value = n.f;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.22 * vol, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + n.d);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + n.d + 0.02);
+        t += n.d;
+      });
+      return true;
+    },
+    play: function (toneKey, urgent) {
+      var notes = AJNotify.tones[toneKey] || AJNotify.tones.chime;
+      var vol = AJNotify._vol();
+      var audible = vol > 0 && !ui.reduced() ? AJNotify._playOnce(notes, vol, 0) : false;
+      if (urgent && vol > 0) {
+        AJNotify._playOnce(notes, vol, 0.28);
+        AJNotify._playOnce(notes, vol, 0.58);
+      }
+      ui.flash(urgent);
+      return audible;
+    }
+  };
+  ['pointerdown', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () { AJNotify.unlock(); }, { once: false, passive: true });
+  });
+  ui.AJNotify = AJNotify;
+  /* ---------- app chrome: header + bottom nav ---------- */
+  var HEADER_LANDING_LINKS = [
+    ['simulator', 'Workspace'], ['pillars', 'Product'], ['pricing', 'Pricing'], ['faq', 'FAQ']
+  ];
+  function scrollSection(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (ui.reduced()) el.scrollIntoView();
+    else el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  ui.header = function (route) {
+    var head = document.getElementById('aj-header-inner');
+    if (!head) return;
+    var isLanding = !route || !route.app;
+    var nav = '';
+    if (isLanding) {
+      nav = '<nav class="header-nav" aria-label="Sections">' +
+        HEADER_LANDING_LINKS.map(function (l) {
+          return '<button class="nav-link" data-scroll="' + l[0] + '">' + l[1] + '</button>';
+        }).join('') + '</nav>';
+    } else {
+      var base = AJ.router.base();
+      nav = '<nav class="header-nav" aria-label="Workspace">' + [
+        ['inbox', 'Inbox'], ['leadsaver', 'Lead Saver'], ['settings', 'Settings']
+      ].map(function (l) {
+        var cur = route.view === l[0] ? ' aria-current="page"' : '';
+        return '<a class="nav-link" href="#' + base + '/' + l[0] + '"' + cur + '>' + l[1] + '</a>';
+      }).join('') + '</nav>';
+    }
+    var demo = route && route.demo;
+    var right =
+      '<div class="header-actions">' +
+      (isLanding ? '' :
+        '<span class="mode-chip' + (AJ.state && AJ.state.online === false ? ' off' : '') + '" title="Current workspace mode"><span class="dot"></span>' + (demo ? 'DEMO' : 'LIVE') + '</span>') +
+      '<button class="theme-btn" aria-label="Toggle color theme">' + ui.icon(ui.theme.get() === 'dark' ? 'sun' : 'moon', 16) + '</button>' +
+      (isLanding ?
+        '<a class="btn btn-ghost btn-sm" href="#/signin">Sign in</a>' +
+        '<a class="btn btn-primary btn-sm" href="#/demo">Open demo' + '</a>' :
+        '<button class="btn btn-icon" id="aj-avatar" aria-label="Account menu">' + ui.avatarInitials() + '</button>') +
+      '</div>';
+    head.innerHTML =
+      '<button class="brand" data-home>' + ui.logoMark(26) + '<span>AfterJob</span>' +
+      (isLanding ? '' : '<span class="chip chip-demo" style="margin-left:2px">' + (demo ? 'demo' : 'live') + '</span>') + '</button>' +
+      nav + right;
+    head.querySelector('[data-home]').addEventListener('click', function () {
+      AJ.router.navigate('/');
+    });
+    Array.prototype.forEach.call(head.querySelectorAll('[data-scroll]'), function (b) {
+      b.addEventListener('click', function () { scrollSection(b.getAttribute('data-scroll')); });
+    });
+    var av = head.querySelector('#aj-avatar');
+    if (av) av.addEventListener('click', function () { ui.accountMenu(route); });
+    ui.bindThemeButtons();
+  };
+  ui.avatarInitials = function () {
+    var me = (AJ.state && AJ.state.me) || { initials: 'AU' };
+    return '<span class="avatar" style="width:30px;height:30px">' + ui.escapeHtml(me.initials || 'AU') + '</span>';
+  };
+  ui.accountMenu = function (route) {
+    var me = (AJ.state && AJ.state.me) || {};
+    var demo = !!(route && route.demo);
+    ui.drawer({
+      title: ui.escapeHtml(me.name || 'Account'),
+      subtitle: ui.escapeHtml(me.email || '') + (demo ? ' · demo workspace' : ''),
+      body: '<div class="stack">' +
+        '<div class="card card-pad"><div class="row"><span class="chip ' + (demo ? 'chip-demo' : 'chip-ok') + '">' + (demo ? 'Demo data' : 'Live workspace') + '</span>' +
+        '<span class="chip">' + (AJ.state.online === false ? 'offline' : 'online') + '</span></div>' +
+        '<p class="small muted" style="margin-top:10px">Demo and live run the same components — only the data source differs. Demo actions are simulated and never leave your browser.</p></div>' +
+        '<a class="btn btn-block' + (demo ? '' : ' btn-ghost') + '" href="#/demo">' + (demo ? 'Reset demo view' : 'Open demo workspace') + '</a>' +
+        (demo ? '' : '<a class="btn btn-block btn-ghost" href="#/signin">Switch account</a>') +
+        (demo ? '<a class="btn btn-block btn-ghost" href="#/">Exit demo to landing</a>' : '<a class="btn btn-block btn-ghost" href="#/">Back to landing</a>') +
+        '</div>'
+    });
+  };
+  ui.bottomNav = function (route) {
+    var nav = document.getElementById('aj-bottomnav');
+    if (!nav) return;
+    var base = AJ.router.base();
+    var items = [['inbox', 'Inbox', 'inbox'], ['leadsaver', 'Leads', 'phoneMissed'], ['settings', 'Settings', 'settings']];
+    var cur = route ? route.view : '';
+    nav.innerHTML = items.map(function (it) {
+      return '<a class="bottom-nav-item" href="#' + base + '/' + it[0] + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '>' +
+        ui.icon(it[2], 20) + '<span>' + it[1] + '</span></a>';
+    }).join('') +
+      '<a class="bottom-nav-item" href="#/"' + (cur === 'public' ? ' aria-current="page"' : '') + '>' + ui.icon('store', 20) + '<span>' + (route && route.demo ? 'Exit' : 'Home') + '</span></a>';
+  };
+
+})(window);
