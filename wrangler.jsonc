@@ -58,5 +58,17 @@
   },
   "observability": {
     "enabled": true
+  },
+  // Worker Previews (PR builds): preview-safe values only. No production
+  // D1 here — previews must not touch the live database.
+  "previews": {
+    "vars": {
+      "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev",
+      "SMS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
+      "GBP_POSTING_ENABLED": "false"
+    },
+    "ai": {
+      "binding": "AI"
+    }
   }
 }
