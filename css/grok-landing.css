@@ -1384,6 +1384,8 @@ html[data-theme="dark"] .grok-landing {
 .grok-landing .founding-price span {
   font-size: 0.875rem;
   font-weight: 500;
+  letter-spacing: normal;
+  margin-left: 0.2em;
   color: var(--text-tertiary);
 }
 .grok-landing .founding-desc {
