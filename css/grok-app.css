@@ -234,3 +234,17 @@ html[data-theme="dark"] .callout-card { background: var(--surface-2); border: 1p
 }
 .btn-primary:active:not(:disabled) { transform: scale(.98); }
 .btn-primary:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(37,99,235,.28); }
+
+/* visible sign out (topbar + settings account) */
+.signout-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 7px 12px; white-space: nowrap; font-weight: 650; }
+.signout-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+.signout-btn:active { transform: scale(.98); }
+.signout-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.topbar { gap: 10px; }
+.topbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-card { margin-top: 16px; }
+.account-card .signout-btn { margin-top: 6px; }
+@media (max-width: 480px) {
+  .topbar { padding: 0 12px; }
+  .signout-btn { padding: 7px 10px; }
+}
