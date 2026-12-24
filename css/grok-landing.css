@@ -1784,3 +1784,21 @@ html[data-theme="light"] .grok-landing .card, html[data-theme="light"] .grok-lan
   .grok-landing .founding-card-center { order: -1; transform: none !important; }
   .grok-landing .section-pad { padding-left: 20px; padding-right: 20px; }
 }
+
+/* ---- demo centre alignment (Abayomi 2026-12-24) ----
+   .section-pad on .demo-workspace put page padding INSIDE the card
+   (border-box), insetting toolbar/marquee/stage from the card edges,
+   and .demo-toolbar had no justify-content so the segmented control
+   sat left. Card now centres as a unit; toolbar content centres. */
+.grok-landing .demo-workspace {
+  width: min(960px, calc(100% - 40px));
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+.grok-landing .demo-toolbar { justify-content: center; text-align: center; }
+.grok-landing .demo-toolbar .segmented { margin-left: auto; margin-right: auto; justify-content: center; }
+.grok-landing .demo-toolbar .segmented-btn { text-align: center; }
+.grok-landing .demo-status { text-align: center; padding: 0 var(--space-5) var(--space-4); }
