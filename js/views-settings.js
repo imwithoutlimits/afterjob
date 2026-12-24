@@ -129,7 +129,7 @@ const AJViewsSettings = (() => {
             <div class="tone-block-label">Tone for new reviews</div>
             ${toneGrid(s.tonePositive, "Tone for new reviews", "pos")}
           </div>
-          ${switchHtml("set-tone-neg", s.toneNegativeEnabled, "Use a distinct tone for negative reviews (1–3★)", { hint: "You'll know it's bad news before you look." })}
+          ${switchHtml("set-tone-neg", s.toneNegativeEnabled, "Urgent Pulse for reviews rated 3★ or below", { hint: "You'll know it's bad news before you look." })}
           <div class="tone-block ${s.toneNegativeEnabled ? "" : "is-hidden"}" id="neg-tone-block">
             <div class="tone-block-label">Tone for negative reviews</div>
             ${toneGrid(s.toneNegative, "Tone for negative reviews", "neg")}
@@ -144,6 +144,7 @@ const AJViewsSettings = (() => {
             <button type="button" class="btn btn-secondary btn-sm" id="test-neg">${icon("alert", 14)} Test 3★ alert</button>
             <span class="muted small">Shows the exact alert a new review triggers — sound included.</span>
           </div>
+          <p class="field-hint">These Web Audio tones play while AfterJob is active. OS-level push sounds are controlled by your device and browser; AfterJob cannot set a custom push sound.</p>
         </div>
       </div>`;
   }
