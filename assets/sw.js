@@ -6,7 +6,7 @@
    keys (see DECISIONS.md).
    ============================================================ */
 
-const VERSION = "afterjob-v6";
+const VERSION = "afterjob-v7";
 const PRECACHE = [
   "./",
   "./index.html",

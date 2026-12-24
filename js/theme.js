@@ -110,6 +110,58 @@
   }
   new MutationObserver(() => menu()).observe(document.getElementById("app"), { childList: true, subtree: true });
   menu();
+  let leadFilter = "All", lastTab = "";
+  function leadFilters() {
+    const host = document.getElementById("ls-leads");
+    if (!host) return;
+    const cards = [...host.querySelectorAll(".ls-lead")];
+    const tags = (c) => [...c.querySelectorAll(".pill")].map((p) => p.textContent.trim());
+    const counts = new Map([["All", cards.length]]);
+    cards.forEach((c) => tags(c).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+    if (!counts.has(leadFilter)) leadFilter = "All";
+    const apply = () => cards.forEach((c) => (c.hidden = leadFilter !== "All" && !tags(c).includes(leadFilter)));
+    let bar = document.querySelector(".aj-leadbar");
+    if (!bar) { bar = document.createElement("div"); bar.className = "filter-chips aj-leadbar"; host.before(bar); }
+    const sig = JSON.stringify([...counts]) + leadFilter;
+    if (bar.dataset.sig !== sig) {
+      bar.dataset.sig = sig;
+      bar.innerHTML = cards.length ? [...counts].map(([t, n]) => `<button type="button" class="chip ${t === leadFilter ? "chip-active" : ""}" aria-pressed="${t === leadFilter}" data-t="${esc(t)}">${esc(t)} ${n}</button>`).join("") : "";
+      bar.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+        leadFilter = b.dataset.t;
+        leadFilters();
+        [...bar.children].find((x) => x.dataset.t === leadFilter)?.focus();
+      }));
+    }
+    apply();
+  }
+  function settingsTab() {
+    const nav = document.querySelector(".settings-tabs:not([data-aj])");
+    if (!nav) return;
+    nav.dataset.aj = "1";
+    const on = nav.querySelector(".active");
+    if (!on) return;
+    on.setAttribute("aria-current", "page");
+    nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 12;
+    if (lastTab && lastTab !== on.textContent) on.focus({ preventScroll: true });
+    lastTab = on.textContent;
+  }
+  const FAQ = [
+    ["Does AfterJob post replies on its own?", "No. AI drafts are suggestions. Every reply and post needs your approval."],
+    ["Do I need a card for the trial?", "Yes. You aren’t charged for 14 days, and you can cancel before day 14."],
+    ["Is there a money-back guarantee?", "Yes, for 30 days from your first charge."],
+    ["How long does launch pricing last?", "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life."],
+    ["Can AfterJob post to Google today?", "Google posting access is still pending. Until then, copy your approved reply and paste it on Google."],
+  ];
+  function faq() {
+    const foot = document.querySelector(".pub-footer");
+    if (!foot || !document.querySelector(".hero") || document.querySelector(".aj-faq")) return;
+    const s = document.createElement("section");
+    s.className = "section aj-faq";
+    s.innerHTML = `<div class="container"><h2 class="section-title">Questions before you start</h2>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`;
+    foot.before(s);
+  }
+  new MutationObserver(() => { leadFilters(); settingsTab(); faq(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
+  leadFilters(); settingsTab(); faq();
   new MutationObserver(enhance).observe(document.getElementById("app"), { childList: true, subtree: true });
   enhance();
 })();
