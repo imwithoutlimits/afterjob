@@ -352,7 +352,7 @@ const AJStore = (() => {
 
   function hasProFeatures() {
     // Trial includes full feature access (PRD §6.10)
-    return !!(state.user && (state.user.plan === "pro" || state.user.plan === "trial"));
+    return !!(state.user && (state.user.plan === "pro" || state.user.plan === "growth" || state.user.plan === "trial"));
   }
 
   function isTrialExpired() {

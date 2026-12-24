@@ -16,6 +16,12 @@ export interface Env {
   // stay unset until Abayomi's explicit go-live approval (live-payment gate).
   CREEM_API_KEY?: string;
   CREEM_WEBHOOK_SECRET?: string;
+  CREEM_PRODUCT_STARTER?: string;
+  CREEM_PRODUCT_PRO?: string;
+  CREEM_PRODUCT_GROWTH?: string;
+  CREEM_PRODUCT_STARTER_ANNUAL?: string;
+  CREEM_PRODUCT_PRO_ANNUAL?: string;
+  CREEM_PRODUCT_GROWTH_ANNUAL?: string;
   CREEM_PRODUCT_FOUNDING_STARTER?: string;
   CREEM_PRODUCT_FOUNDING_PRO?: string;
   CREEM_PRODUCT_LIFETIME_PRO?: string;

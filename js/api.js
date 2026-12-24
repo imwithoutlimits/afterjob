@@ -149,7 +149,7 @@ const AJApi = (() => {
 
   /* ---------- billing (Creem founding terms) ---------- */
   async function createCheckout(plan) {
-    const map = { starter: "founding-starter", pro: "founding-pro", lifetime: "lifetime-pro" };
+    const map = { "founding-starter": "founding-starter", "founding-pro": "founding-pro", lifetime: "lifetime-pro" }; // launch keys starter/pro/growth(+ -annual) pass through
     const data = await req("POST", "/api/billing/checkout", { plan: map[plan] || plan });
     return { url: data.checkoutUrl };
   }

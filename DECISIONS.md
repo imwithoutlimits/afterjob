@@ -301,3 +301,21 @@ fallback. Draft only — a human approves every reply; nothing auto-posts.
 **Hold points.** Nothing here is deployed or merged. Remote migrations
 0003+0004, merge to experiment, Workers Builds deployment +
 `BETTER_AUTH_SECRET`, and live payments each await Abayomi's approval.
+
+
+---
+
+# Pricing decisions (2026-12-24, Abayomi)
+
+- Tier names **Starter / Pro / Growth** are final ($49/$99/$199 launch,
+  annual 2 months free).
+- **Card upfront for the 14-day trial** — business owners; card required
+  at checkout, no charge for 14 days, cancel anytime before day 14.
+- **30-day money-back guarantee** from first charge (owners judge on a
+  monthly review cycle; trial + guarantee stack).
+- **Price-rise trigger wording:** "Launch pricing is for the founding
+  cohort. When the 20 founding spots fill — or January 31, whichever
+  comes first — prices go up for everyone after. Founding members keep
+  their rate for life." Real mechanism + deadline + reason why; never
+  cross out invented future prices; founding scarcity honest
+  (20 spots, lifetime 10).

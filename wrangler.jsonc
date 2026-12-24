@@ -8,6 +8,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": true,
+  // Dashboard-set variables (e.g. Creem product IDs per docs/CREEM-SETUP.md)
+  // must survive Workers Builds deploys; do not hardcode them in git.
+  "keep_vars": true,
   "assets": {
     // The demo already lives at the repo root, so serve the root and use
     // .assetsignore to keep source, docs and config out of the public site.

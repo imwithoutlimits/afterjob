@@ -438,9 +438,10 @@ const AJViewsSettings = (() => {
   /* ---------- Billing tab (PRD §6.10) ---------- */
 
   const PLANS = {
-    trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days"] },
-    starter: { label: "Starter (founding)", monthly: 29, annual: 29, features: ["Google review inbox", "AI drafts + approve/post", "Email alerts", "Request link + QR"] },
-    pro: { label: "Pro (founding)", monthly: 49, annual: 49, features: ["Everything in Starter", "SMS on 1–3★ reviews", "Web push with one-tap approve", "Custom notification tones", "Facebook when ready"] },
+    trial: { label: "Free trial", monthly: 0, annual: 0, features: ["Full feature access", "14 days · card required, no charge for 14 days"] },
+    starter: { label: "Starter", monthly: 49, annual: 490, features: ["1 location", "Review inbox + instant negative alerts", "AI reply drafts — you approve every one", "Request link + QR", "Backlog cleanup view", "Basic analytics · 2 users"] },
+    pro: { label: "Pro", monthly: 99, annual: 990, features: ["Everything in Starter, plus:", "Automated review requests by text (ask everyone)", "Weekly Google post drafts in your approve inbox", "Monthly reputation report"] },
+    growth: { label: "Growth", monthly: 199, annual: 1990, features: ["Everything in Pro, plus:", "Missed-call text-back + AI qualification", "Owner summary text + leads inbox", "Weekly \u201cleads recovered\u201d report"] },
   };
 
   function billingTab() {
@@ -467,15 +468,16 @@ const AJViewsSettings = (() => {
 
       <div class="billing-cycle" role="group" aria-label="Billing cycle">
         <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
-        <button type="button" class="chip" data-cycle="lifetime">Lifetime Pro <span class="chip-note">$999 · 10 spots</span></button>
+        <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
+        <button type="button" class="chip" data-cycle="lifetime">Lifetime (review suite) <span class="chip-note">$999 · 10 spots</span></button>
       </div>
 
       <div class="pricing-grid settings-pricing">
-        ${["starter", "pro"].map((p) => {
+        ${["starter", "pro", "growth"].map((p) => {
           const pl = PLANS[p];
           return `
           <div class="card price-card ${p === "pro" ? "price-featured" : ""} ${plan === p ? "is-current" : ""}">
-            ${plan === p ? '<div class="pill pill-green price-flag">Current plan</div>' : p === "pro" ? '<div class="pill pill-green price-flag">Most protection</div>' : ""}
+            ${plan === p ? '<div class="pill pill-green price-flag">Current plan</div>' : p === "pro" ? '<div class="pill pill-green price-flag">Recommended for most shops</div>' : ""}
             <h3>${pl.label}</h3>
             <div class="price" data-price="${p}">$${pl.monthly}<span>/mo</span></div>
             <ul>${pl.features.map((f) => `<li>${f}</li>`).join("")}</ul>
@@ -484,7 +486,8 @@ const AJViewsSettings = (() => {
               : `<button type="button" class="btn ${p === "pro" ? "btn-primary" : "btn-secondary"} btn-block" data-upgrade="${p}">Switch to ${pl.label}</button>`}
           </div>`;
         }).join("")}
-      </div>`;
+      </div>
+      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. 14-day trial: card required, no charge for 14 days, cancel anytime before day 14. 30-day money-back guarantee from your first charge. Founding 20: Starter $29 / Pro $49 locked for life while subscribed (Founding Pro $49 locked — launch price $99). $999 lifetime covers the review suite (Starter + Pro features), one location, fair-use; Growth missed-call telephony is a founding add-on. Nothing posts without your tap.</p>`;
   }
 
   function wireBillingTab(root) {
@@ -496,8 +499,10 @@ const AJViewsSettings = (() => {
         root.querySelectorAll("[data-price]").forEach((el) => {
           const p = el.dataset.price;
           el.innerHTML = cycle === "lifetime"
-            ? `$999<span> once · Pro for life</span>`
-            : `$${PLANS[p].monthly}<span>/mo founding</span>`;
+            ? `$999<span> once · review suite for life</span>`
+            : cycle === "annual"
+              ? `$${PLANS[p].annual.toLocaleString()}<span>/yr · 2 months free</span>`
+              : `$${PLANS[p].monthly}<span>/mo launch price</span>`;
         });
       });
     });
@@ -507,14 +512,14 @@ const AJViewsSettings = (() => {
         const p = btn.dataset.upgrade;
         const live = AJStore.getMode() === "live" && AJApi.billingEnabled();
         if (!live) {
-          const amount = cycle === "lifetime" ? 999 : PLANS[p].monthly;
+          const amount = cycle === "lifetime" ? 999 : cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
           const m = AJUI.modal(`
             <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "lifetime" ? "Lifetime" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
             <div class="checkout-summary">
-              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount}${cycle === "lifetime" ? " once" : "/mo"}</strong></div>
+              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount.toLocaleString()}${cycle === "lifetime" ? " once" : cycle === "annual" ? "/yr" : "/mo"}</strong></div>
               ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
             </div>
-            <p class="demo-note">Demo checkout — no card needed, no payment call is made. In live mode this opens a Creem.io checkout.</p>
+            <p class="demo-note">Demo checkout — no payment call is made. In live mode this opens a Creem.io checkout: card required, no charge for 14 days on trial plans, cancel anytime before day 14, 30-day money-back guarantee from your first charge.</p>
             <div class="modal-actions">
               <button type="button" class="btn btn-secondary" id="co-cancel">Cancel</button>
               <button type="button" class="btn btn-primary" id="co-pay">Confirm switch to ${PLANS[p].label}</button>
@@ -533,7 +538,7 @@ const AJViewsSettings = (() => {
         btn.disabled = true;
         btn.textContent = "Opening checkout…";
         try {
-          const res = await AJApi.createCheckout(cycle === "lifetime" ? "lifetime" : p);
+          const res = await AJApi.createCheckout(cycle === "lifetime" ? "lifetime" : cycle === "annual" ? p + "-annual" : p);
           if (res && res.url) {
             window.location.href = res.url;
             return;
