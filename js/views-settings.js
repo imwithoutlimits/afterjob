@@ -444,9 +444,26 @@ const AJViewsSettings = (() => {
     growth: { label: "Growth", monthly: 199, annual: 1990, features: ["Everything in Pro, plus:", "Missed-call text-back + AI qualification", "Owner summary text + leads inbox", "Weekly \u201cleads recovered\u201d report"] },
   };
 
+  const PLAN_KEY_LABELS = {
+    starter: "Starter", pro: "Pro", growth: "Growth",
+    "starter-annual": "Starter (annual)", "pro-annual": "Pro (annual)", "growth-annual": "Growth (annual)",
+    "founding-starter": "Starter (founding)", "founding-pro": "Pro (founding)",
+    "lifetime-pro": "Lifetime Pro (founding)",
+  };
   function billingTab() {
     const u = AJStore.state.user || {};
     const plan = PLANS[u.plan || "trial"] ? (u.plan || "trial") : "trial";
+    const billing = u.billing || {};
+    const planKey = billing.planKey || null;
+    const currentLabel = (planKey && PLAN_KEY_LABELS[planKey]) || PLANS[plan].label;
+    const priceCents = typeof billing.priceCents === "number" ? billing.priceCents : null;
+    const currentPrice = priceCents !== null
+      ? `$${(priceCents / 100).toLocaleString()}${planKey === "lifetime-pro" ? " once" : planKey && planKey.endsWith("-annual") ? "/yr" : "/mo"}`
+      : `$${plan === "trial" ? "0" : PLANS[plan].monthly}/mo`;
+    const trialing = billing.status === "trialing";
+    const trialEndLabel = trialing && u.trialEnds
+      ? new Date(u.trialEnds).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+      : null;
     const daysLeft = AJStore.trialDaysLeft();
     const live = AJStore.getMode() === "live";
     const billingLive = live && AJApi.billingEnabled();
@@ -454,8 +471,9 @@ const AJViewsSettings = (() => {
       <div class="card settings-card">
         <h2>${icon("dollar", 15)} Current plan</h2>
         <div class="billing-current">
-          <div><strong>${PLANS[plan].label}</strong> — $${plan === "trial" ? "0" : PLANS[plan].monthly}/mo
-            ${plan === "trial" && !AJStore.isTrialExpired() ? `<span class="muted">· ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span>` : ""}
+          <div><strong>${currentLabel}</strong> — ${currentPrice}
+            ${trialing ? `<span class="pill pill-green">Trialing</span>${trialEndLabel ? ` <span class="muted">· trial ends ${trialEndLabel}, then ${currentPrice}</span>` : ""}` : ""}
+            ${plan === "trial" && !trialing && !AJStore.isTrialExpired() ? `<span class="muted">· ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span>` : ""}
             ${AJStore.isTrialExpired() ? '<span class="pill pill-red">Trial ended</span>' : ""}</div>
           <span class="muted small">${live
             ? (billingLive
