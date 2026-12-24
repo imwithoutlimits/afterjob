@@ -1,11 +1,8 @@
 /* ============================================================
    AfterJob — Leads, Posts, and "text a review request" views.
-   Loaded after app.js. It (1) registers #/app/leads and
-   #/app/posts, (2) adds those two items to the app nav, and
-   (3) appends the "Text a review request" card to the existing
-   Request page — all without editing app.js / views-inbox.js,
-   so the diff against the inbox code stays tiny. Fold into
-   AJShell directly when convenient.
+   Loaded after app.js. Registers #/app/leads and #/app/posts,
+   injects nav links into AJShell, and mounts the "Text a review
+   request" card on #/app/request.
    ============================================================ */
 
 const AJViewsLeadSaver = (() => {
@@ -19,13 +16,13 @@ const AJViewsLeadSaver = (() => {
   ];
   const LEAD_STATUS = {
     engaged: ["Texting", "pill-amber"], qualified: ["Details captured", "pill-green"], handoff: ["Needs a call", "pill-amber"],
-    booked: ["Booked", "pill-green"], completed: ["Job done", "pill-green"], lost: ["Lost", ""], opted_out: ["Opted out", "pill-red"],
+    booked: ["Booked", "pill-green"], completed: ["Job done", "pill-green"], lost: ["Lost", "pill-neutral"], opted_out: ["Opted out", "pill-red"],
   };
   const REQ_STATUS = {
     scheduled: ["Scheduled", "pill-amber"], sending: ["Sending", "pill-amber"], sent: ["Sent", "pill-green"],
-    failed: ["Failed", "pill-red"], skipped: ["Skipped", ""], opted_out: ["Opted out", "pill-red"],
+    failed: ["Failed", "pill-red"], skipped: ["Skipped", "pill-neutral"], opted_out: ["Opted out", "pill-red"],
   };
-  const pill = (map, k) => { const [t, c] = map[k] || [k, ""]; return `<span class="pill ${c}">${esc(t)}</span>`; };
+  const pill = (map, k) => { const [t, c] = map[k] || [k, "pill-neutral"]; return `<span class="pill ${c}">${esc(t)}</span>`; };
   const fmtPhone = (p) => { const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(p || ""); return m ? `(${m[1]}) ${m[2]}-${m[3]}` : esc(p || ""); };
   const fail = (e) => toast({ kind: "error", title: "Something went wrong", body: (e && e.message) || "Try again." });
   let timer = null;
@@ -44,12 +41,12 @@ const AJViewsLeadSaver = (() => {
     const zone = (z) => `<option value="${z[0]}" ${a.timezone === z[0] ? "selected" : ""}>${z[1]}</option>`;
     return `
       <div class="card ls-card">
-        <h2>${icon("zap", 15)} Lead Saver &amp; review texts</h2>
+        <h2>${icon("zap", 15)} Lead Saver & review texts</h2>
         <p class="muted small">Missed calls get an instant text back. After a job, customers get a Google review request. Both use your AfterJob line.</p>
         <div class="ls-stats">
-          <div><strong>${stats.leads30}</strong><span>missed-call leads (30d)</span></div>
-          <div><strong>${stats.qualified30}</strong><span>with details captured</span></div>
-          <div><strong>${stats.requestsSent30}</strong><span>review requests sent</span></div>
+          <div><strong class="tabular">${Number(stats.leads30 || 0)}</strong><span>missed-call leads (30d)</span></div>
+          <div><strong class="tabular">${Number(stats.qualified30 || 0)}</strong><span>with details captured</span></div>
+          <div><strong class="tabular">${Number(stats.requestsSent30 || 0)}</strong><span>review requests sent</span></div>
         </div>
         <div class="field"><label class="field-label">Your AfterJob line</label>${line}
           <div class="field-hint">Set your phone's "no answer / busy" call forwarding to this number. Customers keep calling your normal number.</div></div>
@@ -78,7 +75,7 @@ const AJViewsLeadSaver = (() => {
         <div class="ls-lead-head">
           <div><strong>${title}</strong>${l.urgency === "emergency" ? ' <span class="pill pill-red">Urgent</span>' : ""}
             <div class="ls-lead-detail">${detail}</div></div>
-          <div class="ls-lead-meta">${pill(LEAD_STATUS, l.status)}<span class="muted small">${esc(relTime(l.createdAt))}</span></div>
+          <div class="ls-lead-meta">${pill(LEAD_STATUS, l.status)}<span class="muted small tabular">${esc(relTime(l.createdAt))}</span></div>
         </div>
         <div class="ls-lead-actions">
           <a class="btn btn-secondary btn-sm" href="tel:${esc(l.phone)}">${icon("phone", 13)} Call</a>
@@ -134,7 +131,7 @@ const AJViewsLeadSaver = (() => {
           host.innerHTML = d.leads.length ? d.leads.map(leadRow).join("")
             : `<div class="card empty-state"><h3>No leads yet</h3><p>When a call goes unanswered it will show up here within seconds.</p></div>`;
           openIds.forEach((id) => { const el = host.querySelector(`[data-lead="${CSS.escape(id)}"] [data-act="thread"]`); if (el) el.click(); });
-        } catch (e) { /* keep the previous list on a transient error */ }
+        } catch (e) { /* keep previous list on transient error */ }
       };
       root.addEventListener("click", async (ev) => {
         const btn = ev.target.closest("[data-act]");
@@ -176,7 +173,7 @@ const AJViewsLeadSaver = (() => {
         ? `<button type="button" class="btn btn-primary btn-sm" data-act="copy">${icon("copy", 13)} Copy post</button>
            <button type="button" class="btn btn-secondary btn-sm" data-act="posted">I posted it</button>
            ${p.error ? `<span class="muted small">Couldn't auto-post (${esc(p.error)}).</span>` : ""}`
-        : `<button type="button" class="btn btn-primary btn-sm" data-act="approve">${gbp.posting && gbp.connected ? "Approve &amp; post" : "Approve"}</button>`;
+        : `<button type="button" class="btn btn-primary btn-sm" data-act="approve">${gbp.posting && gbp.connected ? "Approve & post" : "Approve"}</button>`;
     return `
       <div class="card ls-post" data-post="${esc(p.id)}">
         <div class="ls-lead-head"><strong>${esc(KIND[p.kind] || "Post")}</strong>${pill({ draft: ["Draft", "pill-amber"], approved: ["Approved", "pill-green"], posted: ["Posted", "pill-green"] }, p.status)}</div>
@@ -285,22 +282,24 @@ const AJViewsLeadSaver = (() => {
 
   /* ---------------- shell extension ---------------- */
   const baseShell = window.AJShell;
-  window.AJShell = function (active, contentHtml) {
-    const live = AJLead.live();
-    let content = contentHtml;
-    if (live && active === "request") {
-      content = content
-        .replace("no automated texts go out from AfterJob in the MVP.", "or let AfterJob text it for you below.")
-        .replace(/(<div class="card request-card">\s*<h2>Suggested messages)/, requestCardHtml() + "$1");
-    }
-    let html = baseShell(active, content);
-    if (live) {
-      const nav = (id, href, ic, label) => `<a class="nav-item ${active === id ? "active" : ""}" href="#/${href}">${icon(ic, 17)} <span>${label}</span></a>`;
-      html = html.replace(/<a class="nav-item[^"]*" href="#\/app\/settings">/g,
-        (m) => nav("leads", "app/leads", "phone", "Leads") + nav("posts", "app/posts", "sparkles", "Posts") + m);
-    }
-    return html;
-  };
+  if (typeof baseShell === "function") {
+    window.AJShell = function (active, contentHtml) {
+      const live = AJLead.live();
+      let content = contentHtml;
+      if (live && active === "request") {
+        content = content
+          .replace("no automated texts go out from AfterJob in the MVP.", "or let AfterJob text it for you below.")
+          .replace(/(<div class="card request-card">\s*<h2>Suggested messages)/, requestCardHtml() + "$1");
+      }
+      let html = baseShell(active, content);
+      if (live) {
+        const nav = (id, href, ic, label) => `<a class="nav-item ${active === id ? "active" : ""}" href="#/${href}">${icon(ic, 17)} <span>${label}</span></a>`;
+        html = html.replace(/<a class="nav-item[^"]*" href="#\/app\/settings">/g,
+          (m) => nav("leads", "app/leads", "phone", "Leads") + nav("posts", "app/posts", "sparkles", "Posts") + m);
+      }
+      return html;
+    };
+  }
 
   AJRouter.register("app/leads", leads);
   AJRouter.register("app/posts", posts);
