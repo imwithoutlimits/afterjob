@@ -28,6 +28,7 @@ const AJViewsPublic = (() => {
             <a href="#industries" class="pub-hide-sm">Industries</a>
             <a href="#how" class="pub-hide-sm">How it works</a>
             <a href="#pricing" class="pub-hide-sm">Pricing</a>
+            <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle light and dark theme">${icon("moon",16)}</button>
             <a href="#/login">Log in</a>
             <a href="#/signup" class="btn btn-primary btn-sm pub-cta">Start free 14-day trial</a>
           </nav>
@@ -36,11 +37,28 @@ const AJViewsPublic = (() => {
   }
 
   function publicFooter() {
+    const year = new Date().getFullYear();
     return `
       <footer class="pub-footer">
-        <div class="container footer-inner">
-          <span>© 2026 AfterJob — the review inbox for local businesses</span>
-          <span class="footer-links"><a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a></span>
+        <div class="footer-grid">
+          <div class="footer-col">
+            <a class="brand" href="#/">${logo()}<span class="brand-name">AfterJob</span></a>
+            <p class="footer-tag">The review inbox for local businesses. AI drafts the reply — you approve every post. Nothing auto-posts, ever.</p>
+          </div>
+          <nav class="footer-col" aria-label="Product"><h4>Product</h4>
+            <a href="#/">Home</a><a href="#/signup">Pricing &amp; plans</a><a href="#/demo">Live demo</a>
+          </nav>
+          <nav class="footer-col" aria-label="Account"><h4>Account</h4>
+            <a href="#/login">Log in</a><a href="#/signup">Start free trial</a><a href="#/app/inbox">Review inbox</a>
+          </nav>
+          <nav class="footer-col" aria-label="Legal and contact"><h4>Legal</h4>
+            <a href="#/privacy">Privacy policy</a><a href="#/terms">Terms of service</a>
+            <a href="mailto:buildingsaasapps@gmail.com">Contact support</a>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <span>© ${year} AfterJob · FreshBread Publishing. All rights reserved.</span>
+          <span>Payments by Creem, merchant of record.</span>
         </div>
       </footer>`;
   }
@@ -80,7 +98,7 @@ const AJViewsPublic = (() => {
   const MOON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
   const CHEV_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
 
-  function grokScenario(scenario, ind, draftIndex) {
+  function grokScenario(scenario, ind, draftIndex, demo = {}) {
     const first = ind.customer.split(" ")[0];
     if (scenario.id === "missed-call") {
       return `
@@ -121,7 +139,7 @@ const AJViewsPublic = (() => {
         </div>`;
     }
     if (scenario.id === "bad-review") {
-      const draft = GROK_DRAFTS[draftIndex % GROK_DRAFTS.length](ind, first);
+      const draft = demo.editedDraft || GROK_DRAFTS[draftIndex % GROK_DRAFTS.length](ind, first);
       return `
         <div class="demo-panels">
           <div class="demo-panel">
@@ -135,15 +153,20 @@ const AJViewsPublic = (() => {
             </div>
           </div>
           <div class="demo-panel">
-            <div class="text-xs text-tertiary mb-2 mono flex items-center gap-2">AI DRAFT · <span class="chip chip-draft">Workers AI</span> · &lt;120 words · policy-safe</div>
+            <div class="demo-meta-line"><span>AI DRAFT</span><span class="chip chip-draft">Workers AI</span><span>&lt;120 words</span><span class="demo-meta-safe">policy-safe</span></div>
             <div class="card demo-card">
-              <p class="text-sm demo-draft-text" style="line-height:1.55">${draft}</p>
+              ${demo.editing ? `<textarea class="demo-edit-area" rows="5" aria-label="Edit reply draft">${esc(draft)}</textarea>
               <div class="flex gap-2 mt-4 flex-wrap">
-                <button type="button" class="btn btn-primary btn-sm" data-demo-action="approve">One-tap Approve</button>
+                <button type="button" class="btn btn-primary btn-sm" data-demo-action="save-edit">Save edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-demo-action="cancel-edit">Cancel</button>
+              </div>` : `<p class="text-sm demo-draft-text" style="line-height:1.55">${esc(draft)}</p>
+              <div class="flex gap-2 mt-4 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm" data-demo-action="approve" ${demo.approved ? "disabled" : ""}>${demo.approved ? "✓ Approved (demo)" : "One-tap Approve"}</button>
                 <button type="button" class="btn btn-secondary btn-sm" data-demo-action="edit">Edit</button>
                 <button type="button" class="btn btn-ghost btn-sm" data-demo-action="regenerate">Regenerate</button>
-              </div>
-              <p class="text-xs text-tertiary mt-3">Nothing posts until you approve. No invented refunds.</p>
+                ${demo.approved ? `<button type="button" class="btn btn-ghost btn-sm" data-demo-action="undo-approve">Undo</button>` : ""}
+              </div>`}
+              <p class="text-xs text-tertiary mt-3">${demo.approved ? "Approved in this demo — in the app, this is the tap that posts. Undo to try again." : "Nothing posts until you approve. No invented refunds."}</p>
             </div>
           </div>
         </div>`;
@@ -156,17 +179,21 @@ const AJViewsPublic = (() => {
             <div class="font-semibold mb-1">${ind.customer} · ${ind.job}</div>
             <p class="text-sm text-secondary mb-3">Completed yesterday. 60-day dedupe clear. Quiet hours respected (send after 9am local).</p>
             <div class="banner banner-info" style="margin:0">Suggested SMS: "Thanks again for choosing us for your ${ind.job}. If you're happy with the work, a quick Google review helps a lot: [link]"</div>
-            <button type="button" class="btn btn-primary btn-sm mt-3 w-full" data-demo-action="approve-request">Approve &amp; queue send</button>
+            <button type="button" class="btn btn-primary btn-sm mt-3 w-full" data-demo-action="approve-request" ${demo.requestQueued ? "disabled" : ""}>${demo.requestQueued ? "✓ Queued — sends after 9am (demo)" : "Approve &amp; queue send"}</button>
           </div>
         </div>
         <div class="demo-panel">
           <div class="text-xs text-tertiary mb-2 mono">WEEKLY GBP DRAFT · AWAITING APPROVAL</div>
           <div class="card demo-card">
-            <p class="text-sm" style="line-height:1.55">This week our team completed several ${ind.job} jobs across ${ind.city}. Grateful for the trust local homeowners place in us. Questions about ${ind.label.toLowerCase()}? We're here.</p>
+            ${demo.editingGbp ? `<textarea class="demo-edit-area" rows="4" aria-label="Edit GBP post">${esc(demo.editedGbp || `This week our team completed several ${ind.job} jobs across ${ind.city}. Grateful for the trust local homeowners place in us. Questions about ${ind.label.toLowerCase()}? We're here.`)}</textarea>
             <div class="flex gap-2 mt-4 flex-wrap">
-              <button type="button" class="btn btn-primary btn-sm" data-demo-action="approve-gbp">Approve post</button>
+              <button type="button" class="btn btn-primary btn-sm" data-demo-action="save-gbp">Save edit</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-demo-action="cancel-gbp">Cancel</button>
+            </div>` : `<p class="text-sm" style="line-height:1.55">${esc(demo.editedGbp || `This week our team completed several ${ind.job} jobs across ${ind.city}. Grateful for the trust local homeowners place in us. Questions about ${ind.label.toLowerCase()}? We're here.`)}</p>
+            <div class="flex gap-2 mt-4 flex-wrap">
+              <button type="button" class="btn btn-primary btn-sm" data-demo-action="approve-gbp" ${demo.gbpApproved ? "disabled" : ""}>${demo.gbpApproved ? "✓ Approved (demo)" : "Approve post"}</button>
               <button type="button" class="btn btn-secondary btn-sm" data-demo-action="edit-gbp">Edit</button>
-            </div>
+            </div>`}
             <p class="text-xs text-tertiary mt-3">Drafts wait for your approval — approve-and-copy into Google until API posting lands.</p>
           </div>
         </div>
@@ -175,7 +202,7 @@ const AJViewsPublic = (() => {
 
   function landing() {
     const check = icon("check", 15);
-    const state = { industry: GROK_INDUSTRIES[0], scenario: GROK_SCENARIOS[0], draftIndex: 0 };
+    const state = { industry: GROK_INDUSTRIES[0], scenario: GROK_SCENARIOS[0], draftIndex: 0, demo: {} };
     const bento = [
       { icon: "inbox", title: "Review Inbox", body: "Every Google review in one place, with instant negative alerts. AI draft badge shows Workers AI or offline template." },
       { icon: "phone", title: "Lead Saver", body: "Missed calls become structured SMS conversations. Qualify job scope automatically. Owner sees a clear lead card — never a voicemail black hole. (Growth)" },
@@ -389,12 +416,14 @@ const AJViewsPublic = (() => {
         <div class="footer-inner">
           <div class="footer-brand flex items-center gap-2"><img src="assets/icon.svg" width="24" height="24" alt="" /><span class="brand-text">AfterJob</span></div>
           <div class="footer-links">
+            <a href="#/signup">Pricing</a>
             <a href="#/privacy">Privacy</a>
             <a href="#/terms">Terms</a>
+            <a href="mailto:buildingsaasapps@gmail.com">Contact</a>
             <a href="#/login">Log in</a>
             <a href="#/signup">Start trial</a>
           </div>
-          <p class="footer-copy">© ${new Date().getFullYear()} AfterJob — the review inbox for local businesses. Nothing auto-posts, ever.</p>
+          <p class="footer-copy">© ${new Date().getFullYear()} AfterJob · FreshBread Publishing. All rights reserved. Nothing auto-posts, ever.</p>
         </div>
       </footer>
     </div>`;
@@ -437,7 +466,7 @@ const AJViewsPublic = (() => {
         const updateDemo = () => {
           const stage = scope.querySelector("#demo-stage");
           const status = scope.querySelector("#demo-status");
-          if (stage) stage.innerHTML = grokScenario(state.scenario, state.industry, state.draftIndex);
+          if (stage) stage.innerHTML = grokScenario(state.scenario, state.industry, state.draftIndex, state.demo);
           if (status) status.textContent = `Scenario: ${state.scenario.title} · Industry: ${state.industry.label}`;
           scope.querySelectorAll(".industry-pill").forEach((p) => p.classList.toggle("active", p.dataset.industry === state.industry.id));
           scope.querySelectorAll("[data-scenario]").forEach((b) => {
@@ -448,12 +477,12 @@ const AJViewsPublic = (() => {
         };
         scope.querySelectorAll("[data-scenario]").forEach((btn) => btn.addEventListener("click", () => {
           state.scenario = GROK_SCENARIOS.find((s) => s.id === btn.dataset.scenario) || GROK_SCENARIOS[0];
-          state.draftIndex = 0;
+          state.draftIndex = 0; state.demo = {};
           updateDemo();
         }));
         scope.querySelectorAll(".industry-pill").forEach((pill) => pill.addEventListener("click", () => {
           const ind = GROK_INDUSTRIES.find((i) => i.id === pill.dataset.industry);
-          if (ind) { state.industry = ind; state.draftIndex = 0; updateDemo(); }
+          if (ind) { state.industry = ind; state.draftIndex = 0; state.demo = {}; updateDemo(); }
         }));
         const marquee = scope.querySelector(".industry-marquee-wrap");
         if (marquee) {
@@ -466,11 +495,18 @@ const AJViewsPublic = (() => {
           const btn = e.target.closest("[data-demo-action]");
           if (!btn) return;
           const action = btn.dataset.demoAction;
-          if (action === "approve") toast("Reply approved (demo)", "In the app this posts only after your tap — nothing auto-sent.");
-          else if (action === "regenerate") { state.draftIndex += 1; updateDemo(); toast("Draft regenerated (demo)", "Still requires your approval."); }
-          else if (action === "edit" || action === "edit-gbp") toast("Edit in the app (demo)", "The composer opens with this draft loaded.");
-          else if (action === "approve-request") toast("Review request queued (demo)", "Sends after quiet hours · 60-day dedupe applied.");
-          else if (action === "approve-gbp") toast("GBP post approved (demo)", "Publishes only after this explicit approval.");
+          const d = state.demo;
+          if (action === "approve") { d.approved = true; updateDemo(); toast("Reply approved (demo)", "In the app this posts only after your tap — nothing auto-sent."); }
+          else if (action === "undo-approve") { d.approved = false; updateDemo(); }
+          else if (action === "regenerate") { state.draftIndex += 1; d.editedDraft = null; d.approved = false; d.editing = false; updateDemo(); toast("Draft regenerated (demo)", "Still requires your approval."); }
+          else if (action === "edit") { d.editing = true; updateDemo(); const ta = scope.querySelector(".demo-edit-area"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+          else if (action === "save-edit") { const ta = scope.querySelector(".demo-edit-area"); d.editedDraft = ta ? ta.value.trim() : d.editedDraft; d.editing = false; d.approved = false; updateDemo(); toast("Edit saved (demo)", "Your wording — approve when ready."); }
+          else if (action === "cancel-edit") { d.editing = false; updateDemo(); }
+          else if (action === "approve-request") { d.requestQueued = true; updateDemo(); toast("Review request queued (demo)", "Sends after quiet hours · 60-day dedupe applied."); }
+          else if (action === "approve-gbp") { d.gbpApproved = true; updateDemo(); toast("GBP post approved (demo)", "Publishes only after this explicit approval."); }
+          else if (action === "edit-gbp") { d.editingGbp = true; updateDemo(); const ta = scope.querySelector(".demo-edit-area"); if (ta) ta.focus(); }
+          else if (action === "save-gbp") { const ta = scope.querySelector(".demo-edit-area"); d.editedGbp = ta ? ta.value.trim() : d.editedGbp; d.editingGbp = false; d.gbpApproved = false; updateDemo(); toast("Edit saved (demo)", "Approve when ready."); }
+          else if (action === "cancel-gbp") { d.editingGbp = false; updateDemo(); }
         });
 
         /* FAQ */
@@ -566,6 +602,7 @@ const AJViewsPublic = (() => {
             ${isSignup ? `Already have an account? <a href="#/login">Log in</a>` : `New to AfterJob? <a href="#/signup">Start free 14-day trial</a>`}
             ${AJStore.isDemoForced() ? ` · <a href="#/exit-demo" id="exit-demo-link">Exit demo</a>` : ""}
           </p>
+          ${isSignup ? `<p class="field-hint" style="text-align:center;margin-top:12px">By creating an account you agree to our <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy policy</a>.</p>` : ""}
           ${live
             ? `<p class="demo-note">Live app — accounts and data are stored securely on Cloudflare. Prefer to look around first? <a href="#/demo">Open the demo</a> (no account, local data).</p>`
             : `<p class="demo-note">Demo mode: any email and a ${live ? 8 : 6}+ character password work. All data stays in this browser — nothing is sent anywhere.</p>`}
@@ -583,7 +620,6 @@ const AJViewsPublic = (() => {
           errEl.hidden = false;
         };
         const btn = form.querySelector('button[type="submit"]');
-
         const passInput = root.querySelector("#f-pass");
         const passToggle = root.querySelector("#f-pass-toggle");
         if (passInput && passToggle) {
@@ -903,26 +939,71 @@ const AJViewsPublic = (() => {
 
   function legal(kind) {
     const isPrivacy = kind === "privacy";
+    const contact = `<a href="mailto:buildingsaasapps@gmail.com">buildingsaasapps@gmail.com</a>`;
+    const body = isPrivacy ? `
+      <h2>Who we are</h2>
+      <p>AfterJob is operated by FreshBread Publishing. This policy explains what data AfterJob processes, why, and the control you keep over it. Questions: ${contact}.</p>
+      <h2>What we process</h2>
+      <ul>
+        <li><strong>Account data</strong> — your name, email, business name, industry and location, and your notification preferences.</li>
+        <li><strong>Review data</strong> — Google reviews for the business location you connect or enter, the AI-drafted replies, and the replies you approve.</li>
+        <li><strong>Review-request data</strong> — the review link and QR code for your location, and any request messages you choose to send.</li>
+        <li><strong>Lead Saver data (Growth / add-on)</strong> — missed-call numbers, text-message conversations and lead details, where that feature is enabled for your account.</li>
+        <li><strong>Billing data</strong> — your plan and subscription status. Payments run through Creem as merchant of record; we never see or store your card details.</li>
+      </ul>
+      <h2>Why we process it</h2>
+      <p>Only to run the service: show your reviews in one inbox, draft replies for your approval, alert you to new (especially negative) reviews, help you request more reviews, and — where enabled — text back missed calls. Reviews are processed to provide the service; that is the whole job.</p>
+      <h2>AI drafts, human approval</h2>
+      <p>Reply drafts are generated with AI from the review text and your business details. Nothing is ever posted publicly without your explicit approval action. You can edit every draft before approving it.</p>
+      <h2>What we never do</h2>
+      <ul>
+        <li>Never post a public reply without your approval.</li>
+        <li>Never sell your data or your customers' data.</li>
+        <li>Never email or text your customers except messages you initiate through the product (for example a review request or a missed-call text-back you enabled).</li>
+        <li>Never gate reviews — review requests go to every customer equally, in line with Google's policies.</li>
+      </ul>
+      <h2>Service providers</h2>
+      <p>We use a small set of processors to run AfterJob: Cloudflare (hosting and database), Creem (payments and invoicing), an AI provider for reply drafts, and — only where Lead Saver is enabled — a telephony/SMS provider. Each receives only the data needed for its job.</p>
+      <h2>Retention and deletion</h2>
+      <p>Your data is kept while your account is active. To delete your account and personal data, or to export what we hold, email ${contact} from your account email and we will action it and confirm. Disconnecting Google stops new review sync; already-imported history stays read-only until you ask us to delete it.</p>
+      <h2>Your choices</h2>
+      <p>You can update your business details and notification preferences in Settings at any time, disconnect integrations, cancel your subscription, and request access, correction or deletion of your personal data via ${contact}.</p>
+      <h2>Changes</h2>
+      <p>If this policy changes materially, we will update this page and the date above; continued use after a change means you accept the updated policy.</p>`
+    : `
+      <h2>The service</h2>
+      <p>AfterJob is a review inbox for single-location local businesses of any trade: it brings your Google reviews into one place, drafts replies with AI, and posts only what you approve. It also provides review-request links/QR codes and, on Growth or as a founding add-on, Lead Saver missed-call text-back. One account covers one business location unless your plan says otherwise.</p>
+      <h2>Human approval, always</h2>
+      <p>AfterJob never auto-posts a review reply. Every public reply requires your explicit approval, and you remain responsible for the content you approve. Where Google API posting is not yet enabled for your account, the flow is approve-and-copy into Google — the value (draft ready, nothing unanswered) is the same.</p>
+      <h2>Plans and billing</h2>
+      <p><strong>Regular plans:</strong> Starter $49/month, Pro $99/month, Growth $199/month; annual billing includes 2 months free ($490/$990/$1,990 per year). Regular plans start with a 14-day trial with full feature access: a payment card is required to start, no charge is made for 14 days, and you may cancel anytime before day 14 to avoid any charge.</p>
+      <p><strong>Founding plans:</strong> Founding Starter $29/month and Founding Pro $49/month, locked for life while you stay subscribed, plus an optional $999 lifetime Pro (10 spots) covering the review suite for one location on a fair-use basis; Growth telephony is a founding add-on, not included in lifetime. Founding plans have <strong>no free trial</strong> — the first charge is made today at checkout; the discount is the deal.</p>
+      <p><strong>Price rise:</strong> launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life.</p>
+      <p><strong>Money-back guarantee:</strong> all plans, including founding — if you are not satisfied within 30 days of your first charge, contact us for a refund of that charge.</p>
+      <p>Payments and invoicing run through Creem (creem.io) as merchant of record. Cancel any time; access continues to the end of the paid period. Founding locked rates end if the subscription lapses.</p>
+      <h2>Acceptable use</h2>
+      <ul>
+        <li>Use AfterJob only for locations you own or manage.</li>
+        <li>Replies and review requests must comply with Google's policies — no fake reviews, no review gating, no spam, no incentives for positive reviews.</li>
+        <li>Lead Saver texting must comply with applicable messaging law and consent rules; you are responsible for the numbers you text.</li>
+        <li>Do not misuse the service (scraping, reselling access, or interfering with other accounts).</li>
+      </ul>
+      <h2>Availability and limits</h2>
+      <p>We work to keep AfterJob available and accurate, but AI drafts can be wrong — that is why your approval is required. Google, Creem and telephony providers control their own services; features that depend on their approvals (such as Google API sync/posting) may arrive as upgrades rather than at signup. To the extent permitted by law, our liability is limited to the fees you paid in the 3 months before a claim.</p>
+      <h2>Cancellation and deletion</h2>
+      <p>Cancel in Settings or via ${contact}; access runs to the end of the paid period. To delete your account and data, email ${contact} from your account email.</p>
+      <h2>Contact</h2>
+      <p>AfterJob · FreshBread Publishing — ${contact}. If these terms change materially, we will update this page and the date above.</p>`;
     const html = `
       ${publicNav()}
       <main class="legal-main">
         <div class="container legal-wrap">
-          <h1>${isPrivacy ? "Privacy policy" : "Terms of service"}</h1>
-          <p class="muted">Plain-language version. Replace with reviewed legal copy before launch.</p>
-          ${isPrivacy ? `
-            <h2>What we process</h2>
-            <p>AfterJob connects to your Google Business Profile to read reviews and post the replies you approve. We store your account details, business profile (name, industry, location), reviews, drafts and notification preferences for the sole purpose of providing the service. Reviews are processed to provide the service — that is the whole job. Payments are handled by Creem (merchant of record); we never see your card details.</p>
-            <h2>What we never do</h2>
-            <p>We never post a public reply without an explicit approval action from you — in the app or from a push notification. We do not sell your data, and we do not email your customers.</p>
-            <h2>Deleting your account</h2>
-            <p>Deleting your account removes your personal data and severs the Google connection. Disconnected history stays read-only until deletion.</p>` : `
-            <h2>The service</h2>
-            <p>AfterJob is a review inbox for single-location local businesses of any trade: it pulls Google reviews, drafts replies with AI, and posts only what you approve. One account covers one business location.</p>
-            <h2>Plans and billing</h2>
-            <p>Trial (regular plans only): 14 days with full feature access. A payment card is required to start the trial; no charge is made for 14 days, and you may cancel anytime before day 14 to avoid any charge. Founding plans (Founding Starter $29/month, Founding Pro $49/month, and the $999 lifetime) have no free trial: the first charge is made today at checkout. Money-back guarantee (all plans, including founding): if you are not satisfied within 30 days of your first charge, contact us for a refund of that charge. Launch prices: Starter $49/month, Pro $99/month, Growth $199/month. Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Annual billing includes 2 months free ($490/$990/$1,990 per year). Founding 20: Starter $29 / Pro $49 locked for life while subscribed; $999 lifetime covers the review suite (Starter + Pro features) for one location, fair-use, Growth telephony excluded. Payments and invoicing run through Creem (creem.io) as merchant of record; cancel any time and access continues to the end of the paid period.</p>
-            <h2>Acceptable use</h2>
-            <p>Use AfterJob for locations you own or manage. Replies must comply with Google's policies — no spam, no fake engagement. The AI never posts without your approval, and you remain responsible for approved content.</p>`}
-          <p><a href="#/">← Back to home</a></p>
+          <article class="legal-card">
+            <h1>${isPrivacy ? "Privacy policy" : "Terms of service"}</h1>
+            <p class="legal-updated">Last updated 24 December 2026 · AfterJob · FreshBread Publishing</p>
+            ${body}
+            <p style="margin-top:28px"><a href="#/">← Back to home</a> · <a href="${isPrivacy ? "#/terms" : "#/privacy"}">${isPrivacy ? "Terms of service" : "Privacy policy"}</a></p>
+          </article>
         </div>
       </main>
       ${publicFooter()}`;

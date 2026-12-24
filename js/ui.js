@@ -53,6 +53,9 @@ const AJUI = (() => {
     dumbbell: '<path d="M6.5 6.5v11"/><path d="M3.5 9v6"/><path d="M17.5 6.5v11"/><path d="M20.5 9v6"/><line x1="6.5" y1="12" x2="17.5" y2="12"/>',
     utensils: '<path d="M4 2v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2"/><line x1="6" y1="11" x2="6" y2="22"/><path d="M18 2c-1.7 0-3 2-3 5s1.3 5 3 5v10"/>',
     store: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-3 3v0a3 3 0 0 1-3-3v0a3 3 0 0 1-3 3v0a3 3 0 0 1-3-3v0a3 3 0 0 1-3 3v0a3 3 0 0 1-3-3z"/><path d="M5 14v7h14v-7"/><path d="M9 21v-4h6v4"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+    "eye-off": '<path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a17.6 17.6 0 0 1-2.16 3.19M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
     plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
   };
   const FILLED = {
@@ -186,7 +189,13 @@ const AJUI = (() => {
     const host = toastHost();
     const el = document.createElement("div");
     el.className = `toast toast-${kind}`;
-    const t = typeof timeout === "number" ? timeout : (kind === "alert" ? 16000 : 6000);
+    const t = typeof timeout === "number" ? timeout : (kind === "alert" && actions.length ? 12000 : 3500);
+    // Dedupe: identical toast replaces the existing one (timer resets),
+    // never stacks. Max 2 visible — oldest is dismissed first.
+    const key = kind + "|" + (title || "") + "|" + (body || "");
+    host.querySelectorAll(".toast").forEach((n) => { if (n.dataset.toastKey === key) n.remove(); });
+    while (host.querySelectorAll(".toast").length >= 2) host.querySelector(".toast").remove();
+    el.dataset.toastKey = key;
 
     const actionsHtml = actions.length
       ? `<div class="toast-actions">${actions.map((a, i) =>

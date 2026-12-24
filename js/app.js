@@ -59,6 +59,7 @@ function AJShell(active, contentHtml) {
       <div class="app-main">
         <header class="topbar">
           <span class="topbar-title">${titles[active] || ""}</span>
+          <span class="topbar-actions"><button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle light and dark theme">${icon("moon",16)}</button></span>
           ${live ? "" : `
           <details class="demo-menu" id="demo-menu">
             <summary class="btn btn-ghost btn-sm" aria-label="Demo tools">${icon("wrench", 14)} Demo tools</summary>
@@ -71,6 +72,10 @@ function AJShell(active, contentHtml) {
         <main class="app-content">
           ${contentHtml}
         </main>
+        <footer class="app-footer">
+          <span>© ${new Date().getFullYear()} AfterJob · FreshBread Publishing</span>
+          <span><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/signup">Pricing</a><a href="mailto:buildingsaasapps@gmail.com">Contact</a></span>
+        </footer>
       </div>
       <nav class="bottom-nav" aria-label="App sections">
         ${navItem("inbox", "app/inbox", "inbox", "Inbox")}
@@ -403,7 +408,7 @@ async function bootLiveSession() {
   AJRouter.register("app/settings/:tab", (p) => AJViewsSettings.settings(p));
 
   AJRouter.onNotFound(() => ({
-    html: `<div class="empty-state"><h3>Page not found</h3><p><a class="btn btn-primary" href="#/">Back home</a></p></div>`,
+    html: `<main class="auth-main"><div class="container"><div class="empty-state"><h3>Page not found</h3><p>That page does not exist.</p><p><a class="btn btn-primary" href="#/">Back home</a> <a class="btn btn-secondary" href="#/login">Log in</a></p></div></div></main>`,
   }));
 
   /* ---- shell wiring after each render ---- */
@@ -424,6 +429,15 @@ async function bootLiveSession() {
     // manual review button (live mode, inbox page head)
     if (e.target.closest("#add-review-btn")) {
       AJDemo.addManual();
+      return;
+    }
+    // theme toggle (public nav + app topbar; landing has its own)
+    if (e.target.closest("[data-theme-toggle]")) {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("afterjob.theme", next); } catch (err) {}
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = next === "dark" ? "#09090B" : "#FAFAFA";
       return;
     }
     // sign out
