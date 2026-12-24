@@ -29,3 +29,6 @@ input,select,textarea{border-radius:10px!important;border-color:var(--line-stron
 .aj-nav-links.is-open{display:flex}
 .aj-theme-toggle{flex:none}
 @media(max-width:760px){.aj-nav-links.is-open{display:flex}}
+
+.draft-meta{display:inline-flex;align-items:center;padding:5px 8px;border:1px solid var(--line);border-radius:99px;background:var(--surface-2);font:9px var(--mono);color:var(--ink-2)}
+.draft-meta:has(+textarea){color:var(--good)}
