@@ -160,8 +160,64 @@
     s.innerHTML = `<div class="container"><h2 class="section-title">Questions before you start</h2>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`;
     foot.before(s);
   }
-  new MutationObserver(() => { leadFilters(); settingsTab(); faq(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
-  leadFilters(); settingsTab(); faq();
+  const BENTO = [
+    ["Review inbox", "Every review in one list, with the low ratings easy to find.", "All plans"],
+    ["Lead Saver", "A missed call gets a text back, and you get the job details.", "Growth"],
+    ["Review requests", "Ask customers for a review by text, with one reminder.", "Pro and Growth"],
+    ["Google post drafts", "A weekly draft that waits for your approval.", "Pro and Growth"],
+    ["Replies in your voice", "Set your tone once. Edit any draft before you approve it.", "All plans"],
+    ["Alert sounds", "Pick a tone in the app, and a different one for low ratings.", "All plans"],
+  ];
+  const ROWS = [["Review inbox and negative alerts",1],["AI reply drafts you approve",1],["Request link and QR code",1],["Basic analytics, 2 users",1],
+    ["Automated text review requests",2],["Weekly Google post drafts",2],["Monthly reputation report",2],
+    ["Missed-call text-back",3],["Leads inbox and owner summary",3],["Weekly leads recovered report",3]];
+  function sections() {
+    const ind = document.getElementById("industries");
+    if (ind && !document.querySelector(".aj-bento")) {
+      const s = document.createElement("section");
+      s.className = "section aj-bento";
+      s.innerHTML = `<div class="container"><h2 class="section-title">What AfterJob does between jobs</h2><div>${BENTO.map(([h, p, plan]) => `<article class="card"><h3>${h}</h3><p>${p}</p><small>${plan}</small></article>`).join("")}</div></div>`;
+      ind.before(s);
+    }
+    const grid = document.querySelector("#pricing .pricing-grid");
+    if (grid && !document.querySelector(".aj-compare")) {
+      const d = document.createElement("div");
+      d.className = "aj-compare card";
+      d.innerHTML = `<table><caption>Compare plans</caption><thead><tr><th scope="col">Feature</th><th scope="col">Starter</th><th scope="col">Pro</th><th scope="col">Growth</th></tr></thead><tbody>${ROWS.map(([f, min]) => `<tr><th scope="row">${f}</th>${[1, 2, 3].map((t) => `<td>${t >= min ? "Yes" : '<span class="muted">No</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      grid.after(d);
+    }
+    document.querySelectorAll("[data-launch-cycle]:not([aria-pressed])").forEach((b) => {
+      const sync = () => document.querySelectorAll("[data-launch-cycle]").forEach((x) => x.setAttribute("aria-pressed", x.classList.contains("chip-active")));
+      b.addEventListener("click", () => setTimeout(sync));
+      b.setAttribute("aria-pressed", b.classList.contains("chip-active"));
+    });
+    const legal = document.querySelector(".legal-wrap:not([data-aj])");
+    if (legal) {
+      legal.dataset.aj = "1";
+      const nav = document.createElement("nav");
+      nav.className = "aj-toc";
+      nav.setAttribute("aria-label", "On this page");
+      legal.querySelectorAll("h2").forEach((h) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = h.textContent;
+        b.onclick = () => { h.tabIndex = -1; h.focus(); h.scrollIntoView(); };
+        nav.appendChild(b);
+      });
+      legal.querySelector("h2")?.before(nav);
+    }
+  }
+  document.addEventListener("keydown", (e) => {
+    const box = [...document.querySelectorAll(".modal-overlay")].pop();
+    if (e.key !== "Tab" || !box) return;
+    const f = [...box.querySelectorAll("a[href],button,input,select,textarea")].filter((x) => !x.disabled && x.offsetParent);
+    if (!f.length) return;
+    const at = f.indexOf(document.activeElement);
+    if (at < 0 || (!e.shiftKey && at === f.length - 1) || (e.shiftKey && at === 0)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+  });
+  new MutationObserver(() => { leadFilters(); settingsTab(); faq(); sections(); }).observe(document.getElementById("app"), { childList: true, subtree: true });
+  leadFilters(); settingsTab(); faq(); sections();
   new MutationObserver(enhance).observe(document.getElementById("app"), { childList: true, subtree: true });
   enhance();
 })();

@@ -65,3 +65,29 @@ input:disabled,textarea:disabled,select:disabled,.ls-stats div,.ls-in,.link-box{
 .aj-faq details{border-bottom:1px solid var(--border);padding:14px 0}
 .aj-faq summary{cursor:pointer;font-weight:600}
 .aj-faq p{margin-top:8px;color:var(--ink-2)}
+.aj-bento .container>div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.aj-bento article{padding:22px;display:flex;flex-direction:column;gap:8px}
+.aj-bento article:nth-child(1),.aj-bento article:nth-child(2){grid-column:span 2}
+.aj-bento article:nth-child(2){grid-column:span 1;grid-row:span 2;background:var(--primary-soft)}
+.aj-bento small{margin-top:auto;color:var(--muted)}
+.billing-cycle:has([data-launch-cycle]){display:grid;grid-template-columns:1fr 1fr;position:relative;max-width:360px;margin-inline:auto;padding:3px;background:var(--sunk);border-radius:12px}
+.billing-cycle:has([data-launch-cycle])::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc(50% - 3px);background:var(--ink);border-radius:9px;transition:transform .3s var(--ease)}
+.billing-cycle:has([data-launch-cycle="annual"].chip-active)::before{transform:translateX(100%)}
+.billing-cycle [data-launch-cycle],.billing-cycle [data-launch-cycle]:hover{position:relative;background:none;border:0;color:var(--ink)}
+.billing-cycle [data-launch-cycle].chip-active{color:var(--bg)}
+.aj-compare{margin-top:16px;overflow-x:auto}
+.aj-compare table{width:100%;border-collapse:collapse;min-width:420px}
+.aj-compare caption{font:600 18px var(--display);padding:16px}
+.aj-compare th,.aj-compare td{padding:10px 14px;border-top:1px solid var(--border);text-align:center}
+.aj-compare tbody th{text-align:left;font-weight:500}
+.ob-wrap{max-width:640px}
+.ob-card{padding:clamp(20px,5vw,40px);border-radius:16px}
+.ob-card h1{font-size:28px}
+.ob-progress{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ob-step{border-top:3px solid var(--border);padding-top:8px}
+.ob-step.done,.ob-step.active{border-color:var(--primary)}
+.plan-pick.selected{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-ring)}
+.legal-wrap{max-width:68ch}
+.legal-wrap h2{margin-top:32px;padding-top:20px;border-top:1px solid var(--border);scroll-margin-top:80px}
+.aj-toc{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+@media(max-width:760px){.aj-bento .container>div{grid-template-columns:1fr}.aj-bento article:nth-child(n){grid-column:auto;grid-row:auto}}
