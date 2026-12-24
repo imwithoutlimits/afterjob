@@ -1,0 +1,101 @@
+/* AfterJob — design-system dropdown (2026-12-25)
+   Custom replacement for native <select> pickers. Grok tokens only
+   (css/grok-app.css): zinc/blue, Inter, 10px input radius, 14px card
+   radius, light + dark. Desktop popover, mobile bottom sheet. */
+
+.aj-dd-native { display: none !important; }
+
+.aj-dd-trigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; min-height: 44px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--r-input);
+  font-family: var(--font); font-size: 14px; font-weight: 500; text-align: left;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.aj-dd-trigger:hover:not(:disabled) { border-color: var(--muted); }
+.aj-dd-trigger:focus-visible, .aj-dd-trigger.is-open {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+.aj-dd-trigger:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+.aj-dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aj-dd-chevron { display: inline-flex; flex-shrink: 0; color: var(--muted); transition: transform .18s ease; }
+.aj-dd-trigger.is-open .aj-dd-chevron { transform: rotate(180deg); color: var(--primary); }
+/* compact contexts (e.g. Google posts generator row) */
+.ls-gen .aj-dd-trigger { width: auto; min-width: 168px; }
+
+.aj-dd-backdrop { display: none; }
+.aj-dd-panel {
+  position: fixed; z-index: 1200; display: flex; flex-direction: column;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: var(--r-card);
+  box-shadow: var(--shadow-lg); overflow: hidden;
+  font-family: var(--font);
+  animation: aj-dd-in .14s ease;
+}
+@keyframes aj-dd-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.aj-dd-panel.is-above { animation-name: aj-dd-in-up; }
+@keyframes aj-dd-in-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.aj-dd-sheet-handle { display: none; }
+
+.aj-dd-search { padding: 10px 10px 6px; border-bottom: 1px solid var(--border); }
+.aj-dd-search input {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--border-strong);
+  border-radius: var(--r-input); background: var(--surface-2); color: var(--ink);
+  font-family: var(--font); font-size: 14px;
+}
+.aj-dd-search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); background: var(--surface); }
+
+.aj-dd-options { overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.aj-dd-group {
+  padding: 10px 10px 4px; font-size: 11px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.aj-dd-option {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px; min-height: 42px; border: none; border-radius: 9px;
+  background: none; color: var(--ink-2);
+  font-family: var(--font); font-size: 14px; font-weight: 500; text-align: left;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.aj-dd-option:hover:not(:disabled), .aj-dd-option:focus-visible {
+  background: var(--surface-2); color: var(--ink); outline: none;
+}
+.aj-dd-option.is-selected { background: var(--primary-soft); color: var(--primary); font-weight: 650; }
+.aj-dd-option.is-selected:hover, .aj-dd-option.is-selected:focus-visible { background: var(--primary-soft); color: var(--primary); }
+.aj-dd-option:disabled { color: var(--muted); cursor: not-allowed; opacity: .55; }
+.aj-dd-option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aj-dd-check { display: inline-flex; flex-shrink: 0; width: 16px; color: var(--primary); }
+
+/* mobile: bottom sheet, never the phone OS picker */
+@media (max-width: 640px) {
+  .aj-dd-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 1199;
+    background: rgba(9, 9, 11, .55); animation: aj-dd-fade .16s ease;
+  }
+  @keyframes aj-dd-fade { from { opacity: 0; } to { opacity: 1; } }
+  .aj-dd-panel {
+    left: 0; right: 0; bottom: 0; top: auto; width: auto;
+    max-height: 72dvh; border-radius: 18px 18px 0 0; border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: aj-dd-sheet .22s cubic-bezier(.32, .72, .24, 1);
+  }
+  @keyframes aj-dd-sheet { from { transform: translateY(28px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .aj-dd-sheet-handle {
+    display: block; width: 40px; height: 4px; border-radius: 999px;
+    background: var(--border-strong); margin: 10px auto 4px; flex-shrink: 0;
+  }
+  .aj-dd-option { min-height: 48px; padding: 12px 12px; font-size: 15px; }
+  .ls-gen .aj-dd-trigger { width: 100%; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aj-dd-panel, .aj-dd-backdrop { animation: none; }
+  .aj-dd-chevron { transition: none; }
+}
+
+/* settings / horizontal tab bars: smooth, no visible scrollbar jump */
+.settings-tabs { scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.settings-tabs::-webkit-scrollbar { display: none; }
