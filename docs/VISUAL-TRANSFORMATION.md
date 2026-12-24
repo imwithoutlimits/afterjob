@@ -28,7 +28,7 @@
 | 15/min rate limit | Existing server limit and API flow are untouched. |
 | Google disconnected | Existing read-only banner and disabled composer remain intact. |
 | Trial expired | Existing soft-paywall guards remain intact. |
-| Push approve | Existing handler remains untouched; verify its audit event and live manual-post behavior before release. |
+| Push approve | Expired push approvals route to Billing; the handler rejects empty drafts and records successful approvals through the existing first-reply-approved event. Live approval is a manual-copy workflow, not direct Google posting. |
 | Demo/live parity | Existing health probe, forced-demo key and hash route remain; simulator never contacts a customer or Google. |
 | Pricing/founding | $49/$99/$199 monthly; $490/$990/$1,990 annual; two months free; card-upfront 14-day trial; 30-day guarantee; founding 20 copy retained. |
 | Reduced motion | prefers-reduced-motion removes travel and transitions. |
@@ -39,4 +39,4 @@
 
 No Cal.com source, assets, brand, copy, or scheduling semantics are reused. The design borrows only general principles of hierarchy, precision, restrained motion and accessible state transitions.
 
-Legacy billing strings still present in the existing billing implementation include Founding Starter $29/month, Founding Pro $49/month, a $999 lifetime review-suite offer, and “Founding Pro $49 locked — launch price $99”. The new public presentation explicitly identifies these as separate legacy offers and does not infer entitlement eligibility. Existing live Google OAuth, sync and reply posting remain subject to API access; Copy reply/manual publishing remains the honest fallback.
+Legacy billing strings still present in the existing billing implementation include Founding Starter $29/month, Founding Pro $49/month, “Founding Pro $49 locked — launch price $99”, and a $999 lifetime review-suite offer. Current launch tiers are Starter $49, Pro $99 and Growth $199 per month. The new public presentation explicitly identifies these as separate legacy offers and does not infer entitlement eligibility. Existing live Google OAuth, sync and reply posting remain subject to API access; Copy reply/manual publishing remains the honest fallback.
