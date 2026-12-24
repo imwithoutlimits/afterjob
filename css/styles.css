@@ -1556,3 +1556,167 @@ table { border-collapse: collapse; width: 100%; }
 @media (max-width: 639px) {
   .page-content { padding: var(--space-3); }
 }
+
+/* ========== Light-mode affordance & contrast fixes (v3) ========== */
+
+/* Stronger interactive surfaces in light mode */
+[data-theme="light"] .btn-secondary,
+:root:not([data-theme="dark"]) .btn-secondary {
+  border-color: color-mix(in srgb, #09090B 22%, transparent);
+  background: #FFFFFF;
+  color: #09090B;
+  box-shadow: 0 1px 2px color-mix(in srgb, #09090B 6%, transparent), inset 0 1px 0 #fff;
+}
+[data-theme="light"] .btn-secondary:hover:not(:disabled),
+:root:not([data-theme="dark"]) .btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, #09090B 36%, transparent);
+  background: #F4F4F5;
+}
+
+[data-theme="light"] .segmented,
+:root:not([data-theme="dark"]) .segmented {
+  background: #E4E4E7;
+  border: 1px solid color-mix(in srgb, #09090B 14%, transparent);
+  padding: 3px;
+}
+[data-theme="light"] .segmented-btn,
+:root:not([data-theme="dark"]) .segmented-btn {
+  color: #3F3F46;
+  font-weight: 600;
+}
+[data-theme="light"] .segmented-btn[aria-selected="true"],
+[data-theme="light"] .segmented-btn.active,
+:root:not([data-theme="dark"]) .segmented-btn[aria-selected="true"],
+:root:not([data-theme="dark"]) .segmented-btn.active {
+  color: #09090B;
+}
+[data-theme="light"] .segmented-indicator,
+:root:not([data-theme="dark"]) .segmented-indicator {
+  background: #FFFFFF;
+  border: 1px solid color-mix(in srgb, #09090B 12%, transparent);
+  box-shadow: 0 1px 3px color-mix(in srgb, #09090B 10%, transparent);
+}
+
+/* Industry pills — clear button affordance in light mode */
+[data-theme="light"] .industry-pill,
+:root:not([data-theme="dark"]) .industry-pill {
+  background: #FFFFFF;
+  border: 1.5px solid color-mix(in srgb, #09090B 18%, transparent);
+  color: #3F3F46;
+  box-shadow: 0 1px 2px color-mix(in srgb, #09090B 5%, transparent);
+}
+[data-theme="light"] .industry-pill:hover,
+:root:not([data-theme="dark"]) .industry-pill:hover {
+  border-color: color-mix(in srgb, #09090B 32%, transparent);
+  color: #09090B;
+  background: #FAFAFA;
+}
+[data-theme="light"] .industry-pill.active,
+:root:not([data-theme="dark"]) .industry-pill.active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px color-mix(in srgb, #2563EB 35%, transparent);
+}
+
+/* Scenario segmented on demo toolbar */
+[data-theme="light"] .demo-toolbar,
+:root:not([data-theme="dark"]) .demo-toolbar {
+  background: #F4F4F5;
+  border-bottom: 1px solid color-mix(in srgb, #09090B 10%, transparent);
+}
+
+/* Cards / demo workspace edge definition */
+[data-theme="light"] .demo-workspace,
+:root:not([data-theme="dark"]) .demo-workspace {
+  border: 1px solid color-mix(in srgb, #09090B 12%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, #09090B 8%, transparent);
+}
+[data-theme="light"] .card,
+[data-theme="light"] .demo-card,
+[data-theme="light"] .founding-card,
+[data-theme="light"] .pricing-card,
+[data-theme="light"] .bento-card,
+:root:not([data-theme="dark"]) .card,
+:root:not([data-theme="dark"]) .demo-card,
+:root:not([data-theme="dark"]) .founding-card,
+:root:not([data-theme="dark"]) .pricing-card,
+:root:not([data-theme="dark"]) .bento-card {
+  border-color: color-mix(in srgb, #09090B 12%, transparent);
+}
+
+/* Pricing period text */
+.price-period {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  letter-spacing: 0;
+}
+.price-sub {
+  font-size: 0.8125rem;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.chip-save {
+  height: 18px;
+  padding: 0 6px;
+  margin-left: 6px;
+  background: var(--success-muted);
+  color: var(--success);
+  font-size: 0.6875rem;
+}
+
+/* Founding center emphasis */
+.founding-card-center {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border-default));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--warning) 25%, transparent), var(--shadow-md);
+  transform: scale(1.02);
+  z-index: 1;
+}
+@media (max-width: 899px) {
+  .founding-card-center { transform: none; }
+}
+
+/* Brand icon */
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.brand-link .brand-text,
+.footer-brand .brand-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+/* Pricing toggle no side labels */
+.pricing-toggle-wrap {
+  justify-content: center;
+}
+.segmented-pricing {
+  min-width: 220px;
+}
+
+/* Scenario buttons: readable labels on narrow screens */
+.demo-toolbar .segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.demo-toolbar .segmented-btn {
+  white-space: normal;
+  line-height: 1.2;
+  height: auto;
+  min-height: 32px;
+  padding: 6px 12px;
+  text-align: center;
+}
+
+/* Public nav: logo + text alignment */
+.public-nav .brand-link {
+  gap: 8px;
+}
