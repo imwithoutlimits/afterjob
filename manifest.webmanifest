@@ -1,0 +1,10 @@
+{
+  "name": "AfterJob",
+  "short_name": "AfterJob",
+  "description": "Review inbox and missed-call Lead Saver for local businesses",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAFAFA",
+  "theme_color": "#2563EB",
+  "lang": "en"
+}
