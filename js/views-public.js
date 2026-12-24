@@ -138,6 +138,38 @@ const AJViewsPublic = (() => {
             <h2 class="section-title">Every review answered. Nothing posts without you.</h2>
             <p class="section-sub">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Nothing auto-posts — you approve every reply.</p>
             <p class="center"><span class="pill pill-green">30-day money-back guarantee</span> <span class="muted small">Regular plans: card required to start the 14-day trial, no charge for 14 days — cancel anytime before day 14 and pay nothing. Founding plans start today — no trial, guarantee applies.</span></p>
+            <h3 class="center" style="margin:8px 0 4px">Founding 20 — foundation offer</h3>
+            <p class="center muted small">20 founding spots (10 lifetime) because setup is personal and done-for-you. Locked for life while subscribed. <strong>No free trial on founding — charged today</strong>, covered by the 30-day money-back guarantee. Includes done-for-you setup, backlog cleanup (up to 25 drafts) and the private founding group.</p>
+            <div class="pricing-grid" style="margin-bottom:28px">
+              <div class="card price-card">
+                <div class="pill pill-green price-flag">Founding · 20 spots</div>
+                <h3>Founding Starter</h3>
+                <p class="muted small">Never miss or mishandle a review.</p>
+                <div class="price">$29<span>/mo locked for life</span></div>
+                <ul><li>Everything in Starter, at the founding rate</li><li>Done-for-you setup + backlog cleanup (up to 25 drafts)</li><li>Private founding group</li><li>No free trial — $29 charged today</li><li>30-day money-back guarantee</li></ul>
+                <button type="button" class="btn btn-secondary btn-block" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
+                <p class="muted small">Locked for life while subscribed · charged today · per location</p>
+              </div>
+              <div class="card price-card price-featured founding-lifetime-center">
+                <div class="pill pill-green price-flag">Best value — pay once · only 10 spots</div>
+                <h3>Founding Lifetime Pro</h3>
+                <p class="muted small">Pay once. Never pay for reviews again.</p>
+                <div class="price">$999<span> once</span></div>
+                <ul><li><strong>Founding Pro is $49/mo = $588 every year.</strong> Lifetime breaks even in about 20 months — then it is free, forever</li><li>Starter + Pro review suite, one location, fair-use, life of the product</li><li>Done-for-you setup + backlog cleanup (up to 25 drafts)</li><li>Private founding group</li><li>No free trial — $999 charged today</li><li>30-day money-back guarantee</li></ul>
+                <button type="button" class="btn btn-primary btn-block" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
+                <p class="muted small">10 spots only · Growth telephony is a founding add-on · charged today</p>
+              </div>
+              <div class="card price-card">
+                <div class="pill pill-green price-flag">Founding · most popular</div>
+                <h3>Founding Pro</h3>
+                <p class="muted small">Get more reviews, consistently.</p>
+                <div class="price">$49<span>/mo locked for life</span></div>
+                <ul><li>Everything in Pro (launch price $99), locked at $49</li><li>Done-for-you setup + backlog cleanup (up to 25 drafts)</li><li>Private founding group</li><li>No free trial — $49 charged today</li><li>30-day money-back guarantee</li></ul>
+                <button type="button" class="btn btn-secondary btn-block" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
+                <p class="muted small">Locked for life while subscribed · charged today · per location</p>
+              </div>
+            </div>
+            <h3 class="center" style="margin:8px 0 4px">Regular launch plans</h3>
             <div class="billing-cycle" role="group" aria-label="Billing cycle">
               <button type="button" class="chip chip-active" data-launch-cycle="monthly">Monthly</button>
               <button type="button" class="chip" data-launch-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
@@ -172,11 +204,7 @@ const AJViewsPublic = (() => {
               </div>
             </div>
             <div class="card price-card" style="margin-top:16px">
-              <h3>Founding 20 — foundation offer</h3>
-              <p>Founding Starter <strong>$29/mo</strong> / Founding Pro <strong>$49/mo</strong>, locked for life while subscribed. Founding Pro $49 locked — launch price $99. No free trial on founding — the discount is the deal: your first month is charged today, covered by the 30-day money-back guarantee. Includes done-with-you setup, backlog cleanup (up to 25 drafts) and the private founding group. Capped at 20 shops because setup is personal.</p>
-              <p><strong>$999 lifetime</strong> (10 spots): the review suite — Starter + Pro features — for one location, fair-use, life of the product. Growth missed-call telephony is a founding add-on, not included in lifetime, because call/text costs recur every month.</p>
-              <p class="muted small">Honest scarcity only: 20 founding spots, 10 lifetime spots — the caps are real because setup is personal. No invented proof, no crossed-out future prices. Nothing posts without your tap — on every plan.</p>
-              <p><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. On regular plans the 14-day trial comes first, so you judge on real reviews, not promises; founding plans start today, with the 30-day guarantee running from that first charge.</p>
+              <p><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. On regular plans the 14-day trial comes first, so you judge on real reviews, not promises; founding plans start today, with the 30-day guarantee running from that first charge. Nothing posts without your tap — on every plan.</p>
             </div>
           </div>
         </section>
@@ -188,6 +216,27 @@ const AJViewsPublic = (() => {
       mount(root) {
         if (demoActive) { /* stays visual only */ }
         const scope = root || document;
+        scope.querySelectorAll("[data-founding-checkout]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const plan = btn.dataset.foundingCheckout;
+            const live = isLive() && AJApi.billingEnabled();
+            if (!live || !AJStore.state.user) {
+              try { sessionStorage.setItem("aj_pending_plan", plan); } catch (e) {}
+              location.hash = "#/signup";
+              return;
+            }
+            btn.disabled = true;
+            const label = btn.textContent;
+            btn.textContent = "Opening checkout…";
+            try {
+              const res = await AJApi.createCheckout(plan);
+              if (res && res.url) { window.location.href = res.url; return; }
+              AJUI.toast({ kind: "error", title: "Checkout unavailable", body: (res && res.error) || "Billing is not configured yet." });
+            } catch (err) {
+              AJUI.toast({ kind: "error", title: "Checkout failed", body: err.message || "Try again in a moment." });
+            } finally { btn.disabled = false; btn.textContent = label; }
+          });
+        });
         scope.querySelectorAll("[data-launch-cycle]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const cycle = btn.dataset.launchCycle;
@@ -542,6 +591,15 @@ const AJViewsPublic = (() => {
           root.querySelector("#ob-finish").addEventListener("click", () => {
             AJStore.setPlan(chosen);
             AJStore.completeOnboarding();
+            let pendingPlan = null;
+            try { pendingPlan = sessionStorage.getItem("aj_pending_plan"); sessionStorage.removeItem("aj_pending_plan"); } catch (e) {}
+            if (pendingPlan && isLive() && AJApi.billingEnabled()) {
+              AJApi.createCheckout(pendingPlan).then((res) => {
+                if (res && res.url) window.location.href = res.url;
+                else AJRouter.go("app/settings/billing");
+              }).catch(() => AJRouter.go("app/settings/billing"));
+              return;
+            }
             AJUI.toast({ kind: "success", title: "You're set up", body: `Your ${AJStore.industry().label.toLowerCase()} inbox is ready — tailored and live.` });
             AJRouter.go("app/inbox");
           });
