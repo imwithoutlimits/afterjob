@@ -16,6 +16,7 @@ export interface Env {
   // stay unset until Abayomi's explicit go-live approval (live-payment gate).
   CREEM_API_KEY?: string;
   CREEM_WEBHOOK_SECRET?: string;
+  CREEM_WEBHOOK_SECRET_ALT?: string; // second endpoint secret during domain migration
   CREEM_PRODUCT_STARTER?: string;
   CREEM_PRODUCT_PRO?: string;
   CREEM_PRODUCT_GROWTH?: string;
@@ -51,6 +52,13 @@ export function createAuth(env: Env) {
   return betterAuth({
     appName: "AfterJob",
     baseURL: env.BETTER_AUTH_URL,
+    // Apex is canonical; www + workers.dev trusted during transition so
+    // existing sessions/bookmarks keep working.
+    trustedOrigins: [
+      "https://useafterjob.app",
+      "https://www.useafterjob.app",
+      "https://afterjob.buildingsaasapps.workers.dev",
+    ],
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
       provider: "sqlite",

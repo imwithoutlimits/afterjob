@@ -7,6 +7,12 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  // Canonical home: useafterjob.app (bought 2026-12-25). www redirects
+  // to apex in src/worker.ts. workers.dev stays as fallback.
+  "routes": [
+    { "pattern": "useafterjob.app", "custom_domain": true },
+    { "pattern": "www.useafterjob.app", "custom_domain": true }
+  ],
   "preview_urls": true,
   // Dashboard-set variables (e.g. Creem product IDs per docs/CREEM-SETUP.md)
   // must survive Workers Builds deploys; do not hardcode them in git.
@@ -40,7 +46,7 @@
   "vars": {
     // Public base URL of the deployed app. Update when a custom domain
     // is added; BETTER_AUTH_SECRET is a secret and must NOT go here.
-    "BETTER_AUTH_URL": "https://afterjob.buildingsaasapps.workers.dev",
+    "BETTER_AUTH_URL": "https://useafterjob.app",
     // Lead Saver / posts (docs/LEAD-SAVER-SETUP.md). GBP publishing stays
     // off until Google grants Business Profile API access.
     "SMS_AI_MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",

@@ -417,9 +417,14 @@ export async function handleCreemWebhook(request: Request, env: Env): Promise<Re
     return json({ error: "Webhook secret not configured." }, 503);
   }
   const rawBody = await request.text();
-  const ok = await verifyCreemSignature(
-    rawBody, request.headers.get("creem-signature"), env.CREEM_WEBHOOK_SECRET,
-  );
+  // Accept either endpoint's secret so the Creem webhook can move from
+  // workers.dev to useafterjob.app with zero downtime: add the new
+  // endpoint, put its secret in CREEM_WEBHOOK_SECRET_ALT, verify a test
+  // event, then retire the old endpoint.
+  const sig = request.headers.get("creem-signature");
+  const ok = (await verifyCreemSignature(rawBody, sig, env.CREEM_WEBHOOK_SECRET))
+    || (!!env.CREEM_WEBHOOK_SECRET_ALT
+      && await verifyCreemSignature(rawBody, sig, env.CREEM_WEBHOOK_SECRET_ALT));
   // Invalid signature: change NOTHING — no event row, no entitlement.
   if (!ok) return json({ error: "Invalid signature" }, 401);
 
