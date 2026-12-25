@@ -312,3 +312,35 @@ html[data-theme="dark"] .callout-card { background: var(--surface-2); border: 1p
   .agency-id-row .btn, .agency-actions .btn { flex: 1; justify-content: center; }
   .agency-connected-head { gap: 10px; }
 }
+
+/* Settings mobile layout guard (2026-12-25): full-width cards, no squeeze/overlap */
+.app-main, .app-content { min-width: 0; max-width: 100%; }
+.app-content { box-sizing: border-box; }
+.page-head > div { min-width: 0; }
+.settings-grid { grid-template-columns: 200px minmax(0, 1fr); }
+.settings-tabs, .settings-content, .settings-card { min-width: 0; max-width: 100%; }
+.settings-content > *, .settings-card { width: 100%; box-sizing: border-box; }
+.integration-status > div { min-width: 0; flex: 1; }
+.topbar-title { flex: 1 1 auto; }
+.topbar-actions { flex: 0 0 auto; }
+.app-footer { clear: both; position: relative; }
+@media (max-width: 1000px) {
+  .app-shell, .app-main { width: 100%; }
+  .app-content { width: 100%; }
+}
+@media (max-width: 640px) {
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-tabs { max-width: 100%; overflow-x: auto; }
+  .settings-content { width: 100%; }
+  .settings-card { padding: 16px; overflow-wrap: break-word; }
+  .integration-status { align-items: flex-start; }
+  .composer-actions .btn { flex: 0 1 auto; }
+  .app-footer { flex-direction: column; align-items: flex-start; padding-bottom: 96px; }
+  .app-footer a { margin-left: 0; margin-right: 14px; }
+}
+.billing-cycle { flex-wrap: wrap; max-width: 100%; }
+.switch-row > div, .switch-row label { min-width: 0; }
+@media (max-width: 640px) {
+  .tone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .billing-cycle .chip { flex: 1 1 auto; }
+}
