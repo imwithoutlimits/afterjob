@@ -604,6 +604,7 @@ const AJViewsPublic = (() => {
                 <button type="button" class="password-toggle" id="f-pass-toggle" aria-label="Show password" aria-pressed="false" aria-controls="f-pass">${icon("eye", 18)}</button>
               </div>
             </div>
+            ${!isSignup && live ? `<p style="text-align:right;margin:0 0 12px"><a href="#/forgot-password">Forgot password?</a></p>` : ""}
             <div class="form-error" id="auth-error" hidden></div>
             <button type="submit" class="btn btn-primary btn-block">${isSignup ? "Create account" : "Log in"}</button>
           </form>
@@ -683,6 +684,70 @@ const AJViewsPublic = (() => {
 
   const login = () => authCard({ mode: "login" });
   const signup = () => authCard({ mode: "signup" });
+  function forgotPassword() {
+    const html = `
+      ${publicNav()}
+      <main class="auth-main"><div class="card auth-card">
+        <h1 class="auth-title">Reset your password</h1>
+        <p class="auth-sub">Enter your account email and we will send a secure reset link.</p>
+        <form id="forgot-form" novalidate>
+          <div class="field"><label for="f-email">Email</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required></div>
+          <div class="form-error" id="auth-error" hidden></div>
+          <div class="banner banner-info" id="forgot-sent" hidden>If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.</div>
+          <button type="submit" class="btn btn-primary btn-block">Send reset link</button>
+        </form>
+        <p class="auth-alt"><a href="#/login">Back to log in</a></p>
+      </div></main>${publicFooter()}`;
+    return { html, mount(root) {
+      const form=root.querySelector("#forgot-form"), err=root.querySelector("#auth-error"), sent=root.querySelector("#forgot-sent"), btn=form.querySelector('button[type="submit"]');
+      form.addEventListener("submit", async (e)=>{ e.preventDefault(); err.hidden=true; sent.hidden=true;
+        const email=(root.querySelector("#f-email").value||"").trim().toLowerCase();
+        if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent="Enter a valid email address.";err.hidden=false;return;}
+        btn.disabled=true; btn.textContent="Sending…";
+        try { await AJAuth.requestPasswordReset(email); sent.hidden=false; btn.textContent="Send another link"; }
+        catch(ex){ err.textContent=ex.message||"Could not send the reset link. Try again."; err.hidden=false; btn.textContent="Send reset link"; }
+        finally { btn.disabled=false; }
+      });
+    }};
+  }
+
+  function resetPassword() {
+    const query=(location.hash.split("?")[1]||"");
+    const params=new URLSearchParams(query);
+    const token=params.get("token")||"";
+    const invalid=!token || params.has("error");
+    const html=`
+      ${publicNav()}
+      <main class="auth-main"><div class="card auth-card">
+        <h1 class="auth-title">Choose a new password</h1>
+        <p class="auth-sub">${invalid ? "This reset link is invalid or has expired." : "Use at least 8 characters. Resetting signs you out everywhere."}</p>
+        ${invalid ? `<a class="btn btn-primary btn-block" href="#/forgot-password">Request a new link</a>` : `
+        <form id="reset-form" novalidate>
+          <div class="field"><label for="f-pass">New password</label>
+          <input id="f-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8"></div>
+          <div class="field"><label for="f-pass2">Confirm new password</label>
+          <input id="f-pass2" type="password" autocomplete="new-password" placeholder="Repeat new password" required minlength="8"></div>
+          <div class="form-error" id="auth-error" hidden></div>
+          <button type="submit" class="btn btn-primary btn-block">Reset password</button>
+        </form>`}
+        <p class="auth-alt"><a href="#/login">Back to log in</a></p>
+      </div></main>${publicFooter()}`;
+    return { html, mount(root) {
+      const form=root.querySelector("#reset-form"); if(!form) return;
+      const err=root.querySelector("#auth-error"), btn=form.querySelector('button[type="submit"]');
+      form.addEventListener("submit", async(e)=>{ e.preventDefault(); err.hidden=true;
+        const pass=root.querySelector("#f-pass").value||"", pass2=root.querySelector("#f-pass2").value||"";
+        if(pass.length<8){err.textContent="Password needs at least 8 characters.";err.hidden=false;return;}
+        if(pass!==pass2){err.textContent="Passwords do not match.";err.hidden=false;return;}
+        btn.disabled=true; btn.textContent="Resetting…";
+        try { await AJAuth.resetPassword(token,pass); AJUI.toast({kind:"success",title:"Password reset",body:"Log in with your new password."}); location.hash="#/login"; }
+        catch(ex){ err.textContent=ex.message||"This reset link is invalid or has expired."; err.hidden=false; btn.disabled=false; btn.textContent="Reset password"; }
+      });
+    }};
+  }
+
+
 
   /* ---------- #/demo — force the offline demo ---------- */
 
@@ -1026,5 +1091,5 @@ const AJViewsPublic = (() => {
   const privacy = () => legal("privacy");
   const terms = () => legal("terms");
 
-  return { landing, login, signup, onboarding, privacy, terms, demoEntry, logo, publicNav, publicFooter };
+  return { landing, login, signup, forgotPassword, resetPassword, onboarding, privacy, terms, demoEntry, logo, publicNav, publicFooter };
 })();
