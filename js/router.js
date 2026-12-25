@@ -14,7 +14,10 @@ const AJRouter = (() => {
   }
 
   function currentPath() {
-    return normalize(location.hash.replace(/^#\/?/, ""));
+    // Hash routes may carry a query (e.g. #/reset-password?token=... from
+    // the emailed reset link). Match on the path only; views read the
+    // query from location.hash themselves, so the token is preserved.
+    return normalize(location.hash.replace(/^#\/?/, "").split("?")[0]);
   }
 
   function register(pattern, handler) {
