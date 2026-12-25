@@ -169,6 +169,11 @@ html[data-theme="dark"] .demo-tag { background: var(--amber-bg); color: #FCD34D;
 .chip-active { background: var(--primary); border-color: var(--primary); color: #fff; }
 .banner { background: var(--amber-bg); color: var(--amber); border-color: transparent; border-radius: var(--r-card); }
 .banner a { color: inherit; }
+.banner-text { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.banner-dismiss { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: none; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.banner-dismiss:hover { opacity: 1; background: var(--surface-2); }
+.banner-dismiss:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; opacity: 1; }
+.page-head-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .pill-green, .b-green { background: var(--green-bg); color: var(--green); }
 .pill-amber, .b-amber { background: var(--amber-bg); color: var(--amber); }
 .pill-red, .b-red { background: var(--red-bg); color: var(--red); }

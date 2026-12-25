@@ -11,7 +11,8 @@
   // to apex in src/worker.ts. workers.dev stays as fallback.
   "routes": [
     { "pattern": "useafterjob.app", "custom_domain": true },
-    { "pattern": "www.useafterjob.app", "custom_domain": true }
+    { "pattern": "www.useafterjob.app", "custom_domain": true },
+    { "pattern": "admin.useafterjob.app", "custom_domain": true }
   ],
   "preview_urls": true,
   // Dashboard-set variables (e.g. Creem product IDs per docs/CREEM-SETUP.md)

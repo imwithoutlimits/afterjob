@@ -42,17 +42,38 @@ const AJViewsInbox = (() => {
       </a>`;
   }
 
+  /* Dismissible banner: dismissal persists (settings live, localStorage
+     demo), so it never greets the owner again on every open. */
+  function bannerHtml(id, inner) {
+    if (AJStore.isBannerDismissed(id)) return "";
+    return `<div class="banner banner-warn" data-banner="${id}"><span class="banner-text">${inner}</span><button type="button" class="banner-dismiss" data-dismiss-banner="${id}" aria-label="Dismiss">${icon("x", 14)}</button></div>`;
+  }
+  function wireBanners(root) {
+    root.querySelectorAll("[data-dismiss-banner]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        AJStore.dismissBanner(btn.dataset.dismissBanner);
+        const el = btn.closest("[data-banner]");
+        if (el) el.remove();
+      });
+    });
+  }
+
   function inbox() {
     const st = AJStore.state;
     const g = st.google;
     const firstLoad = !st.inboxLoadedOnce;
 
+    // Viewing the inbox = seeing the reviews. Clear unread badge/dots
+    // now (needs-reply pills stay), and sync immediately so the badge
+    // stays cleared after reload/login.
+    AJStore.markAllRead();
+
     const banners = [];
     if (g.status !== "connected") {
-      banners.push(`<div class="banner banner-warn">${icon("alert", 15)} Reconnect Google to continue receiving new reviews. <a href="#/app/settings/integrations">Go to Integrations</a></div>`);
+      banners.push(bannerHtml("google-disconnected", `${icon("alert", 15)} Reconnect Google to continue receiving new reviews. <a href="#/app/settings/integrations">Go to Integrations</a>`));
     }
     if (AJStore.isTrialExpired()) {
-      banners.push(`<div class="banner banner-warn">${icon("lock", 15)} Your trial has ended — you can read reviews, but posting and regenerating drafts are locked. <a href="#/app/settings/billing">Choose a plan</a></div>`);
+      banners.push(bannerHtml("trial-ended", `${icon("lock", 15)} Your trial has ended — you can read reviews, but posting and regenerating drafts are locked. <a href="#/app/settings/billing">Choose a plan</a>`));
     }
 
     const reviews = st.reviews;
@@ -80,7 +101,10 @@ const AJViewsInbox = (() => {
             <h1>Inbox</h1>
             <p class="page-sub">${needReply ? `${needReply} review${needReply === 1 ? "" : "s"} need${needReply === 1 ? "s" : ""} a reply` : "You're all caught up"}${g.lastSyncAt ? ` · last sync ${relTime(g.lastSyncAt)}` : ""}</p>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="add-review-btn" title="Paste a real review you received">${icon("plus", 14)} Add review</button>
+          <span class="page-head-actions">
+            ${AJStore.demoReviewCount() ? `<button type="button" class="btn btn-secondary btn-sm" id="clear-demo-btn" title="Remove the sample/demo reviews">${icon("trash", 14)} Clear demo reviews (${AJStore.demoReviewCount()})</button>` : ""}
+            <button type="button" class="btn btn-secondary btn-sm" id="add-review-btn" title="Paste a real review you received">${icon("plus", 14)} Add review</button>
+          </span>
         </div>
         ${banners.join("")}
         <div data-agency-card data-agency-context="prompt"></div>
@@ -95,6 +119,31 @@ const AJViewsInbox = (() => {
     return {
       html,
       mount(root) {
+        wireBanners(root);
+        updateBadges();
+        const clearBtn = root.querySelector("#clear-demo-btn");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", async () => {
+            const n = AJStore.demoReviewCount();
+            const ok = await AJUI.confirm({
+              title: "Clear demo reviews?",
+              body: `Remove ${n} sample/demo review${n === 1 ? "" : "s"} from your inbox? Your real reviews stay, and demo reviews won't come back.`,
+              confirmLabel: "Clear demo reviews",
+            });
+            if (!ok) return;
+            clearBtn.disabled = true;
+            try {
+              if (AJStore.getMode() === "live") await AJApi.clearDemo();
+              const removed = AJStore.clearDemoReviews();
+              AJUI.toast({ kind: "success", title: "Demo reviews cleared", body: `${removed} sample review${removed === 1 ? "" : "s"} removed.` });
+              updateBadges();
+              AJRouter.render();
+            } catch (e) {
+              clearBtn.disabled = false;
+              AJUI.toast({ kind: "error", title: "Could not clear demo reviews", body: "Try again in a moment." });
+            }
+          });
+        }
         if (firstLoad) {
           // simulate the initial Google sync skeleton (PRD §6.3 loading skeletons)
           setTimeout(() => {
@@ -134,8 +183,8 @@ const AJViewsInbox = (() => {
     const needsDraft = r.status === "needs-reply" && !(r.aiDraft || "").trim() && connected;
 
     const banners = [];
-    if (!connected) banners.push(`<div class="banner banner-warn">${icon("alert", 15)} Google is disconnected — history is read-only. <a href="#/app/settings/integrations">Reconnect</a></div>`);
-    if (expired) banners.push(`<div class="banner banner-warn">${icon("lock", 15)} Trial ended — posting and regenerating are locked. <a href="#/app/settings/billing">Choose a plan</a></div>`);
+    if (!connected) banners.push(bannerHtml("google-disconnected", `${icon("alert", 15)} Google is disconnected — history is read-only. <a href="#/app/settings/integrations">Reconnect</a>`));
+    if (expired) banners.push(bannerHtml("trial-ended", `${icon("lock", 15)} Trial ended — posting and regenerating are locked. <a href="#/app/settings/billing">Choose a plan</a>`));
 
     const draftBlock = r.status === "replied"
       ? `
@@ -185,6 +234,7 @@ const AJViewsInbox = (() => {
     return {
       html,
       mount(root) {
+        wireBanners(root);
         AJStore.markRead(r.id);
         if (isFirstOpen) updateBadges();
 
