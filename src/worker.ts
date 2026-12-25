@@ -28,7 +28,7 @@ import { ogImagePng } from "./og-image";
  * Later phases add Google sync on a Cron Trigger.
  */
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     // www is not canonical: permanent redirect to apex, path+query kept.
@@ -56,7 +56,7 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
-      return createAuth(env).handler(request);
+      return createAuth(env, ctx).handler(request);
     }
 
     if (url.pathname === "/api/health") {
