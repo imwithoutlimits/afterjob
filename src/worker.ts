@@ -31,6 +31,13 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
+    // Admin dashboard home: admin.useafterjob.app → #/app/admin.
+    if (url.hostname === "admin.useafterjob.app" && url.pathname === "/") {
+      const target = new URL("/", url.origin);
+      target.hash = "/app/admin";
+      return Response.redirect(target.toString(), 302);
+    }
+
     // www is not canonical: permanent redirect to apex, path+query kept.
     if (url.hostname === "www.useafterjob.app") {
       url.hostname = "useafterjob.app";

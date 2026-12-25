@@ -15,6 +15,7 @@ const AJStore = (() => {
 
   const KEY = "afterjob.state.v1";
   const DEMO_KEY = "afterjob.forcedemo"; // set → always use demo mode, even on a live deploy
+  const NOTIFY_KEY = "afterjob.notify.seen.v1"; // event ids already surfaced on this device
 
   let state = null;
   let mode = "demo"; // "demo" | "live"
@@ -78,6 +79,7 @@ const AJStore = (() => {
         // --- AI voice ---
         aiVoiceNotes: "",
         aiVoiceExample: "",
+        dismissedBanners: "", // JSON array of banner ids the owner dismissed
       },
       reviews: AJIndustries.seedReviews(ind.id, ind.sampleCompany),
       analytics: [], // minimal event log (PRD §12)
@@ -86,14 +88,40 @@ const AJStore = (() => {
 
   /* ---------- persistence ---------- */
 
-  function save() {
+  function runPersist(opts) {
+    if (mode !== "live" || !persistHook) return;
+    try {
+      const p = persistHook(state, opts || {});
+      if (p && p.catch) p.catch(() => { /* sync errors never break the UI */ });
+    } catch (e) { /* never break the UI on sync errors */ }
+  }
+
+  /* save(immediate): read-state and banner dismissals sync NOW, not on
+     the 700ms debounce — closing the app inside that window used to
+     lose them, so old unread badges greeted the owner every open. */
+  function save(immediate) {
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { /* storage full/blocked — demo keeps working in memory */ }
     if (mode === "live" && persistHook) {
       clearTimeout(persistTimer);
-      persistTimer = setTimeout(() => {
-        try { persistHook(state); } catch (e) { /* never break the UI on sync errors */ }
-      }, 700);
+      if (immediate) { runPersist(); return; }
+      persistTimer = setTimeout(runPersist, 700);
+    }
+  }
+
+  /* Flush any pending debounced sync before the page goes away. */
+  function flushPersist() {
+    if (!persistTimer) return;
+    clearTimeout(persistTimer);
+    persistTimer = null;
+    runPersist({ keepalive: true });
+  }
+  if (typeof window !== "undefined" && window.addEventListener) {
+    window.addEventListener("pagehide", flushPersist);
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") flushPersist();
+      });
     }
   }
 
@@ -137,10 +165,34 @@ const AJStore = (() => {
 
   function setPersistHook(fn) { persistHook = fn; }
 
+  function dismissedBannerIds(settings) {
+    try {
+      const v = JSON.parse((settings && settings.dismissedBanners) || "[]");
+      return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+    } catch (e) { return []; }
+  }
+
   function adoptRemote(remoteState, remoteUser) {
+    // Local read flags win over stale server-unread: if a sync was lost
+    // (app closed, network hiccup), the server must not resurrect the
+    // unread badge for reviews the owner already saw on this device.
+    const sameAccount = !state || !state.user || !state.user.email || !remoteUser ||
+      String(state.user.email).toLowerCase() === String(remoteUser.email || "").toLowerCase();
+    const localRead = new Set(sameAccount && state
+      ? (state.reviews || []).filter((r) => r.isRead).map((r) => r.id) : []);
+    const localDismissed = sameAccount && state ? dismissedBannerIds(state.settings) : [];
     if (remoteState && remoteState.v === 1) {
       state = remoteState;
       migrate(state);
+      let merged = false;
+      for (const r of state.reviews || []) {
+        if (!r.isRead && localRead.has(r.id)) { r.isRead = true; merged = true; }
+      }
+      if (!state.settings) state.settings = {};
+      const union = [...new Set([...dismissedBannerIds(state.settings), ...localDismissed])];
+      if (union.length !== dismissedBannerIds(state.settings).length) merged = true;
+      state.settings.dismissedBanners = JSON.stringify(union);
+      if (merged) setTimeout(() => save(true), 0); // push merged state back up
     }
     if (remoteUser) {
       if (!state.user) state.user = {};
@@ -320,7 +372,30 @@ const AJStore = (() => {
 
   function markRead(id) {
     const r = getReview(id);
-    if (r && !r.isRead) { r.isRead = true; save(); }
+    if (r && !r.isRead) { r.isRead = true; save(true); }
+  }
+
+  /* Viewing the inbox counts as seeing the reviews: clear the unread
+     badge/dots. needs-reply status/pills are untouched, so the work
+     queue is never lost. Returns how many were cleared. */
+  function markAllRead() {
+    let n = 0;
+    for (const r of state.reviews) if (!r.isRead) { r.isRead = true; n++; }
+    if (n) save(true);
+    return n;
+  }
+
+  function isBannerDismissed(id) {
+    return dismissedBannerIds(state.settings).includes(id);
+  }
+
+  function dismissBanner(id) {
+    const ids = dismissedBannerIds(state.settings);
+    if (!ids.includes(id)) {
+      ids.push(id);
+      state.settings.dismissedBanners = JSON.stringify(ids);
+      save(true);
+    }
   }
 
   function markReplied(id, replyText, via) {
@@ -335,6 +410,45 @@ const AJStore = (() => {
 
   function saveDraft(id, text) {
     return updateReview(id, { aiDraft: text, aiDraftUpdatedAt: now() });
+  }
+
+  /* ---------- notification dedupe (never replay old events) ----------
+     Every surfaced notification is recorded by event/review id in
+     localStorage. Boot/login baselines all existing reviews as seen
+     silently, so only genuinely new events after that moment can
+     toast/push — nothing replays on open, refresh, or relogin. */
+  function notifiedIds() {
+    try {
+      const v = JSON.parse(localStorage.getItem(NOTIFY_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function hasNotified(id) { return notifiedIds().includes(id); }
+  function markNotified(id) {
+    const ids = notifiedIds();
+    if (!ids.includes(id)) {
+      ids.push(id);
+      try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(ids.slice(-500))); } catch (e) {}
+    }
+  }
+  function baselineNotifications() {
+    const ids = new Set(notifiedIds());
+    for (const r of state.reviews || []) ids.add(r.id);
+    try { localStorage.setItem(NOTIFY_KEY, JSON.stringify([...ids].slice(-500))); } catch (e) {}
+  }
+
+  function isDemoReview(r) {
+    return !!(r && (r.isDemo || String(r.id || "").startsWith("rv-seed-")));
+  }
+  function demoReviewCount() { return state.reviews.filter(isDemoReview).length; }
+  /* Remove demo/seed reviews locally (live mode also calls the server
+     clear endpoint first). Real reviews are never touched. */
+  function clearDemoReviews() {
+    const before = state.reviews.length;
+    state.reviews = state.reviews.filter((r) => !isDemoReview(r));
+    const n = before - state.reviews.length;
+    if (n) save(true);
+    return n;
   }
 
   function unreadCount() {
@@ -406,7 +520,10 @@ const AJStore = (() => {
     get state() { return state; },
     createUser, updateUser, completeOnboarding, setPlan, signOut,
     connectGoogle, disconnectGoogle, markSynced, setReviewLink,
-    addReview, getReview, updateReview, markRead, markReplied, saveDraft,
+    addReview, getReview, updateReview, markRead, markAllRead, markReplied, saveDraft,
+    isBannerDismissed, dismissBanner, flushPersist,
+    hasNotified, markNotified, baselineNotifications,
+    isDemoReview, demoReviewCount, clearDemoReviews,
     unreadCount, needReplyCount,
     isPro, hasProFeatures, isTrialExpired, trialDaysLeft, expireTrialNow,
     aiCallsInLastMinute, logAiCall,

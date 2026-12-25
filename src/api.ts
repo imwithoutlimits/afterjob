@@ -85,6 +85,7 @@ function settingsOut(r: Row) {
     volume: r.volume,
     aiVoiceNotes: r.ai_voice_notes,
     aiVoiceExample: r.ai_voice_example,
+    dismissedBanners: r.dismissed_banners || "",
   };
 }
 
@@ -103,6 +104,8 @@ function reviewOut(r: Row) {
     aiDraft: r.ai_draft,
     aiDraftUpdatedAt: r.ai_draft_updated_at,
     draftVariant: r.draft_variant,
+    isDemo: typeof r.external_id === "string" &&
+      (r.external_id.startsWith("seed-") || r.external_id.startsWith("demo-seed-")),
   };
 }
 
@@ -180,10 +183,17 @@ async function insertDemoSeeds(env: Env, businessId: string, seeds: unknown, now
   return rows.length;
 }
 
-async function reseedDemo(env: Env, businessId: string, seeds: unknown, now: number) {
+async function reseedDemo(env: Env, businessId: string, seeds: unknown, now: number, force = false) {
   await env.DB.prepare(
     "DELETE FROM review WHERE business_id = ? AND (external_id LIKE 'seed-%' OR external_id LIKE 'demo-seed-%')",
   ).bind(businessId).run();
+  // Once the owner clears demo reviews, seeds never regenerate
+  // (relogin, industry switch) unless they explicitly reset demo data.
+  if (!force) {
+    const biz = await env.DB.prepare("SELECT demo_cleared_at FROM business WHERE id = ?")
+      .bind(businessId).first<Row>().catch(() => null);
+    if (biz && biz.demo_cleared_at) return;
+  }
   const n = await insertDemoSeeds(env, businessId, seeds, now);
   if (!n) await insertSeedReviews(env, businessId, now);
 }
@@ -253,6 +263,7 @@ const SETTINGS_FIELDS: Record<string, string> = {
   volume: "volume",
   aiVoiceNotes: "ai_voice_notes",
   aiVoiceExample: "ai_voice_example",
+  dismissedBanners: "dismissed_banners",
 };
 
 const REVIEW_FIELDS: Record<string, string> = {
@@ -388,8 +399,22 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/api/me/reset-demo" && request.method === "POST") {
-    await reseedDemo(env, businessId, body.seeds, Date.now());
+    await env.DB.prepare("UPDATE business SET demo_cleared_at = NULL WHERE id = ?")
+      .bind(businessId).run().catch(() => {});
+    await reseedDemo(env, businessId, body.seeds, Date.now(), true);
     return json(await fullState(env, user));
+  }
+
+  // Clear demo/seed reviews for good: real reviews stay, flag stops
+  // regeneration on relogin or industry switch.
+  if (path === "/api/me/clear-demo" && request.method === "POST") {
+    const now = Date.now();
+    const del = await env.DB.prepare(
+      "DELETE FROM review WHERE business_id = ? AND (external_id LIKE 'seed-%' OR external_id LIKE 'demo-seed-%')",
+    ).bind(businessId).run();
+    await env.DB.prepare("UPDATE business SET demo_cleared_at = ?, updated_at = ? WHERE id = ?")
+      .bind(now, now, businessId).run();
+    return json({ ok: true, removed: del.meta?.changes ?? 0 });
   }
 
   // Industry switch / onboarding tailoring: set industry + swap demo seeds.
@@ -429,9 +454,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   if (reviewMatch && request.method === "PATCH") {
     // Ownership: the review must belong to this user's business.
     const owned = await env.DB.prepare(
-      "SELECT id FROM review WHERE id = ? AND business_id = ?",
-    ).bind(reviewMatch[1], businessId).first();
+      "SELECT id, is_read FROM review WHERE id = ? AND business_id = ?",
+    ).bind(reviewMatch[1], businessId).first<Row>();
     if (!owned) return json({ error: "Not found" }, 404);
+    // Read is read forever: server is source of truth and never lets a
+    // stale client flip a read review back to unread.
+    if (owned.is_read && body.isRead === false) delete body.isRead;
     await applyPatch(env, "review", "id", reviewMatch[1], REVIEW_FIELDS, body);
     return json({ ok: true });
   }

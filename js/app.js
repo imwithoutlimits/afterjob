@@ -204,8 +204,12 @@ const AJNotify = (() => {
     }
   }
 
-  /* full pipeline for a real (simulated) incoming review */
+  /* full pipeline for a real (simulated) incoming review.
+     Dedupe by review id, persisted: an event surfaces exactly once
+     per device, ever — no replay on boot/login/refresh. */
   function newReview(review) {
+    if (AJStore.hasNotified(review.id)) { updateBadges(); return; }
+    AJStore.markNotified(review.id);
     playTone(review);
     browserPush(review);
     inAppAlert(review);
@@ -222,7 +226,7 @@ const AJNotify = (() => {
     inAppAlert(fake);
   }
 
-  return { newReview, demoAlert, approveFromPush };
+  return { newReview, demoAlert, approveFromPush, baseline: () => AJStore.baselineNotifications() };
 })();
 
 /* ============================================================
@@ -333,11 +337,12 @@ async function bootLiveSession() {
     // state; onboarding will tailor it and the PUT will persist it.
     AJStore.adoptRemote(null, me);
   }
-  AJStore.setPersistHook((state) => {
-    AJApi.syncState(state).catch(() => {
-      try { console.warn("[AfterJob] state sync failed — will retry on next change"); } catch (e) {}
-    });
-  });
+  AJNotify.baseline(); // existing reviews never toast on login/boot
+  AJStore.setPersistHook((state, opts) =>
+    AJApi.syncState(state, opts).catch((e) => {
+      try { console.warn("[AfterJob] state sync failed — will retry on next change"); } catch (err) {}
+      throw e;
+    }));
   return me;
 }
 
@@ -348,6 +353,11 @@ async function bootLiveSession() {
 
   /* ---- live / demo mode detection (async, before first render) ---- */
   const finishBoot = () => {
+    AJNotify.baseline();
+    // admin.useafterjob.app lands straight on the admin dashboard.
+    if (location.hostname === "admin.useafterjob.app" && !location.hash) {
+      location.hash = "#/app/admin";
+    }
     AJRouter.render();
     updateBadges();
   };

@@ -60,10 +60,16 @@ export function createAuth(env: Env, ctx?: ExecutionContext) {
     trustedOrigins: [
       "https://useafterjob.app",
       "https://www.useafterjob.app",
+      "https://admin.useafterjob.app",
       "https://afterjob.buildingsaasapps.workers.dev",
     ],
     secret: env.BETTER_AUTH_SECRET,
-    ...(ctx ? { advanced: { backgroundTasks: { handler: (p: Promise<unknown>) => ctx.waitUntil(p) } } } : {}),
+    advanced: {
+      // One login across apex + admin.useafterjob.app (same account,
+      // shared session cookie on the parent domain).
+      crossSubDomainCookies: { enabled: true, domain: ".useafterjob.app" },
+      ...(ctx ? { backgroundTasks: { handler: (p: Promise<unknown>) => ctx.waitUntil(p) } } : {}),
+    },
     database: drizzleAdapter(db, {
       provider: "sqlite",
       schema,

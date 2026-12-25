@@ -20,7 +20,7 @@ const AJApi = (() => {
   let lastIndustry = null;      // industry last known on the server
   let serverReviewIds = new Set();
 
-  async function req(method, path, body, ms) {
+  async function req(method, path, body, ms, opts) {
     const c = new AbortController();
     const t = setTimeout(() => c.abort(), ms || 12000);
     let res;
@@ -30,6 +30,7 @@ const AJApi = (() => {
         headers: body ? { "Content-Type": "application/json" } : undefined,
         body: body ? JSON.stringify(body) : undefined,
         credentials: "include",
+        keepalive: !!(opts && opts.keepalive),
         signal: c.signal,
       });
     } catch (e) {
@@ -103,7 +104,18 @@ const AJApi = (() => {
     return { data: toClientState(data) };
   }
 
-  async function syncState(state) {
+  /* One retry on transient failure — a swallowed PATCH used to revert
+     read state on the next login (old notifications every open). */
+  async function reqRetry(method, path, body, opts) {
+    try { return await req(method, path, body, undefined, opts); }
+    catch (e) {
+      if (e.status && e.status < 500) throw e; // real answer, not transient
+      await new Promise((r) => setTimeout(r, 400));
+      return req(method, path, body, undefined, opts);
+    }
+  }
+
+  async function syncState(state, opts) {
     const u = state.user || {};
     // Industry switch: server swaps demo seeds atomically with the change.
     if (u.industry && lastIndustry && u.industry !== lastIndustry) {
@@ -116,27 +128,32 @@ const AJApi = (() => {
       // Adopt server review ids so later PATCHes line up.
       if (window.AJStore) AJStore.state.reviews = data.reviews || AJStore.state.reviews;
     }
-    await req("PUT", "/api/me/business", {
+    await reqRetry("PUT", "/api/me/business", {
       company: u.company || "", industry: u.industry || "hvac",
       industryLabel: u.industryLabel || "", vertical: u.vertical || "",
       city: u.city || "", phone: u.phone || "",
       onboardingStep: u.onboardingStep || 0,
       onboardingComplete: !!u.onboardingComplete,
       google: state.google || {},
-    });
+    }, opts);
     const s = Object.assign({}, state.settings || {});
     delete s.pushPermission; // device-local only
-    await req("PUT", "/api/me/settings", s);
-    // Review writes: PATCH known server rows; POST new local ones.
+    await reqRetry("PUT", "/api/me/settings", s, opts);
+    // Review writes: PATCH known server rows. Errors are NOT swallowed:
+    // retry once, then surface so the caller can warn/retry next change.
+    let firstError = null;
     for (const r of state.reviews || []) {
       if (serverReviewIds.has(r.id)) {
-        await req("PATCH", "/api/reviews/" + encodeURIComponent(r.id), {
-          isRead: !!r.isRead, status: r.status, replyText: r.replyText || "",
-          repliedAt: r.repliedAt || null, aiDraft: r.aiDraft || "",
-          aiDraftUpdatedAt: r.aiDraftUpdatedAt || null, draftVariant: r.draftVariant || 0,
-        }).catch(() => {});
+        try {
+          await reqRetry("PATCH", "/api/reviews/" + encodeURIComponent(r.id), {
+            isRead: !!r.isRead, status: r.status, replyText: r.replyText || "",
+            repliedAt: r.repliedAt || null, aiDraft: r.aiDraft || "",
+            aiDraftUpdatedAt: r.aiDraftUpdatedAt || null, draftVariant: r.draftVariant || 0,
+          }, opts);
+        } catch (e) { if (!firstError) firstError = e; }
       }
     }
+    if (firstError) throw firstError;
   }
 
   /* ---------- AI drafts (Workers AI; draft only, human approves) ---------- */
@@ -155,6 +172,10 @@ const AJApi = (() => {
   }
   function billingStatus() { return req("GET", "/api/billing/status"); }
 
+  /* Delete demo/seed reviews server-side; real reviews stay, and the
+     server flag stops seeds regenerating on relogin/industry switch. */
+  function clearDemo() { return reqRetry("POST", "/api/me/clear-demo", {}); }
+
   async function deleteAccount() {
     // No server delete endpoint yet — honest failure, UI keeps local wipe.
     const e = new Error("Account deletion is not wired up yet — contact support.");
@@ -164,6 +185,6 @@ const AJApi = (() => {
   return {
     probe, getMode, getHealth, aiModel, billingEnabled,
     signup, login, logout, fetchMe,
-    loadState, syncState, draft, createCheckout, billingStatus, deleteAccount,
+    loadState, syncState, draft, createCheckout, billingStatus, deleteAccount, clearDemo,
   };
 })();
