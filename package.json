@@ -19,9 +19,10 @@
     "typecheck": "tsc --noEmit",
     "test:billing": "esbuild src/billing.ts --bundle --platform=node --format=esm --outfile=tests/.build/billing.mjs && node tests/billing.test.mjs",
     "test:leadsaver": "esbuild src/lib/sms.ts src/lead-saver.ts src/review-requests.ts src/posts.ts src/internal.ts --bundle --platform=node --format=esm --outdir=tests/.build/ls --out-extension:.js=.mjs && node tests/leadsaver.test.mjs",
-    "test": "npm run test:billing && npm run test:leadsaver && npm run test:admin && npm run test:email",
+    "test": "npm run test:billing && npm run test:leadsaver && npm run test:admin && npm run test:email && npm run test:router",
     "test:admin": "esbuild src/lib/admin-auth.ts src/lib/agency.ts --bundle --platform=node --format=esm --outdir=tests/.build --out-extension:.js=.mjs && node tests/admin.test.mjs",
-    "test:email": "esbuild src/email.ts --bundle --platform=node --format=esm --outfile=tests/.build/email.mjs && node tests/email.test.mjs"
+    "test:email": "esbuild src/email.ts --bundle --platform=node --format=esm --outfile=tests/.build/email.mjs && node tests/email.test.mjs",
+    "test:router": "node tests/router.test.mjs"
   },
   "type": "module",
   "version": "0.1.0"
