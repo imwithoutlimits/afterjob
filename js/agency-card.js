@@ -117,7 +117,7 @@ const AJAgency = (() => {
         ${rejected ? `<div class="agency-note" role="alert"><strong>Not verified yet — it may not be done, or not done correctly.</strong>
           <span>${esc(state.rejectionNote || "We couldn't find AfterJob in the agency account yet. Please try again with the Agency Group ID.")}</span>
           <span>Need help getting it done correctly?</span>
-          <a class="btn btn-primary btn-sm agency-help-cta" href="mailto:buildingsaasapps@gmail.com?subject=${encodeURIComponent("Help adding AfterJob to my Google profile")}">${icon("mail", 14)} Contact AfterJob for help</a>
+          <a class="btn btn-primary btn-sm agency-help-cta" href="mailto:support@useafterjob.app?subject=${encodeURIComponent("Help adding AfterJob to my Google profile")}">${icon("mail", 14)} Contact AfterJob for help</a>
         </div>` : ""}
         <p class="muted small">Give AfterJob manager access the safe way — with our <strong>Agency Group ID</strong>, never your password.</p>
         ${idBlock}

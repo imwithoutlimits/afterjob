@@ -53,7 +53,7 @@ const AJViewsPublic = (() => {
           </nav>
           <nav class="footer-col" aria-label="Legal and contact"><h4>Legal</h4>
             <a href="#/privacy">Privacy policy</a><a href="#/terms">Terms of service</a>
-            <a href="mailto:buildingsaasapps@gmail.com">Contact support</a>
+            <a href="mailto:support@useafterjob.app">Contact support</a>
           </nav>
         </div>
         <div class="footer-bottom">
@@ -224,7 +224,7 @@ const AJViewsPublic = (() => {
       { q: "What exactly does the $999 lifetime seat include?", a: "Lifetime Pro for the review suite at one location, fair-use: review inbox, AI reply drafts you approve, review requests, and GBP post drafts — pay once, never pay for reviews again. Growth telephony (Lead Saver missed-call text-back) is a founding add-on, not included in the lifetime seat, because phone usage has real per-message costs." },
       { q: "Do you need my Google password? Is my data safe?", a: "Never your password. Where Google access is needed, you add us as a manager on your Google Business Profile — access you can revoke anytime. Until Google API sync is approved, the flow is approve-and-copy: AfterJob drafts, you tap approve, and the reply goes into Google in seconds. API sync, when it lands, is an automation upgrade founding members get at their locked price." },
       { q: "What happens if Google Business Profile disconnects?", a: "The inbox stays readable and drafts still work; publishing pauses with a clear banner until you reconnect. You are never left guessing what went out." },
-      { q: "What support do I get?", a: "Real support from the team building AfterJob — email buildingsaasapps@gmail.com. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
+      { q: "What support do I get?", a: "Real support from the team building AfterJob — email support@useafterjob.app. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
       { q: "What industries are supported?", a: "17 verticals plus Other: HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning, painting, dental, med spa, chiro, salon, auto, vet, fitness, restaurant — and a flexible fallback for any review-driven local business." },
       { q: "Why no \"was $99, now $49\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12)." },
     ];
@@ -431,7 +431,7 @@ const AJViewsPublic = (() => {
             <a href="#/signup">Pricing</a>
             <a href="#/privacy">Privacy</a>
             <a href="#/terms">Terms</a>
-            <a href="mailto:buildingsaasapps@gmail.com">Contact</a>
+            <a href="mailto:support@useafterjob.app">Contact</a>
             <a href="#/login">Log in</a>
             <a href="#/signup">Start trial</a>
           </div>
@@ -1017,7 +1017,7 @@ const AJViewsPublic = (() => {
 
   function legal(kind) {
     const isPrivacy = kind === "privacy";
-    const contact = `<a href="mailto:buildingsaasapps@gmail.com">buildingsaasapps@gmail.com</a>`;
+    const contact = `<a href="mailto:support@useafterjob.app">support@useafterjob.app</a>`;
     const body = isPrivacy ? `
       <h2>Who we are</h2>
       <p>AfterJob is operated by FreshBread Publishing. This policy explains what data AfterJob processes, why, and the control you keep over it. Questions: ${contact}.</p>

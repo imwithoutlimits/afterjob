@@ -76,7 +76,7 @@ function AJShell(active, contentHtml) {
         </main>
         <footer class="app-footer">
           <span>© ${new Date().getFullYear()} AfterJob · FreshBread Publishing</span>
-          <span><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/signup">Pricing</a><a href="mailto:buildingsaasapps@gmail.com">Contact</a></span>
+          <span><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a><a href="#/signup">Pricing</a><a href="mailto:support@useafterjob.app">Contact</a></span>
         </footer>
       </div>
       <nav class="bottom-nav" aria-label="App sections">
