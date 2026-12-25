@@ -49,7 +49,7 @@ export interface Env {
  * A fresh instance is created per request because the D1 binding and
  * secrets only exist on the request's `env`.
  */
-export function createAuth(env: Env) {
+export function createAuth(env: Env, ctx?: ExecutionContext) {
   const db = drizzle(env.DB, { schema });
 
   return betterAuth({
@@ -63,6 +63,7 @@ export function createAuth(env: Env) {
       "https://afterjob.buildingsaasapps.workers.dev",
     ],
     secret: env.BETTER_AUTH_SECRET,
+    ...(ctx ? { advanced: { backgroundTasks: { handler: (p: Promise<unknown>) => ctx.waitUntil(p) } } } : {}),
     database: drizzleAdapter(db, {
       provider: "sqlite",
       schema,
@@ -76,10 +77,16 @@ export function createAuth(env: Env) {
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
-        // Do not await: response timing must not reveal whether an
-        // account exists. Failures are logged without token/URL.
-        void sendPasswordResetEmail(env, { to: user.email, name: user.name, url })
-          .catch((err) => console.error("password reset email failed", err instanceof Error ? err.message : "unknown"));
+        // Awaited here; Better Auth runs this via
+        // advanced.backgroundTasks.handler (ctx.waitUntil) when a ctx is
+        // passed, so response timing does not reveal account existence
+        // AND the Worker stays alive until Resend accepts the email.
+        // A bare `void` fetch is cancelled when the response is sent.
+        try {
+          await sendPasswordResetEmail(env, { to: user.email, name: user.name, url });
+        } catch (err) {
+          console.error("password reset email failed", err instanceof Error ? err.message : "unknown");
+        }
       },
     },
     // Google Business Profile connection (account linking, offline access
