@@ -47,6 +47,14 @@ export default {
       });
     }
 
+    // Better Auth reset links land here with ?token=...; hand the token
+    // to the hash-routed reset screen without exposing it in page HTML.
+    if (url.pathname === "/reset-password") {
+      const target = new URL("/", url.origin);
+      target.hash = `/reset-password${url.search}`;
+      return Response.redirect(target.toString(), 302);
+    }
+
     if (url.pathname.startsWith("/api/auth/")) {
       return createAuth(env).handler(request);
     }
@@ -67,6 +75,7 @@ export default {
         // Booleans only — no model names, keys or config detail.
         ai: !!env.AI,
         billing: !!(env.CREEM_API_KEY && env.CREEM_PRODUCT_FOUNDING_STARTER),
+        passwordResetEmail: !!env.RESEND_API_KEY,
       });
     }
 
