@@ -215,10 +215,13 @@ https://useafterjob.app):
   website listed, applied for from an owner/manager email. The agency
   account exists; a qualifying business is being lined up. Until
   then: done-for-you setup and the semi-manual flow above.
-- **Forgot-password / email sender**: not yet wired — the known
-  launch blocker being closed next. Email verification and password
-  reset arrive with the sender; until then accounts are
-  email/password with admin-assisted recovery.
+- **Forgot-password / email sender**: wired via **Resend**
+  (`support@useafterjob.app`, `RESEND_API_KEY` Cloudflare secret).
+  Reset links expire in 1 hour, are single-use, revoke sessions, and
+  requests are rate-limited with no account enumeration. Health
+  reports `passwordResetEmail` only when the key is present. Email
+  verification remains unenforced; negative-review email alerts are
+  not yet a server-side sender hook.
 - Demo seed data is labelled demo and is replaced as real reviews
   flow; a clean demo-removal path is part of launch hardening.
 
@@ -290,6 +293,8 @@ Notes:
 | `BETTER_AUTH_SECRET` | Secret | Session signing. Never in git/chat. |
 | `BETTER_AUTH_URL` | Var | Public base URL: `https://useafterjob.app`. |
 | `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET` | Secrets | Creem API + webhook verification. |
+| `RESEND_API_KEY` | Secret | Transactional email via Resend (password reset). |
+| `EMAIL_FROM` | Var (optional) | Sender override; defaults `AfterJob <support@useafterjob.app>`. |
 | `CREEM_PRODUCT_STARTER` / `_PRO` / `_GROWTH` (+ `_ANNUAL` variants) | Vars | Regular-plan Creem product IDs. |
 | `CREEM_PRODUCT_FOUNDING_STARTER` / `_FOUNDING_PRO` / `_LIFETIME_PRO` | Vars | Founding-band Creem product IDs. |
 | `CREEM_LIVE_PAYMENTS_APPROVED` | Var (gate) | Live keys are refused unless this is explicitly `true`. |
@@ -349,8 +354,8 @@ production; feature work lands by PR.
 
 - Support email (Google Workspace user on `useafterjob.app`) for
   Business Profile invites; move Creem webhook endpoint to the apex.
-- Email sender: verification, forgot-password, negative-review email
-  alerts (closes the known launch blocker).
+- Email: verification enforcement and negative-review email alerts
+  on the Resend sender (forgot-password is live).
 - Google Business Profile API approval → automatic review sync,
   approve-and-post from the inbox, programmatic agency verification,
   post publishing flag on.

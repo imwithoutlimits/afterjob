@@ -64,7 +64,20 @@ export function createAuth(env: Env, ctx?: ExecutionContext) {
       "https://afterjob.buildingsaasapps.workers.dev",
     ],
     secret: env.BETTER_AUTH_SECRET,
+    // Explicit, not NODE_ENV-dependent (Workers): reset-email abuse cap.
+    // Memory storage is per-isolate; Cloudflare edge rules can harden later.
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 100,
+      customRules: {
+        "/request-password-reset": { window: 3600, max: 5 },
+        "/reset-password": { window: 3600, max: 10 },
+        "/sign-in/email": { window: 60, max: 10 },
+      },
+    },
     advanced: {
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // One login across apex + admin.useafterjob.app (same account,
       // shared session cookie on the parent domain).
       crossSubDomainCookies: { enabled: true, domain: ".useafterjob.app" },
