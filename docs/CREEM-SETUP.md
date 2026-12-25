@@ -71,8 +71,11 @@ so you will repeat it in live mode at go-live (Part 5).
     chat, GitHub, or a screenshot.
 11. Still under **Developers**, click **Webhooks**, then **New webhook /
     Add endpoint**.
-12. URL: `https://afterjob.buildingsaasapps.workers.dev/api/billing/webhook`
-    (update this if a custom domain is added later).
+12. URL: `https://useafterjob.app/api/billing/webhook`
+    (the original live endpoint still points at the workers.dev
+    address and works; when adding the apex endpoint, put its secret
+    in `CREEM_WEBHOOK_SECRET_ALT` first, verify a test event, then
+    retire the old endpoint — see src/billing.ts).
 13. Select these events (or "all events" — the handler ignores what it
     does not use): `checkout.completed`, `subscription.trialing`,
     `subscription.active`, `subscription.paid`,

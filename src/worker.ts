@@ -30,6 +30,12 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // www is not canonical: permanent redirect to apex, path+query kept.
+    if (url.hostname === "www.useafterjob.app") {
+      url.hostname = "useafterjob.app";
+      return Response.redirect(url.toString(), 301);
+    }
+
     if (url.pathname.startsWith("/api/auth/")) {
       return createAuth(env).handler(request);
     }

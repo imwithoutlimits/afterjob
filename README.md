@@ -12,7 +12,7 @@ core it adds the pieces that turn reputation into revenue: automated
 review requests, weekly Google post drafts, and Lead Saver
 missed-call text-back.
 
-- **Live app:** https://afterjob.buildingsaasapps.workers.dev
+- **Live app:** https://useafterjob.app (www redirects to apex; https://afterjob.buildingsaasapps.workers.dev kept as fallback)
 - **Status date:** 25 December 2026 (see [Status](#status--what-is-live-dark-and-pending))
 - **Operator:** FreshBread Publishing (sole proprietorship)
 - **Payments:** [Creem](https://creem.io) (merchant of record) — never Stripe
@@ -184,7 +184,7 @@ discount is arithmetic (annual = 10 months billed for 12).
 *As of 25 December 2026.*
 
 **Live in production** (Cloudflare Workers, `main` branch,
-https://afterjob.buildingsaasapps.workers.dev):
+https://useafterjob.app):
 
 - The full app: landing, signup/login, multi-industry onboarding,
   inbox, AI drafts with offline fallback, settings, review-request
@@ -203,11 +203,13 @@ https://afterjob.buildingsaasapps.workers.dev):
 
 **Pending / known gaps:**
 
-- **Custom domain**: `useafterjob.app` is approved to buy
-  (`afterjob.com` / `afterjob.app` are taken) but not yet purchased;
-  the workers.dev address is home until then. A support email on the
-  domain (a real Google Workspace user, so it can accept Business
-  Profile manager invites) comes with it.
+- **Support email**: domain `useafterjob.app` bought and live
+  25 Dec 2026 (`afterjob.com` / `afterjob.app` were taken). A support
+  email on the domain (a real Google Workspace user, so it can accept
+  Business Profile manager invites) still needs registering — until
+  then no support@ address is live. The Creem webhook still points at
+  the workers.dev endpoint (works fine; code accepts a second endpoint
+  secret so it can move to the apex with zero downtime).
 - **Google Business Profile API access**: not yet approved. It
   requires managing a profile verified and active 60+ days with a
   website listed, applied for from an owner/manager email. The agency
@@ -286,7 +288,7 @@ Notes:
 | Name | Kind | Purpose |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | Secret | Session signing. Never in git/chat. |
-| `BETTER_AUTH_URL` | Var | Public base URL; update when the custom domain lands. |
+| `BETTER_AUTH_URL` | Var | Public base URL: `https://useafterjob.app`. |
 | `CREEM_API_KEY`, `CREEM_WEBHOOK_SECRET` | Secrets | Creem API + webhook verification. |
 | `CREEM_PRODUCT_STARTER` / `_PRO` / `_GROWTH` (+ `_ANNUAL` variants) | Vars | Regular-plan Creem product IDs. |
 | `CREEM_PRODUCT_FOUNDING_STARTER` / `_FOUNDING_PRO` / `_LIFETIME_PRO` | Vars | Founding-band Creem product IDs. |
@@ -345,8 +347,8 @@ production; feature work lands by PR.
 
 ## Roadmap
 
-- Custom domain (`useafterjob.app`) + support email; move
-  `BETTER_AUTH_URL` and Creem return URLs.
+- Support email (Google Workspace user on `useafterjob.app`) for
+  Business Profile invites; move Creem webhook endpoint to the apex.
 - Email sender: verification, forgot-password, negative-review email
   alerts (closes the known launch blocker).
 - Google Business Profile API approval → automatic review sync,
