@@ -7,6 +7,7 @@ import { handleAutomationApi } from "./automation-api";
 import { handleAdminApi } from "./admin";
 import { resolveAgencyGroupId } from "./lib/agency";
 import { runWeeklyPostDrafts } from "./posts";
+import { ogImagePng } from "./og-image";
 
 /**
  * AfterJob Worker.
@@ -34,6 +35,16 @@ export default {
     if (url.hostname === "www.useafterjob.app") {
       url.hostname = "useafterjob.app";
       return Response.redirect(url.toString(), 301);
+    }
+
+    // OG/unfurl preview image (see src/og-image.ts).
+    if (url.pathname === "/assets/og-afterjob.png") {
+      return new Response(ogImagePng(), {
+        headers: {
+          "content-type": "image/png",
+          "cache-control": "public, max-age=86400",
+        },
+      });
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
