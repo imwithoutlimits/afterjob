@@ -400,6 +400,8 @@ async function bootLiveSession() {
   AJRouter.register("", AJViewsPublic.landing);
   AJRouter.register("login", AJViewsPublic.login);
   AJRouter.register("signup", AJViewsPublic.signup);
+  AJRouter.register("forgot-password", AJViewsPublic.forgotPassword);
+  AJRouter.register("reset-password", AJViewsPublic.resetPassword);
   AJRouter.register("demo", AJViewsPublic.demoEntry);
   AJRouter.register("onboarding", AJViewsPublic.onboarding);
   AJRouter.register("privacy", AJViewsPublic.privacy);

@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./db/schema";
+import { sendPasswordResetEmail } from "./email";
 
 export interface Env {
   DB: D1Database;
@@ -36,6 +37,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_AGENCY_GROUP_ID?: string; // 10-digit agency/group ID owners add in GBP Manager
+  RESEND_API_KEY?: string; // Cloudflare secret; password-reset email via Resend
+  EMAIL_FROM?: string; // optional sender override; defaults support@useafterjob.app
 }
 
 /**
@@ -66,12 +69,18 @@ export function createAuth(env: Env) {
     }),
     emailAndPassword: {
       enabled: true,
-      // PRD §6.1 requires email verification and password reset. Those need
-      // an email sender (next phase), so verification is not enforced yet —
-      // do not launch publicly until sendVerificationEmail /
-      // sendResetPassword are wired up and this is set to true.
+      // Password reset is wired through Resend (support@useafterjob.app).
+      // Verification remains unenforced until its own rollout decision.
       requireEmailVerification: false,
       minPasswordLength: 8,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        // Do not await: response timing must not reveal whether an
+        // account exists. Failures are logged without token/URL.
+        void sendPasswordResetEmail(env, { to: user.email, name: user.name, url })
+          .catch((err) => console.error("password reset email failed", err instanceof Error ? err.message : "unknown"));
+      },
     },
     // Google Business Profile connection (account linking, offline access
     // so posts can be published after approval). Only configured when the

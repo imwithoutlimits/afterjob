@@ -62,6 +62,17 @@ const AJAuth = (() => {
     return data && data.user;
   }
 
+  async function requestPasswordReset(email) {
+    return post("/api/auth/request-password-reset", {
+      email,
+      redirectTo: window.location.origin + "/reset-password",
+    });
+  }
+
+  async function resetPassword(token, newPassword) {
+    return post("/api/auth/reset-password", { token, newPassword });
+  }
+
   async function signOut() {
     return post("/api/auth/sign-out", {});
   }
@@ -73,5 +84,5 @@ const AJAuth = (() => {
     return data && data.user ? data.user : null;
   }
 
-  return { available, signUp, signIn, signOut, getSessionUser };
+  return { available, signUp, signIn, requestPasswordReset, resetPassword, signOut, getSessionUser };
 })();
