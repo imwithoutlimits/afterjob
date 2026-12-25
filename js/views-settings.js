@@ -382,7 +382,7 @@ const AJViewsSettings = (() => {
           : `<button type="button" class="btn btn-primary" id="reconnect">${icon("google", 15)} Reconnect Google</button>`}
         </div>
         <p class="field-hint">AfterJob checks for new reviews every 15–30 minutes. Disconnecting stops all new syncs; nothing is ever posted while disconnected.</p>
-      </div
+      </div>
       <div data-agency-card data-agency-context="settings"></div>`;
   }
 
