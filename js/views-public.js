@@ -53,7 +53,7 @@ const AJViewsPublic = (() => {
           </nav>
           <nav class="footer-col" aria-label="Legal and contact"><h4>Legal</h4>
             <a href="#/privacy">Privacy policy</a><a href="#/terms">Terms of service</a>
-            <a href="mailto:buildingsaasapps@gmail.com">Contact support</a>
+            <a href="mailto:support@useafterjob.app">Contact support</a>
           </nav>
         </div>
         <div class="footer-bottom">
@@ -224,7 +224,7 @@ const AJViewsPublic = (() => {
       { q: "What exactly does the $999 lifetime seat include?", a: "Lifetime Pro for the review suite at one location, fair-use: review inbox, AI reply drafts you approve, review requests, and GBP post drafts — pay once, never pay for reviews again. Growth telephony (Lead Saver missed-call text-back) is a founding add-on, not included in the lifetime seat, because phone usage has real per-message costs." },
       { q: "Do you need my Google password? Is my data safe?", a: "Never your password. Where Google access is needed, you add us as a manager on your Google Business Profile — access you can revoke anytime. Until Google API sync is approved, the flow is approve-and-copy: AfterJob drafts, you tap approve, and the reply goes into Google in seconds. API sync, when it lands, is an automation upgrade founding members get at their locked price." },
       { q: "What happens if Google Business Profile disconnects?", a: "The inbox stays readable and drafts still work; publishing pauses with a clear banner until you reconnect. You are never left guessing what went out." },
-      { q: "What support do I get?", a: "Real support from the team building AfterJob — email buildingsaasapps@gmail.com. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
+      { q: "What support do I get?", a: "Real support from the team building AfterJob — email support@useafterjob.app. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
       { q: "What industries are supported?", a: "17 verticals plus Other: HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning, painting, dental, med spa, chiro, salon, auto, vet, fitness, restaurant — and a flexible fallback for any review-driven local business." },
       { q: "Why no \"was $99, now $49\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12)." },
     ];
@@ -431,7 +431,7 @@ const AJViewsPublic = (() => {
             <a href="#/signup">Pricing</a>
             <a href="#/privacy">Privacy</a>
             <a href="#/terms">Terms</a>
-            <a href="mailto:buildingsaasapps@gmail.com">Contact</a>
+            <a href="mailto:support@useafterjob.app">Contact</a>
             <a href="#/login">Log in</a>
             <a href="#/signup">Start trial</a>
           </div>
@@ -604,7 +604,6 @@ const AJViewsPublic = (() => {
                 <button type="button" class="password-toggle" id="f-pass-toggle" aria-label="Show password" aria-pressed="false" aria-controls="f-pass">${icon("eye", 18)}</button>
               </div>
             </div>
-            ${!isSignup && live ? `<p style="text-align:right;margin:0 0 12px"><a href="#/forgot-password">Forgot password?</a></p>` : ""}
             <div class="form-error" id="auth-error" hidden></div>
             <button type="submit" class="btn btn-primary btn-block">${isSignup ? "Create account" : "Log in"}</button>
           </form>
@@ -684,70 +683,6 @@ const AJViewsPublic = (() => {
 
   const login = () => authCard({ mode: "login" });
   const signup = () => authCard({ mode: "signup" });
-  function forgotPassword() {
-    const html = `
-      ${publicNav()}
-      <main class="auth-main"><div class="card auth-card">
-        <h1 class="auth-title">Reset your password</h1>
-        <p class="auth-sub">Enter your account email and we will send a secure reset link.</p>
-        <form id="forgot-form" novalidate>
-          <div class="field"><label for="f-email">Email</label>
-          <input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required></div>
-          <div class="form-error" id="auth-error" hidden></div>
-          <div class="banner banner-info" id="forgot-sent" hidden>If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.</div>
-          <button type="submit" class="btn btn-primary btn-block">Send reset link</button>
-        </form>
-        <p class="auth-alt"><a href="#/login">Back to log in</a></p>
-      </div></main>${publicFooter()}`;
-    return { html, mount(root) {
-      const form=root.querySelector("#forgot-form"), err=root.querySelector("#auth-error"), sent=root.querySelector("#forgot-sent"), btn=form.querySelector('button[type="submit"]');
-      form.addEventListener("submit", async (e)=>{ e.preventDefault(); err.hidden=true; sent.hidden=true;
-        const email=(root.querySelector("#f-email").value||"").trim().toLowerCase();
-        if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent="Enter a valid email address.";err.hidden=false;return;}
-        btn.disabled=true; btn.textContent="Sending…";
-        try { await AJAuth.requestPasswordReset(email); sent.hidden=false; btn.textContent="Send another link"; }
-        catch(ex){ err.textContent=ex.message||"Could not send the reset link. Try again."; err.hidden=false; btn.textContent="Send reset link"; }
-        finally { btn.disabled=false; }
-      });
-    }};
-  }
-
-  function resetPassword() {
-    const query=(location.hash.split("?")[1]||"");
-    const params=new URLSearchParams(query);
-    const token=params.get("token")||"";
-    const invalid=!token || params.has("error");
-    const html=`
-      ${publicNav()}
-      <main class="auth-main"><div class="card auth-card">
-        <h1 class="auth-title">Choose a new password</h1>
-        <p class="auth-sub">${invalid ? "This reset link is invalid or has expired." : "Use at least 8 characters. Resetting signs you out everywhere."}</p>
-        ${invalid ? `<a class="btn btn-primary btn-block" href="#/forgot-password">Request a new link</a>` : `
-        <form id="reset-form" novalidate>
-          <div class="field"><label for="f-pass">New password</label>
-          <input id="f-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8"></div>
-          <div class="field"><label for="f-pass2">Confirm new password</label>
-          <input id="f-pass2" type="password" autocomplete="new-password" placeholder="Repeat new password" required minlength="8"></div>
-          <div class="form-error" id="auth-error" hidden></div>
-          <button type="submit" class="btn btn-primary btn-block">Reset password</button>
-        </form>`}
-        <p class="auth-alt"><a href="#/login">Back to log in</a></p>
-      </div></main>${publicFooter()}`;
-    return { html, mount(root) {
-      const form=root.querySelector("#reset-form"); if(!form) return;
-      const err=root.querySelector("#auth-error"), btn=form.querySelector('button[type="submit"]');
-      form.addEventListener("submit", async(e)=>{ e.preventDefault(); err.hidden=true;
-        const pass=root.querySelector("#f-pass").value||"", pass2=root.querySelector("#f-pass2").value||"";
-        if(pass.length<8){err.textContent="Password needs at least 8 characters.";err.hidden=false;return;}
-        if(pass!==pass2){err.textContent="Passwords do not match.";err.hidden=false;return;}
-        btn.disabled=true; btn.textContent="Resetting…";
-        try { await AJAuth.resetPassword(token,pass); AJUI.toast({kind:"success",title:"Password reset",body:"Log in with your new password."}); location.hash="#/login"; }
-        catch(ex){ err.textContent=ex.message||"This reset link is invalid or has expired."; err.hidden=false; btn.disabled=false; btn.textContent="Reset password"; }
-      });
-    }};
-  }
-
-
 
   /* ---------- #/demo — force the offline demo ---------- */
 
@@ -1017,7 +952,7 @@ const AJViewsPublic = (() => {
 
   function legal(kind) {
     const isPrivacy = kind === "privacy";
-    const contact = `<a href="mailto:buildingsaasapps@gmail.com">buildingsaasapps@gmail.com</a>`;
+    const contact = `<a href="mailto:support@useafterjob.app">support@useafterjob.app</a>`;
     const body = isPrivacy ? `
       <h2>Who we are</h2>
       <p>AfterJob is operated by FreshBread Publishing. This policy explains what data AfterJob processes, why, and the control you keep over it. Questions: ${contact}.</p>
@@ -1091,5 +1026,5 @@ const AJViewsPublic = (() => {
   const privacy = () => legal("privacy");
   const terms = () => legal("terms");
 
-  return { landing, login, signup, forgotPassword, resetPassword, onboarding, privacy, terms, demoEntry, logo, publicNav, publicFooter };
+  return { landing, login, signup, onboarding, privacy, terms, demoEntry, logo, publicNav, publicFooter };
 })();

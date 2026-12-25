@@ -282,6 +282,10 @@ const AJViewsSettings = (() => {
         <h2>${icon("logout", 15)} Account</h2>
         <p class="muted">${u.email ? `Signed in as <strong>${esc(u.email)}</strong>. ` : ""}Sign out of AfterJob on this device. Your reviews, drafts and plan stay saved.</p>
         <button type="button" class="btn btn-secondary signout-btn" data-signout>${icon("logout", 15)}<span>Sign out</span></button>
+      </div>
+      <div class="card settings-card">
+        <h2>${icon("mail", 15)} Help &amp; support</h2>
+        <p class="muted">Questions, billing help, or something not working? Email <a href="mailto:support@useafterjob.app">support@useafterjob.app</a> — a human replies.</p>
       </div>`;
   }
 
