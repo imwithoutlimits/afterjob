@@ -1,4 +1,5 @@
 /* AfterJob blog — Grok design tokens only (css/grok-landing.css), light+dark. */
+html,body{margin:0;padding:0;background:var(--bg-canvas,#0b0f14)}
 .blog-page{min-height:100dvh;background:var(--bg-canvas);color:var(--text-primary)}
 .blog-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);max-width:1120px;margin:0 auto;padding:var(--space-4) var(--space-5)}
 .blog-logo{display:inline-flex;align-items:center;gap:var(--space-2);font-family:var(--font-display);font-weight:700;font-size:1.125rem;color:var(--text-primary)}
