@@ -36,6 +36,22 @@ const AJViewsPublic = (() => {
       </header>`;
   }
 
+
+  /* socials @afterjobapp (2026-12-27; no Pinterest/Threads account on file) */
+  function socialRow() {
+    const ic = {
+      YouTube: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9.5v5l4.5-2.5z" fill="#0F1B2D"/></svg>',
+      TikTok: '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="currentColor"><path d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.8v3c-1.6 0-3-.5-4.1-1.3v6.3c0 3.4-2.4 5.7-5.6 5.7A5.5 5.5 0 0 1 5.5 15c0-3.2 2.6-5.6 6-5.4v3.1c-1.6-.3-3 .8-3 2.3 0 1.3 1 2.4 2.4 2.4 1.5 0 2.6-1.1 2.6-2.9V3h3.1z"/></svg>',
+      X: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg>',
+    };
+    const links = [
+      ["YouTube", "https://www.youtube.com/@afterjobapp"],
+      ["TikTok", "https://www.tiktok.com/@afterjobapp"],
+      ["X", "https://x.com/afterjobapp"],
+    ].map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="AfterJob on ${n}" title="${n}" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;color:inherit">${ic[n]}</a>`).join("");
+    return `<span aria-label="AfterJob on social media" style="display:inline-flex;gap:2px;vertical-align:middle">${links}</span>`;
+  }
+
   function publicFooter() {
     const year = new Date().getFullYear();
     return `
@@ -43,7 +59,7 @@ const AJViewsPublic = (() => {
         <div class="footer-grid">
           <div class="footer-col">
             <a class="brand" href="#/">${logo()}<span class="brand-name">AfterJob</span></a>
-            <p class="footer-tag">The review inbox for local businesses. AI drafts the reply — you approve every post. Nothing auto-posts, ever.</p>
+            <p class="footer-tag">The review inbox for local businesses. AI drafts the reply — you approve every post. Nothing auto-posts, ever.</p>${socialRow()}
           </div>
           <nav class="footer-col" aria-label="Product"><h4>Product</h4>
             <a href="#/">Home</a><a href="#/signup">Pricing &amp; plans</a><a href="#/demo">Live demo</a>
@@ -435,6 +451,7 @@ const AJViewsPublic = (() => {
             <a href="#/login">Log in</a>
             <a href="#/signup">Start trial</a>
           </div>
+          ${socialRow()}
           <p class="footer-copy">© ${new Date().getFullYear()} AfterJob · FreshBread Publishing. All rights reserved. Nothing auto-posts, ever.</p>
         </div>
       </footer>
