@@ -260,10 +260,19 @@ const AJViewsPublic = (() => {
         <div class="public-nav-actions">
           <button class="theme-toggle" type="button" aria-label="Toggle theme" id="public-theme-toggle">${MOON_SVG}</button>
           <a href="#/login" class="btn btn-ghost btn-sm">Log in</a>
-          <a href="#/signup" class="btn btn-primary btn-sm">Start free trial</a>
-          <button class="btn btn-ghost btn-sm btn-icon mobile-menu-btn" type="button" aria-label="Menu" id="mobile-menu-btn">${icon("menu", 18)}</button>
+          <a href="#/signup" class="btn btn-primary btn-sm nav-cta">Start free trial</a>
+          <button class="btn btn-ghost btn-sm btn-icon mobile-menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu" id="mobile-menu-btn">${icon("menu", 18)}</button>
         </div>
       </nav>
+      <div class="mobile-menu" id="mobile-menu" hidden>
+        <button type="button" data-scroll-to="product">Product</button>
+        <button type="button" data-scroll-to="founding">Founding</button>
+        <button type="button" data-scroll-to="pricing">Pricing</button>
+        <button type="button" data-scroll-to="demo-workspace">Demo</button>
+        <a href="/blog/">Blog</a>
+        <a href="#/login">Log in</a>
+        <a href="#/signup">Start free trial</a>
+      </div>
 
       <section class="hero">
         <div class="hero-badge">
@@ -486,10 +495,17 @@ const AJViewsPublic = (() => {
           });
         });
         const menuBtn = scope.querySelector("#mobile-menu-btn");
-        if (menuBtn) menuBtn.addEventListener("click", () => {
-          const el = scope.querySelector("#founding");
-          if (el) el.scrollIntoView({ behavior: "smooth" });
-        });
+        const mobileMenu = scope.querySelector("#mobile-menu");
+        if (menuBtn && mobileMenu) {
+          menuBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const open = mobileMenu.hasAttribute("hidden");
+            if (open) mobileMenu.removeAttribute("hidden"); else mobileMenu.setAttribute("hidden", "");
+            menuBtn.setAttribute("aria-expanded", String(open));
+          });
+          mobileMenu.addEventListener("click", () => { mobileMenu.setAttribute("hidden", ""); menuBtn.setAttribute("aria-expanded", "false"); });
+          document.addEventListener("keydown", (e) => { if (e.key === "Escape") { mobileMenu.setAttribute("hidden", ""); menuBtn.setAttribute("aria-expanded", "false"); } });
+        }
 
         /* interactive demo */
         const updateDemo = () => {
