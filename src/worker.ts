@@ -8,6 +8,7 @@ import { handleAdminApi } from "./admin";
 import { resolveAgencyGroupId } from "./lib/agency";
 import { runWeeklyPostDrafts } from "./posts";
 import { ogImagePng } from "./og-image";
+import { calendarWorkbookXlsx } from "./calendar-workbook";
 
 /**
  * AfterJob Worker.
@@ -48,6 +49,28 @@ export default {
       return new Response(ogImagePng(), {
         headers: {
           "content-type": "image/png",
+          "cache-control": "public, max-age=86400",
+        },
+      });
+    }
+
+    // CALENDAR lead magnet: permanent home for the 365 Posts Done
+    // workbook (src/calendar-workbook.ts). /calendar is the short link
+    // shared in DMs; it redirects to the real file name so the download
+    // lands with a clear name.
+    if (url.pathname === "/calendar" || url.pathname === "/calendar/") {
+      return Response.redirect(
+        new URL("/calendar/365-posts-done-calendar.xlsx", url.origin).toString(),
+        302,
+      );
+    }
+    if (url.pathname === "/calendar/365-posts-done-calendar.xlsx") {
+      return new Response(calendarWorkbookXlsx(), {
+        headers: {
+          "content-type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "content-disposition":
+            'attachment; filename="365-posts-done-calendar.xlsx"',
           "cache-control": "public, max-age=86400",
         },
       });
