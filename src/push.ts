@@ -10,7 +10,7 @@ import { planAllowsPro } from "./entitlement";
  *   VAPID_SUBJECT      mailto:support@useafterjob.app (or https URL)
  * Unset/malformed => configured=false and every send is a clean no-op,
  * so previews and production degrade gracefully until Abayomi sets them.
- * Push is a Pro feature (Growth/trial/Lifetime=Pro included via planTier).
+ * Push is a Pro feature (Growth/trial/Lifetime=Growth included via planTier).
  */
 
 export interface PushSubscriptionInput {

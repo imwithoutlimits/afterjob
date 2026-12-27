@@ -230,14 +230,14 @@ const AJViewsPublic = (() => {
     const faq = [
       { q: "Does AfterJob auto-post replies or GBP posts?", a: "No. Every AI draft is a suggestion only. You must explicitly approve before anything is posted or sent. Human-in-the-loop is non-negotiable, on every plan." },
       { q: "How does the trial work?", a: "Regular plans ($49/$99/$199) start with a 14-day trial: card required at signup, no charge for 14 days, cancel anytime before day 14 and pay nothing. Founding plans have no free trial — the discount is the deal — so the first month is charged today, covered by the 30-day money-back guarantee." },
-      { q: "What are the founding seats?", a: "The first 20 founding members lock their rate for life while subscribed: Starter at $29/mo or Pro at $49/mo, with done-for-you setup, backlog reply drafts, and a private founding group. A $999 one-time lifetime Pro seat is also available, capped at 10." },
+      { q: "What are the founding seats?", a: "The first 20 founding members lock their rate for life while subscribed: Starter at $29/mo or Pro at $49/mo, with done-for-you setup, backlog reply drafts, and a private founding group. A $999 one-time Lifetime Growth seat (incl. Lead Saver) is also available, capped at 10." },
       { q: "When do prices go up?", a: "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life while subscribed." },
       { q: "How does Lead Saver handle a missed call?", a: "On Growth, when Lead Saver is enabled on your number, a missed call triggers a text-back to the caller. The conversation collects the job, address, and urgency, and you get a clear lead card instead of a voicemail black hole. Nothing is sent to your customers without the rules you approve in setup." },
       { q: "How do review requests work — do you gate reviews?", a: "No gating, ever. After a job, your customer gets a text or email with a direct link to your public Google review page, and everyone is asked the same way. Requests respect quiet hours and a 60-day dedupe so nobody gets nagged, and you approve sends before they go out." },
       { q: "How long does setup take?", a: "Setup is done-for-you. We configure your workspace, industry voice, review-request link, and backlog reply drafts with you — you approve the wording, and nothing goes live to customers until you say so. Most of your time is one setup conversation, not software homework." },
       { q: "Can I cancel? What about refunds?", a: "Cancel anytime. Regular plans: cancel before day 14 of the trial and pay nothing. Every plan, including founding, is covered by a 30-day money-back guarantee from the first charge — email us within 30 days and we refund that charge, no forms and no exit interview." },
       { q: "I have multiple locations. How does pricing work?", a: "Pricing is per location, because each location has its own reviews, rating, and Google profile. Founding and lifetime seats cover one location. Running several locations? Contact us and we will set each one up properly rather than cramming them into one inbox." },
-      { q: "What exactly does the $999 lifetime seat include?", a: "Lifetime Pro for the review suite at one location, fair-use: review inbox, AI reply drafts you approve, review requests, and GBP post drafts — pay once, never pay for reviews again. Growth telephony (Lead Saver missed-call text-back) is a founding add-on, not included in the lifetime seat, because phone usage has real per-message costs." },
+      { q: "What exactly does the $999 lifetime seat include?", a: "Lifetime Growth at one location, fair-use: everything in Growth — review inbox, AI reply drafts you approve, review requests, GBP post drafts, and Lead Saver missed-call text-back — pay once, committing $999 upfront earns the full Growth tier for life." },
       { q: "Do you need my Google password? Is my data safe?", a: "Never your password. Where Google access is needed, you add us as a manager on your Google Business Profile — access you can revoke anytime. Until Google API sync is approved, the flow is approve-and-copy: AfterJob drafts, you tap approve, and the reply goes into Google in seconds. API sync, when it lands, is an automation upgrade founding members get at their locked price." },
       { q: "What happens if Google Business Profile disconnects?", a: "The inbox stays readable and drafts still work; publishing pauses with a clear banner until you reconnect. You are never left guessing what went out." },
       { q: "What support do I get?", a: "Real support from the team building AfterJob — email support@useafterjob.app. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
@@ -335,19 +335,19 @@ const AJViewsPublic = (() => {
             <article class="founding-card founding-card-lifetime founding-card-center">
               <span class="founding-badge founding-badge-scarce">Best value — pay once · only 10 spots</span>
               <div class="founding-card-top">
-                <h3>Founding Lifetime Pro</h3>
+                <h3>Founding Lifetime Growth</h3>
                 <div class="founding-price">$999<span> one time</span></div>
-                <p class="founding-desc">Pay once. Never pay for reviews again. <strong>Founding Pro is $49/mo = $588 every year.</strong> Lifetime breaks even in about 20 months — then it is free, forever.</p>
+                <p class="founding-desc">Pay once for full Growth, Lead Saver included. <strong>Growth is $199/mo = $2,388 every year.</strong> Lifetime breaks even in about 5 months — then it is free, forever.</p>
               </div>
               <ul class="founding-features">
-                <li>${check} Starter + Pro review suite, one location, fair-use</li>
+                <li>${check} Full Growth incl. Lead Saver missed-call text-back, one location, fair-use</li>
                 <li>${check} No recurring charge — life of the product</li>
                 <li>${check} Done-for-you setup + backlog cleanup</li>
                 <li>${check} No free trial — $999 charged today</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
               <button type="button" class="btn btn-primary btn-lifetime w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
-              <p class="text-xs text-tertiary mt-2" style="text-align:center">10 spots only · Growth telephony is a founding add-on</p>
+              <p class="text-xs text-tertiary mt-2" style="text-align:center">10 spots only · Lead Saver included</p>
             </article>
 
             <article class="founding-card founding-card-featured">
@@ -434,7 +434,7 @@ const AJViewsPublic = (() => {
         </div>
         <div class="tier-compare" aria-labelledby="tier-compare-heading">
           <h3 id="tier-compare-heading">Compare plans, job by job</h3>
-          <p class="tier-compare-sub">Starter protects the reputation you have. Pro gets you more reviews. Growth catches the leads you would have lost. Founding seats map onto the same tiers: <strong>Founding Starter $29/mo</strong> = Starter, <strong>Founding Pro $49/mo</strong> and <strong>$999 Lifetime</strong> = Pro (review suite, one location, fair-use; Lead Saver is a founding add-on, not in Lifetime). Founding has no free trial — charged today, 30-day money-back.</p>
+          <p class="tier-compare-sub">Starter protects the reputation you have. Pro gets you more reviews. Growth catches the leads you would have lost. Founding seats map onto the same tiers: <strong>Founding Starter $29/mo</strong> = Starter, <strong>Founding Pro $49/mo</strong> = Pro, <strong>$999 Lifetime</strong> = Growth incl. Lead Saver (one location, fair-use). Founding has no free trial — charged today, 30-day money-back.</p>
           <div class="tier-table-wrap">
             <table class="tier-table">
               <caption class="tier-caption">AfterJob plan comparison. Prices per location, launch pricing.</caption>
@@ -442,8 +442,8 @@ const AJViewsPublic = (() => {
                 <tr>
                   <th scope="col"><span class="tier-caption">Feature</span></th>
                   <th scope="col">Starter<span class="tier-price">$49/mo</span><span class="tier-founding">Founding $29/mo</span></th>
-                  <th scope="col" class="tier-featured">Pro<span class="tier-price">$99/mo</span><span class="tier-founding">Founding $49/mo · Lifetime $999</span></th>
-                  <th scope="col">Growth<span class="tier-price">$199/mo</span><span class="tier-founding">Lead Saver included</span></th>
+                  <th scope="col" class="tier-featured">Pro<span class="tier-price">$99/mo</span><span class="tier-founding">Founding $49/mo</span></th>
+                  <th scope="col">Growth<span class="tier-price">$199/mo</span><span class="tier-founding">Lifetime $999 once · Lead Saver included</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -1125,7 +1125,7 @@ const AJViewsPublic = (() => {
       <p>AfterJob never auto-posts a review reply. Every public reply requires your explicit approval, and you remain responsible for the content you approve. Where Google API posting is not yet enabled for your account, the flow is approve-and-copy into Google — the value (draft ready, nothing unanswered) is the same.</p>
       <h2>Plans and billing</h2>
       <p><strong>Regular plans:</strong> Starter $49/month, Pro $99/month, Growth $199/month; annual billing includes 2 months free ($490/$990/$1,990 per year). Regular plans start with a 14-day trial with full feature access: a payment card is required to start, no charge is made for 14 days, and you may cancel anytime before day 14 to avoid any charge.</p>
-      <p><strong>Founding plans:</strong> Founding Starter $29/month and Founding Pro $49/month, locked for life while you stay subscribed, plus an optional $999 lifetime Pro (10 spots) covering the review suite for one location on a fair-use basis; Growth telephony is a founding add-on, not included in lifetime. Founding plans have <strong>no free trial</strong> — the first charge is made today at checkout; the discount is the deal.</p>
+      <p><strong>Founding plans:</strong> Founding Starter $29/month and Founding Pro $49/month, locked for life while you stay subscribed, plus an optional $999 Lifetime Growth (10 spots) covering full Growth incl. Lead Saver for one location on a fair-use basis. Founding plans have <strong>no free trial</strong> — the first charge is made today at checkout; the discount is the deal.</p>
       <p><strong>Price rise:</strong> launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life.</p>
       <p><strong>Money-back guarantee:</strong> all plans, including founding — if you are not satisfied within 30 days of your first charge, contact us for a refund of that charge.</p>
       <p>Payments and invoicing run through Creem (creem.io) as merchant of record. Cancel any time; access continues to the end of the paid period. Founding locked rates end if the subscription lapses.</p>
