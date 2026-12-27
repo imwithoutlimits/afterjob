@@ -2,11 +2,11 @@
    AfterJob — Service worker (PWA + offline shell, PRD §6.7)
    Minimal and conservative: precache the app shell, serve stale
    with a background refresh for same-origin GETs. No push server
-   in the prototype — real Web Push needs a backend with VAPID
-   keys (see DECISIONS.md).
+   Web Push handlers below (src/push.ts + docs/PUSH-SETUP.md);
+   inert until VAPID secrets are set on the Worker.
    ============================================================ */
 
-const VERSION = "afterjob-v4";
+const VERSION = "afterjob-v5";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -22,6 +22,7 @@ const PRECACHE = [
   "./js/router.js",
   "./js/views-public.js",
   "./js/views-inbox.js",
+  "./js/push.js",
   "./js/views-settings.js",
   "./js/app.js",
   "./js/views-leadsaver.js",
@@ -64,5 +65,33 @@ self.addEventListener("fetch", (event) => {
       .catch(() =>
         caches.match(req).then((cached) => cached || caches.match("./"))
       )
+  );
+});
+
+/* ---- Web Push (Pro): payload from src/push.ts, click opens inbox ---- */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { /* plain text */ }
+  event.waitUntil(self.registration.showNotification(data.title || "AfterJob", {
+    body: data.body || "You have a new review to approve.",
+    tag: data.tag || "afterjob-review",
+    renotify: true,
+    data: { url: data.url || "/#/app/inbox" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/#/app/inbox";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          if ("navigate" in client) client.navigate(target).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });

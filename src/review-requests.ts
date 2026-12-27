@@ -1,5 +1,5 @@
 import type { Env } from "./auth";
-import { planAllows } from "./entitlement";
+import { planAllowsPro } from "./entitlement";
 import { isOptedOut, queueSms, type SmsAction } from "./lead-saver";
 import { buildReviewRequestMessage, isQuietHours, normalizeUsPhone } from "./lib/sms";
 
@@ -38,7 +38,7 @@ export async function scheduleReviewRequest(
   if (!phone) return { ok: false, reason: "bad-phone" };
   if (!b.twilio_number) return { ok: false, reason: "no-line" };
   if (!b.review_requests_enabled) return { ok: false, reason: "disabled" };
-  if (!planAllows(b, now)) return { ok: false, reason: "plan" };
+  if (!planAllowsPro(b, now)) return { ok: false, reason: "plan" }; // Pro feature
   if (!isRealReviewLink(b.google_review_link)) return { ok: false, reason: "no-review-link" };
   if (!input.consent) return { ok: false, reason: "no-consent" };
   const businessId = String(b.id);
@@ -88,7 +88,7 @@ export async function claimDueReviewRequests(env: Env, now = Date.now(), max = 2
     const mark = (status: string, error: string) =>
       env.DB.prepare("UPDATE review_request SET status = ?, error = ?, updated_at = ? WHERE id = ? AND status = 'scheduled'").bind(status, error, now, r.id).run();
 
-    if (!planAllows(r, now)) { await mark("skipped", "plan"); continue; }
+    if (!planAllowsPro(r, now)) { await mark("skipped", "plan"); continue; }
     if (isQuietHours(now, String(r.timezone), String(r.quiet_start), String(r.quiet_end))) continue; // stays scheduled
     if (await isOptedOut(env, String(r.business_id), String(r.phone))) { await mark("opted_out", ""); continue; }
     if (!isRealReviewLink(r.google_review_link)) { await mark("failed", "no-review-link"); continue; }

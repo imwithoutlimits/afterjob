@@ -1,5 +1,5 @@
 import type { Env } from "./auth";
-import { planAllows } from "./entitlement";
+import { planAllowsPro } from "./entitlement";
 import { publishLocalPost, gbpPostingEnabled } from "./gbp";
 import { industryVocab } from "./industries";
 import { DEFAULT_POST_MODEL, claimAiSlot, runChat } from "./lib/ai-run";
@@ -48,7 +48,7 @@ export type GenerateResult =
 
 export async function generatePostDraft(env: Env, b: Row, opts: { kind?: PostKind } = {}, now = Date.now()): Promise<GenerateResult> {
   const businessId = String(b.id);
-  if (!planAllows(b, now)) return { ok: false, code: "plan", error: "Your trial has ended." };
+  if (!planAllowsPro(b, now)) return { ok: false, code: "plan", error: "Google post drafts are a Pro feature. Upgrade to Pro to generate them." };
   if (!env.AI) return { ok: false, code: "ai-unavailable", error: "AI is not enabled on this deployment." };
 
   const pending = await env.DB.prepare("SELECT COUNT(*) AS c FROM gbp_post WHERE business_id = ? AND status = 'draft'").bind(businessId).first<{ c: number }>();

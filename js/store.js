@@ -462,7 +462,7 @@ const AJStore = (() => {
   /* ---------- plan helpers ---------- */
 
   function isPro() {
-    return !!(state.user && state.user.plan === "pro");
+    return !!(state.user && (state.user.plan === "pro" || state.user.plan === "growth"));
   }
 
   function hasProFeatures() {

@@ -432,6 +432,43 @@ const AJViewsPublic = (() => {
             <p class="text-xs text-tertiary mt-2" style="text-align:center">Card required, no charge for 14 days · per location</p>
           </div>
         </div>
+        <div class="tier-compare" aria-labelledby="tier-compare-heading">
+          <h3 id="tier-compare-heading">Compare plans, job by job</h3>
+          <p class="tier-compare-sub">Starter protects the reputation you have. Pro gets you more reviews. Growth catches the leads you would have lost. Founding seats map onto the same tiers: <strong>Founding Starter $29/mo</strong> = Starter, <strong>Founding Pro $49/mo</strong> and <strong>$999 Lifetime</strong> = Pro (review suite, one location, fair-use; Lead Saver is a founding add-on, not in Lifetime). Founding has no free trial — charged today, 30-day money-back.</p>
+          <div class="tier-table-wrap">
+            <table class="tier-table">
+              <caption class="tier-caption">AfterJob plan comparison. Prices per location, launch pricing.</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="tier-caption">Feature</span></th>
+                  <th scope="col">Starter<span class="tier-price">$49/mo</span><span class="tier-founding">Founding $29/mo</span></th>
+                  <th scope="col" class="tier-featured">Pro<span class="tier-price">$99/mo</span><span class="tier-founding">Founding $49/mo · Lifetime $999</span></th>
+                  <th scope="col">Growth<span class="tier-price">$199/mo</span><span class="tier-founding">Lead Saver included</span></th>
+                </tr>
+              </thead>
+              <tbody>
+              <tr class="tier-group"><th scope="colgroup" colspan="4">Protect your reputation — every plan</th></tr>
+              <tr><th scope="row">Review inbox, one location</th><td>${check}</td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              <tr><th scope="row">AI reply drafts — you approve every one, nothing auto-posts</th><td>${check}</td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              <tr><th scope="row">Instant 1–3★ alerts</th><td>Email</td><td class="tier-featured">Email + SMS + push</td><td>Email + SMS + push</td></tr>
+              <tr><th scope="row">Request link + QR, backlog cleanup view</th><td>${check}</td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              <tr class="tier-group"><th scope="colgroup" colspan="4">Get more reviews — Pro</th></tr>
+              <tr><th scope="row">Automated review-request texts (ask everyone, no gating, reminder included)</th><td><span class="tier-no" aria-label="Not included">—</span></td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              <tr><th scope="row">Weekly Google post drafts in your approve inbox</th><td><span class="tier-no" aria-label="Not included">—</span></td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              <tr><th scope="row">Monthly reputation report</th><td><span class="tier-no" aria-label="Not included">—</span></td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              <tr class="tier-group"><th scope="colgroup" colspan="4">Never lose a lead — Growth</th></tr>
+              <tr><th scope="row">Missed-call text-back + AI qualification (job, address, urgency)</th><td><span class="tier-no" aria-label="Not included">—</span></td><td class="tier-featured"><span class="tier-no" aria-label="Not included">—</span></td><td>${check}</td></tr>
+              <tr><th scope="row">Owner summary text + leads inbox</th><td><span class="tier-no" aria-label="Not included">—</span></td><td class="tier-featured"><span class="tier-no" aria-label="Not included">—</span></td><td>${check}</td></tr>
+              <tr><th scope="row">Weekly “leads recovered” report</th><td><span class="tier-no" aria-label="Not included">—</span></td><td class="tier-featured"><span class="tier-no" aria-label="Not included">—</span></td><td>${check}</td></tr>
+              <tr class="tier-group"><th scope="colgroup" colspan="4">Terms</th></tr>
+              <tr><th scope="row">Trial</th><td>14 days, card required</td><td class="tier-featured">14 days, card required</td><td>14 days, card required</td></tr>
+              <tr><th scope="row">Annual billing</th><td>$490/yr · 2 mo free</td><td class="tier-featured">$990/yr · 2 mo free</td><td>$1,990/yr · 2 mo free</td></tr>
+              <tr><th scope="row">30-day money-back guarantee</th><td>${check}</td><td class="tier-featured">${check}</td><td>${check}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="tier-compare-foot">Not sure? Start the 14-day trial — it includes full feature access, so you can feel Pro and Growth before you pick. Nothing posts or texts a customer without the rules you approve, on any plan.</p>
+        </div>
         <div class="card" style="max-width:860px;margin:24px auto 0;padding:20px">
           <p class="text-sm" style="line-height:1.6"><strong>30-day money-back guarantee.</strong> Try it through a full monthly review cycle. If AfterJob is not earning its keep within 30 days of your first charge, email us and we refund that charge — no forms, no exit interview. On regular plans the 14-day trial comes first; founding plans start today, with the guarantee running from that first charge. Nothing posts without your tap — on every plan.</p>
         </div>

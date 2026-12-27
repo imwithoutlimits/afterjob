@@ -113,6 +113,8 @@ const AJViewsSettings = (() => {
         <p class="muted">Install AfterJob as an app, approve straight from the notification. Requires permission from your browser.</p>
         <div class="push-row">
           <button type="button" class="btn btn-secondary btn-sm" id="push-perm">${icon("bell", 14)} Enable browser notifications</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="push-test">Send test push</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="push-off">Turn off on this device</button>
           <span class="push-status muted small" id="push-status">${esc(permText)}</span>
         </div>
         ${switchHtml("set-push", s.notifyPush, "Push me on 1–3★ reviews", { hint: "You can turn this off without losing email or SMS." })}
@@ -164,23 +166,53 @@ const AJViewsSettings = (() => {
     bindSwitch("set-push", "notifyPush");
 
     const permBtn = root.querySelector("#push-perm");
+    const pushStatus = root.querySelector("#push-status");
+    const setPushStatus = (msg) => { if (pushStatus) pushStatus.textContent = msg; };
     if (permBtn) {
-      permBtn.addEventListener("click", () => {
-        if (!("Notification" in window)) {
-          AJUI.toast({ kind: "error", title: "Notifications not supported", body: "This browser has no Notification API. Push will stay off here." });
-          AJStore.updateSettings({ pushPermission: "denied" });
-          AJRouter.render();
+      permBtn.addEventListener("click", async () => {
+        if (!window.AJPush || !AJPush.supported()) {
+          AJUI.toast({ kind: "error", title: "Notifications not supported", body: "This browser has no Web Push. On iPhone, add AfterJob to your Home Screen first (iOS 16.4+)." });
           return;
         }
-        const ask = Notification.permission === "default" ? Notification.requestPermission() : Promise.resolve(Notification.permission);
-        Promise.resolve(ask).then((result) => {
-          AJStore.updateSettings({ pushPermission: result });
-          if (result === "granted") {
-            AJStore.track("push-permission-granted");
-            AJUI.toast({ kind: "success", title: "Notifications allowed", body: "Try it: press “Test 3★ alert” below." });
+        permBtn.disabled = true;
+        try {
+          const out = await AJPush.enable();
+          if (out.ok) {
+            AJStore.updateSettings({ pushPermission: "granted", notifyPush: true });
+            AJStore.track("push-subscribed");
+            setPushStatus("On for this device. 1–3★ reviews will push here even when AfterJob is closed.");
+            AJUI.toast({ kind: "success", title: "Push enabled", body: "Press \u201cSend test push\u201d to prove it on this device." });
+          } else if (out.reason === "not-configured") {
+            setPushStatus("Push keys are not set on the server yet — this turns on once they are (docs/PUSH-SETUP.md).");
+            AJUI.toast({ kind: "error", title: "Push not configured yet", body: "Server VAPID keys still need setting. Nothing is broken on this device." });
+          } else {
+            AJStore.updateSettings({ pushPermission: "denied" });
+            setPushStatus("Blocked. Unblock this site in browser settings to use push.");
           }
-          AJRouter.render();
-        }).catch(() => {});
+        } catch (ex) {
+          AJUI.toast({ kind: "error", title: "Could not enable push", body: ex.message || "Try again." });
+        } finally { permBtn.disabled = false; }
+      });
+    }
+    const pushTestBtn = root.querySelector("#push-test");
+    if (pushTestBtn) {
+      pushTestBtn.addEventListener("click", async () => {
+        pushTestBtn.disabled = true;
+        try {
+          const out = await AJPush.test();
+          AJUI.toast(out.sent > 0
+            ? { kind: "success", title: "Test push sent", body: "Check this device's notifications — tap opens your inbox." }
+            : { kind: "error", title: "No device received it", body: "Enable push on this device first, then test again." });
+        } catch (ex) {
+          AJUI.toast({ kind: "error", title: "Test push failed", body: ex.message || "Try again." });
+        } finally { pushTestBtn.disabled = false; }
+      });
+    }
+    const pushOffBtn = root.querySelector("#push-off");
+    if (pushOffBtn) {
+      pushOffBtn.addEventListener("click", async () => {
+        await AJPush.disable().catch(() => {});
+        setPushStatus("Off on this device. Email and SMS are unchanged.");
       });
     }
 

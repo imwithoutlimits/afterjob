@@ -1,6 +1,8 @@
 import { createAuth, type Env } from "./auth";
 import { isIndustryId } from "./industries";
 import { agencyClaimedAt, agencyStateOut, normalizeAgencyStatus, resolveAgencyGroupId } from "./lib/agency";
+import { planAllowsPro } from "./entitlement";
+import { notifyLowReview, parseSubscription, sendToBusiness, vapidConfigured } from "./push";
 
 /**
  * AfterJob app-data API (step 5).
@@ -428,6 +430,43 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     return json(await fullState(env, user));
   }
 
+  // Web Push (Pro): config is safe to expose (public key only).
+  if (path === "/api/push/config" && request.method === "GET") {
+    const configured = vapidConfigured(env);
+    return json({ configured, publicKey: configured ? env.VAPID_PUBLIC_KEY : null, pro: planAllowsPro(business, Date.now()) });
+  }
+  if (path === "/api/push/subscribe" && request.method === "POST") {
+    if (!planAllowsPro(business, Date.now())) return json({ error: "Web push is a Pro feature. Upgrade to Pro to enable it." }, 402);
+    const sub = parseSubscription(body);
+    if (!sub) return json({ error: "Invalid push subscription" }, 400);
+    const now = Date.now();
+    await env.DB.prepare(
+      `INSERT INTO push_subscription (id, business_id, user_id, endpoint, p256dh, auth, user_agent, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(endpoint) DO UPDATE SET business_id=excluded.business_id, user_id=excluded.user_id,
+         p256dh=excluded.p256dh, auth=excluded.auth, user_agent=excluded.user_agent, updated_at=excluded.updated_at`,
+    ).bind(id("push"), businessId, user.id, sub.endpoint, sub.keys.p256dh, sub.keys.auth,
+      (request.headers.get("user-agent") || "").slice(0, 300), now, now).run();
+    return json({ ok: true, configured: vapidConfigured(env) });
+  }
+  if (path === "/api/push/unsubscribe" && request.method === "POST") {
+    const endpoint = typeof body.endpoint === "string" ? body.endpoint : "";
+    if (endpoint) {
+      await env.DB.prepare("DELETE FROM push_subscription WHERE endpoint = ? AND business_id = ?")
+        .bind(endpoint, businessId).run();
+    }
+    return json({ ok: true });
+  }
+  if (path === "/api/push/test" && request.method === "POST") {
+    if (!planAllowsPro(business, Date.now())) return json({ error: "Web push is a Pro feature. Upgrade to Pro to enable it." }, 402);
+    if (!vapidConfigured(env)) return json({ ok: false, configured: false, sent: 0, error: "Push keys are not set on the server yet (docs/PUSH-SETUP.md)." }, 503);
+    const out = await sendToBusiness(env, businessId, {
+      title: "AfterJob test push", body: "Push works — 1–3★ reviews will land here. Tap to open your inbox.",
+      url: "/#/app/inbox", tag: "afterjob-test",
+    });
+    return json({ ok: out.sent > 0, configured: true, ...out });
+  }
+
   if (path === "/api/reviews" && request.method === "POST") {
     const now = Date.now();
     const reviewId = id("rv");
@@ -447,7 +486,20 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     ).run();
     const row = await env.DB.prepare("SELECT * FROM review WHERE id = ?")
       .bind(reviewId).first<Row>();
-    return json({ review: row ? reviewOut(row) : null }, 201);
+    // ≤3★ => real Web Push to the owner's devices (Pro, muted-aware,
+    // no-op until VAPID secrets are set). Never blocks/fails the insert.
+    let push: unknown = { sent: 0, skipped: "rating" };
+    try {
+      push = await notifyLowReview(env, business, {
+        id: reviewId, rating,
+        author: typeof body.author === "string" ? body.author : "Google user",
+        text: typeof body.text === "string" ? body.text : "",
+      });
+    } catch (err) {
+      console.error("push notify failed", err instanceof Error ? err.message : "unknown");
+      push = { sent: 0, skipped: "error" };
+    }
+    return json({ review: row ? reviewOut(row) : null, push }, 201);
   }
 
   const reviewMatch = path.match(/^\/api\/reviews\/([^/]+)$/);

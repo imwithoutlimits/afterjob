@@ -39,6 +39,11 @@ export interface Env {
   GOOGLE_AGENCY_GROUP_ID?: string; // 10-digit agency/group ID owners add in GBP Manager
   RESEND_API_KEY?: string; // Cloudflare secret; password-reset email via Resend
   EMAIL_FROM?: string; // optional sender override; defaults support@useafterjob.app
+  // Web Push VAPID (src/push.ts, docs/PUSH-SETUP.md). All three are Worker
+  // secrets; unset = push cleanly disabled, never an error.
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string; // mailto:support@useafterjob.app
 }
 
 /**
