@@ -16,6 +16,39 @@
 <body>
   <div id="app"></div>
   <noscript><p>Please enable JavaScript to use AfterJob.</p></noscript>
+  <!-- Full public views from main (blocking) so AJViewsPublic exists before app.js -->
+  <script src="https://cdn.jsdelivr.net/gh/imwithoutlimits/afterjob@main/js/views-public.js"></script>
+  <script>
+  (function () {
+    if (typeof AJViewsPublic === "undefined") return;
+    function addBlog(html) {
+      html = html.replace(
+        'href="#pricing" class="pub-hide-sm">Pricing</a>',
+        'href="#pricing" class="pub-hide-sm">Pricing</a>\n            <a href="/blog/" class="pub-hide-sm">Blog</a>'
+      );
+      html = html.replace(
+        '<a href="#/">Home</a><a href="#/signup">Pricing &amp; plans</a>',
+        '<a href="#/">Home</a><a href="/blog/">Blog</a><a href="#/signup">Pricing &amp; plans</a>'
+      );
+      html = html.replace(
+        '<a href="#/signup">Pricing</a>\n            <a href="#/privacy">Privacy</a>',
+        '<a href="/blog/">Blog</a>\n            <a href="#/signup">Pricing</a>\n            <a href="#/privacy">Privacy</a>'
+      );
+      return html;
+    }
+    var keys = ["publicNav", "publicFooter", "landing", "login", "signup", "privacy", "terms", "onboarding", "demoEntry", "forgotPassword", "resetPassword"];
+    keys.forEach(function (k) {
+      if (typeof AJViewsPublic[k] !== "function") return;
+      var orig = AJViewsPublic[k];
+      AJViewsPublic[k] = function () {
+        var out = orig.apply(this, arguments);
+        if (typeof out === "string") return addBlog(out);
+        if (out && typeof out.html === "string") { out.html = addBlog(out.html); }
+        return out;
+      };
+    });
+  })();
+  </script>
   <script defer src="vendor/qrcode-generator.js"></script>
   <script defer src="js/tones.js"></script>
   <script defer src="js/industries.js"></script>
@@ -27,8 +60,6 @@
   <script defer src="js/ui.js"></script>
   <script defer src="js/router.js"></script>
   <script defer src="js/agency-card.js"></script>
-  <script defer src="js/views-public.js"></script>
-  <script defer src="js/blog-nav-patch.js"></script>
   <script defer src="js/views-inbox.js"></script>
   <script defer src="js/views-settings.js"></script>
   <script defer src="js/app.js"></script>
