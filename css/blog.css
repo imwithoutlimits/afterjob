@@ -49,3 +49,9 @@ html,body{margin:0;padding:0;background:var(--bg-canvas,#0b0f14)}
 .blog-footer span:last-child{display:flex;gap:var(--space-4);flex-wrap:wrap}
 .blog-footer a{color:var(--text-secondary)}
 @media(max-width:640px){.blog-header nav a:not(.btn){display:none}.blog-overlay{padding:var(--space-2) var(--space-3)}.blog-overlay-caption{font-size:.8125rem}.blog-brand{font-size:.8125rem}}
+
+/* From the blog footer (preview 2026-12-28) */
+.footer-blog{flex:1 1 100%;border-top:1px solid var(--border-subtle);padding-top:var(--space-4)}
+.footer-blog strong{display:block;color:var(--text-primary);font-size:.8125rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:var(--space-2)}
+.footer-blog ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px}
+.footer-blog a{color:var(--text-secondary);line-height:1.45}

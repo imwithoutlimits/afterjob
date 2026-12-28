@@ -67,6 +67,9 @@ const AJViewsPublic = (() => {
           <nav class="footer-col" aria-label="Account"><h4>Account</h4>
             <a href="#/login">Log in</a><a href="#/signup">Start free trial</a><a href="#/app/inbox">Review inbox</a>
           </nav>
+          <nav class="footer-col" aria-label="From the blog"><h4>From the blog</h4>
+            <a href="/blog/missed-call-text-back/">Missed Call = Lost Job</a><a href="/blog/how-to-respond-to-google-reviews/">How to Respond to Google Reviews</a><a href="/blog/how-to-ask-for-google-reviews/">How to Ask for Google Reviews</a><a href="/blog/negative-review-response-templates/">Negative Review Response Templates</a><a href="/blog/how-to-handle-fake-google-reviews/">How to Handle Fake Google Reviews</a>
+          </nav>
           <nav class="footer-col" aria-label="Legal and contact"><h4>Legal</h4>
             <a href="#/privacy">Privacy policy</a><a href="#/terms">Terms of service</a>
             <a href="mailto:support@useafterjob.app">Contact support</a>
