@@ -25,6 +25,7 @@ export interface Env {
   CREEM_PRODUCT_PRO_ANNUAL?: string;
   CREEM_PRODUCT_GROWTH_ANNUAL?: string;
   CREEM_PRODUCT_FOUNDING_499?: string; // $499 yr1 -> $59/mo founding (2027-01-01); unset = checkout disabled
+  CREEM_FOUNDING_499_DISCOUNT_CODE?: string; // unpublished $441-off forever code; unset = founding checkout disabled (guard)
   // Legacy $29/$49 founding product IDs: grandfathered webhook mapping
   // only, never checkout-able. Keep set while any legacy sub is live.
   CREEM_PRODUCT_FOUNDING_STARTER?: string;
@@ -39,11 +40,6 @@ export interface Env {
   GBP_POSTING_ENABLED?: string;   // "true" only after Google access is approved
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
-  // Web Push VAPID (src/push.ts, docs/PUSH-SETUP.md). Worker secrets;
-  // unset = push cleanly disabled, never an error.
-  VAPID_PUBLIC_KEY?: string;
-  VAPID_PRIVATE_KEY?: string;
-  VAPID_SUBJECT?: string; // mailto:support@useafterjob.app
   GOOGLE_AGENCY_GROUP_ID?: string; // 10-digit agency/group ID owners add in GBP Manager
   RESEND_API_KEY?: string; // Cloudflare secret; password-reset email via Resend
   EMAIL_FROM?: string; // optional sender override; defaults support@useafterjob.app
@@ -69,7 +65,6 @@ export function createAuth(env: Env, ctx?: ExecutionContext) {
       "https://useafterjob.app",
       "https://www.useafterjob.app",
       "https://admin.useafterjob.app",
-      "https://dashboard.useafterjob.app",
       "https://afterjob.buildingsaasapps.workers.dev",
     ],
     secret: env.BETTER_AUTH_SECRET,

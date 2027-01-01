@@ -32,10 +32,6 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    // Dashboard hub: dashboard.useafterjob.app serves the same shell;
-    // js/app.js boot sends bare / to #/login (signed-in users are
-    // guard-forwarded to #/app/inbox). No server redirect — fragments
-    // never reach the server, so redirecting / would loop (see admin).
     // Admin dashboard home: admin.useafterjob.app serves the shell at /
     // (falls through to ASSETS below); js/app.js boot sets #/app/admin
     // client-side. Do NOT server-redirect / → /#/app/admin: fragments are
@@ -110,7 +106,7 @@ export default {
         billing: !!(env.CREEM_API_KEY && env.CREEM_PRODUCT_STARTER),
         // Boolean only: lets the founding card show a graceful
         // "opening shortly" state until the $499 Creem product is set.
-        founding499: !!env.CREEM_PRODUCT_FOUNDING_499,
+        founding499: !!env.CREEM_PRODUCT_FOUNDING_499 && !!env.CREEM_FOUNDING_499_DISCOUNT_CODE,
         passwordResetEmail: !!env.RESEND_API_KEY,
       });
     }

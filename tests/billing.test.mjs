@@ -64,6 +64,7 @@ function makeEnv(db, extra = {}) {
     CREEM_PRODUCT_PRO_ANNUAL: "prod_launch_pro_annual",
     CREEM_PRODUCT_GROWTH_ANNUAL: "prod_launch_growth_annual",
     CREEM_PRODUCT_FOUNDING_499: "prod_founding_499",
+    CREEM_FOUNDING_499_DISCOUNT_CODE: "FOUNDING59TEST",
     // Legacy grandfathered $29/$49 product IDs (webhook mapping only).
     CREEM_PRODUCT_FOUNDING_STARTER: "prod_starter",
     CREEM_PRODUCT_FOUNDING_PRO: "prod_pro",
@@ -280,7 +281,7 @@ await test("checkout creation: test-mode URL, metadata, founding price; live gat
   const fetchFn = async (url, init) => {
     seenUrl = url; seenBody = JSON.parse(init.body);
     assert.equal(init.headers["x-api-key"], "creem_test_dummy");
-    return Response.json({ id: "ch_1", checkout_url: "https://checkout.creem.io/ch_1" });
+    return Response.json({ id: "ch_1", checkout_url: "https://checkout.creem.io/ch_1", discount: { discountCode: "FOUNDING59TEST", amount: 44100, duration: "forever" } });
   };
   const env = makeEnv(db);
   const res = await createCheckout(env,
@@ -291,6 +292,7 @@ await test("checkout creation: test-mode URL, metadata, founding price; live gat
   assert.equal(seenBody.product_id, "prod_founding_499");
   assert.equal(seenBody.metadata.business_id, "biz-1");
   assert.equal(seenBody.metadata.plan_key, "founding-499");
+  assert.equal(seenBody.discount_code, "FOUNDING59TEST");
 
   // Live key without owner approval: refused before any Creem call.
   const liveEnv = makeEnv(db, { CREEM_API_KEY: "creem_live_dummy" });
@@ -348,6 +350,19 @@ await test("legacy founding $49 webhook still grants (grandfathered)", async () 
   assert.equal(biz.billing_status, "active");
   assert.equal(biz.billing_plan_key, "founding-pro");
   assert.equal(biz.plan_price_cents, 4900);
+});
+
+
+await test("founding-499 guard: no discount code env = no checkout; missing discount in session = abort", async () => {
+  const db = makeDb(); const biz = seedBusiness(db, 1);
+  let called=false;
+  const env1 = makeEnv(db, { CREEM_FOUNDING_499_DISCOUNT_CODE: undefined });
+  const r1 = await createCheckout(env1,{user:{id:"user-1",email:"o@example.test"},business:biz,planKey:"founding-499"},{fetchFn:async()=>{called=true;return Response.json({});}});
+  assert.equal(r1.status,503); assert.equal(called,false);
+  const env2 = makeEnv(db);
+  const r2 = await createCheckout(env2,{user:{id:"user-1",email:"o@example.test"},business:biz,planKey:"founding-499"},{fetchFn:async()=>Response.json({id:"ch_x",checkout_url:"https://checkout.creem.io/ch_x"})});
+  assert.equal(r2.status,502);
+  assert.equal((await r2.json()).discountGuard,true);
 });
 
 console.log(`\nAll ${passed} billing tests passed.`);
