@@ -349,3 +349,29 @@ html[data-theme="dark"] .callout-card { background: var(--surface-2); border: 1p
   .tone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .billing-cycle .chip { flex: 1 1 auto; }
 }
+
+/* dashboard hub login (2027-01-01): onboarded users' home.
+   Desktop split: navy brand/heart panel left, login right.
+   Mobile: compact brand strip, login first, no landing page. */
+.hub-main { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 100vh; min-height: 100dvh; background: var(--bg); }
+.hub-brand { background: #0F1B2D; color: #F8FAFC; padding: 40px clamp(32px,5vw,72px); display: flex; flex-direction: column; justify-content: center; gap: 18px; position: relative; overflow: hidden; }
+.hub-brand::after { content: ""; position: absolute; inset: auto -120px -160px auto; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(245,158,11,.28), transparent 65%); }
+.hub-brand-top { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 20px; position: absolute; top: 32px; left: clamp(32px,5vw,72px); }
+.hub-brand .logo-mark { background: #F59E0B; color: #0F1B2D; }
+.hub-heart { width: 96px; height: 96px; border-radius: 28px; display: grid; place-items: center; color: #F59E0B; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); }
+.hub-brand h2 { font-size: clamp(30px,3.4vw,44px); line-height: 1.12; margin: 0; color: #F8FAFC; }
+.hub-brand p { color: #CBD5E1; font-size: 16px; margin: 0; max-width: 42ch; }
+.hub-points { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; color: #E2E8F0; font-size: 14.5px; }
+.hub-points li { display: flex; gap: 9px; align-items: center; }
+.hub-points svg { color: #F59E0B; flex-shrink: 0; }
+.hub-card { align-self: center; justify-self: center; width: min(430px, calc(100% - 40px)); margin: 40px 0; }
+.hub-mobile-brand { display: none; }
+@media (max-width: 860px) {
+  .hub-main { grid-template-columns: 1fr; min-height: 100dvh; align-content: start; }
+  .hub-brand { display: none; }
+  .hub-card { margin: 28px auto; width: calc(100% - 32px); }
+  .hub-mobile-brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-display); font-weight: 700; font-size: 19px; margin-bottom: 20px; }
+  .hub-mobile-brand .logo-mark { background: #0F1B2D; color: #F59E0B; }
+}
+.hub-main { position: relative; }
+.hub-theme { position: absolute; top: 18px; right: 18px; z-index: 2; }

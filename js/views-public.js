@@ -617,12 +617,26 @@ const AJViewsPublic = (() => {
   function authCard({ mode }) {
     const isSignup = mode === "signup";
     const live = isLive();
+    const hubPanel = isSignup ? "" : `
+        <aside class="hub-brand" aria-hidden="true">
+          <div class="hub-brand-top">${logo(34)}<span>AfterJob</span></div>
+          <div class="hub-heart">${icon("heart", 54)}</div>
+          <h2>Every review answered.<br>In your voice.</h2>
+          <p>AI drafts it. You approve it. Nothing posts without you.</p>
+          <ul class="hub-points">
+            <li>${icon("check", 15)} New reviews land in one inbox</li>
+            <li>${icon("check", 15)} One tap approves the reply</li>
+            <li>${icon("check", 15)} Nothing ever auto-posts</li>
+          </ul>
+        </aside>`;
     const html = `
-      ${publicNav()}
-      <main class="auth-main">
-        <div class="card auth-card">
+      ${isSignup ? publicNav() : ""}
+      <main class="${isSignup ? "auth-main" : "hub-main"}">${isSignup ? "" : `<button type="button" class="theme-toggle-btn hub-theme" data-theme-toggle aria-label="Toggle light and dark theme">${icon("moon",16)}</button>`}
+        ${hubPanel}
+        <div class="card auth-card${isSignup ? "" : " hub-card"}">
+          ${isSignup ? "" : `<div class="hub-mobile-brand">${logo(30)}<span>AfterJob</span></div>`}
           <h1 class="auth-title">${isSignup ? "Create your account" : "Welcome back"}</h1>
-          <p class="auth-sub">${isSignup ? "Start your 14-day trial. Card required at checkout, no charge for 14 days — cancel anytime before day 14." : "Log in to your review inbox."}</p>
+          <p class="auth-sub">${isSignup ? "Start your 14-day trial. Card required at checkout, no charge for 14 days — cancel anytime before day 14." : "Log in to your dashboard."}</p>
           <form id="auth-form" novalidate>
             ${isSignup ? `
             <div class="field">
@@ -657,7 +671,7 @@ const AJViewsPublic = (() => {
             : `<p class="demo-note">Demo mode: any email and a ${live ? 8 : 6}+ character password work. All data stays in this browser — nothing is sent anywhere.</p>`}
         </div>
       </main>
-      ${publicFooter()}`;
+      ${isSignup ? publicFooter() : ""}`;
 
     return {
       html,
