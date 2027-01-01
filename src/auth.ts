@@ -7,6 +7,7 @@ import { sendPasswordResetEmail } from "./email";
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  MEDIA?: R2Bucket; // afterjob-media: onboarding walkthrough video (src/worker.ts)
   AI?: Ai;
   AI_MODEL?: string; // optional Workers AI model override (var, not secret)
   BETTER_AUTH_SECRET: string;

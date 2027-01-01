@@ -80,7 +80,7 @@ flowchart TD
 
 ## Walkthrough video drop-in (produced separately)
 
-- **Video:** `assets/onboarding/gbp-access-walkthrough.mp4` — drop the file in
+- **Video:** `assets/onboarding/gbp-access-walkthrough.mp4` — v2 real screen recording in R2 bucket `afterjob-media` (key `onboarding/gbp-access-walkthrough-v2.mp4`), streamed by the Worker route in `src/worker.ts`
   with exactly this name; no code change. Until then the placeholder shows.
 - **Poster:** `assets/onboarding/gbp-access-walkthrough-poster.svg` (present).
 - Recommended: H.264 MP4, 1280×720, `+faststart`, burned-in captions,

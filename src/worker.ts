@@ -48,6 +48,34 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // GBP access walkthrough video (Day-0 onboarding): real screen
+    // recording hosted in R2 (afterjob-media), streamed with Range
+    // support so seeking works. Object key is versioned; bump it when
+    // the walkthrough is re-recorded.
+    if (url.pathname === "/assets/onboarding/gbp-access-walkthrough.mp4") {
+      if (!env.MEDIA) return new Response("Not found", { status: 404 });
+      const range = request.headers.get("range");
+      const object = await env.MEDIA.get(
+        "onboarding/gbp-access-walkthrough-v2.mp4",
+        range ? { range: request.headers } : undefined,
+      );
+      if (!object) return new Response("Not found", { status: 404 });
+      const headers = new Headers({
+        "content-type": "video/mp4",
+        "cache-control": "public, max-age=86400",
+        "accept-ranges": "bytes",
+      });
+      if (object.range && "offset" in object.range) {
+        const start = object.range.offset;
+        const end = start + object.range.length - 1;
+        headers.set("content-range", `bytes ${start}-${end}/${object.size}`);
+        headers.set("content-length", String(object.range.length));
+        return new Response(object.body, { status: 206, headers });
+      }
+      headers.set("content-length", String(object.size));
+      return new Response(object.body, { headers });
+    }
+
     // OG/unfurl preview image (see src/og-image.ts).
     if (url.pathname === "/assets/og-afterjob.png") {
       return new Response(ogImagePng(), {

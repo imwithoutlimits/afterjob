@@ -30,8 +30,8 @@
    permission itself is per device/browser. No new migration —
    see docs/DAY0-ONBOARDING.md for the reasoning.
 
-   Walkthrough video (produced separately, drop-in):
-     assets/onboarding/gbp-access-walkthrough.mp4
+   Walkthrough video v2 (real screen recording, R2-hosted via
+     Worker route): assets/onboarding/gbp-access-walkthrough.mp4
      assets/onboarding/gbp-access-walkthrough-poster.svg
    Absent video -> branded placeholder, steps still complete
    the job.
