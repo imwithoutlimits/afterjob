@@ -462,12 +462,25 @@ const AJStore = (() => {
   /* ---------- plan helpers ---------- */
 
   function isPro() {
-    return !!(state.user && state.user.plan === "pro");
+    const u = state.user;
+    if (!u) return false;
+    if (u.billing && u.billing.foundingLifetime) return true; // Lifetime = Growth
+    if (u.billing && u.billing.planKey === "founding-499" && u.billing.status !== "canceled" && u.billing.status !== "paused") return true;
+    if (u.billing && (u.billing.status === "canceled" || u.billing.status === "paused")) return false;
+    return u.plan === "pro" || u.plan === "growth";
   }
 
   function hasProFeatures() {
-    // Trial includes full feature access (PRD §6.10)
-    return !!(state.user && (state.user.plan === "pro" || state.user.plan === "growth" || state.user.plan === "trial"));
+    // Trial includes full feature access (PRD §6.10) — only while live;
+    // expired trial / canceled plan unlock nothing.
+    const u = state.user;
+    if (!u) return false;
+    if (isPro()) return true;
+    if (u.billing && (u.billing.status === "canceled" || u.billing.status === "paused")) return false;
+    const trialLive = u.trialEnds && now() <= u.trialEnds;
+    if (u.plan === "trial") return !!trialLive;
+    return !!(trialLive && u.billing && u.billing.status === "trialing"
+      && ["starter", "pro", "growth", "starter-annual", "pro-annual", "growth-annual"].includes(u.billing.planKey));
   }
 
   function isTrialExpired() {

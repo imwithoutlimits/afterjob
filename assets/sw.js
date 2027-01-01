@@ -19,7 +19,7 @@
 
 // PR #37 bumps this to afterjob-v5; Day-0 is v6. On merge keep
 // the highest version so stale caches are dropped.
-const VERSION = "afterjob-v6";
+const VERSION = "afterjob-v7";
 const PRECACHE = [
   "/",
   "/index.html",
@@ -42,7 +42,7 @@ const PRECACHE = [
   "/js/views-public.js",
   "/js/views-inbox.js",
   "/js/views-settings.js",
-  // "/js/push.js", // PR #37 adds this line on merge
+  "/js/push.js",
   "/js/app.js",
   "/js/day0-onboarding.js",
   "/js/views-leadsaver.js",

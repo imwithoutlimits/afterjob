@@ -38,3 +38,15 @@ t("expired trial / unpaid: nothing", () => {
   assert.equal(planAllows(b, now), false);
 });
 console.log(`\n${n} entitlement tests passed`);
+
+t("founding-499 paid-trial status still Growth (Creem year-one model)", () => {
+  const b = { plan: "growth", billing_plan_key: "founding-499", billing_status: "trialing", trial_ends_at: now + 86400000 };
+  assert.equal(planTier(b, now), 3);
+  assert.equal(planAllowsLeadSaver(b, now), true);
+});
+t("founding-499 canceled grants nothing", () => {
+  assert.equal(planTier({ plan: "growth", billing_plan_key: "founding-499", billing_status: "canceled" }, now), 0);
+});
+t("canceled regular sub does not resurrect via future trial date", () => {
+  assert.equal(planTier({ plan: "trial", billing_status: "canceled", trial_ends_at: now + 86400000 }, now), 0);
+});

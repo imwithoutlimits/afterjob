@@ -1,6 +1,6 @@
 import { createAuth, type Env } from "./auth";
 import { ensureBusiness } from "./api";
-import { planAllows } from "./entitlement";
+import { planAllows, planAllowsLeadSaver, planAllowsPro } from "./entitlement";
 import { gbpPostingEnabled } from "./gbp";
 import { listReviewRequests, scheduleReviewRequest } from "./review-requests";
 import { approvePost, generatePostDraft, isPostKind, markPosted } from "./posts";
@@ -34,7 +34,7 @@ const requestOut = (r: Row) => ({
 
 const REASONS: Record<string, string> = {
   "bad-phone": "Not a valid US mobile number", "no-line": "Your AfterJob line isn't assigned yet",
-  disabled: "Turn on review-request texts first", plan: "Your trial has ended",
+  disabled: "Turn on review-request texts first", plan: "Review-request texts are a Pro feature",
   "no-review-link": "Add your real Google review link first (Request link page)",
   "opted-out": "This customer opted out", recent: "Already asked in the last 60 days",
   "no-consent": "Confirm customers gave you their number",
@@ -106,6 +106,12 @@ export async function handleAutomationApi(request: Request, env: Env): Promise<R
     for (const [key, col] of [["leadSaverEnabled", "lead_saver_enabled"], ["reviewRequestsEnabled", "review_requests_enabled"], ["postsEnabled", "posts_enabled"]] as const) {
       if (key in body) {
         const on = body[key] === true;
+        if (on && key !== "leadSaverEnabled" && !planAllowsPro(b, now)) {
+          return json({ error: "That is a Pro feature. Upgrade to Pro to turn it on." }, 402);
+        }
+        if (on && key === "leadSaverEnabled" && !planAllowsLeadSaver(b, now)) {
+          return json({ error: "Lead Saver is a Growth feature (included for founding members). Upgrade to Growth to turn it on." }, 402);
+        }
         if (on && key !== "postsEnabled" && !b.twilio_number) {
           return json({ error: "Your AfterJob line isn't assigned yet. Contact support to get your number." }, 409);
         }
@@ -185,7 +191,7 @@ export async function handleAutomationApi(request: Request, env: Env): Promise<R
     const [, postId, action] = postMatch;
     if (action === "approve" && request.method === "POST") {
       const r = await approvePost(env, b, postId, typeof body.body === "string" ? body.body : undefined, now);
-      return r.ok ? json(r) : json({ error: r.error, code: r.code }, r.code === "not-found" ? 404 : 409);
+      return r.ok ? json(r) : json({ error: r.error, code: r.code }, r.code === "not-found" ? 404 : r.code === "plan" ? 402 : 409);
     }
     if (action === "mark-posted" && request.method === "POST") {
       return json({ ok: await markPosted(env, businessId, postId, now) });
