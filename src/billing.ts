@@ -399,7 +399,6 @@ export async function createCheckout(
   if (!res.ok || typeof data.checkout_url !== "string") {
     return json({ error: "Creem checkout could not be created.", detail: data }, 502);
   }
-  let foundingEvidence: Record<string, unknown> | undefined;
   if (planKey === "founding-499") {
     // Abort guard: the created session must carry our forever discount,
     // otherwise month 13 renews at the $500 list price. Creem returns a
@@ -417,17 +416,6 @@ export async function createCheckout(
       } catch { /* guard below aborts on no evidence */ }
     }
     const flat = (JSON.stringify(data) + JSON.stringify(retrieved)).toUpperCase();
-    // Numeric evidence for due-today verification (amounts only).
-    foundingEvidence = {};
-    const walk = (v: unknown, path: string) => {
-      if (typeof v === "number")
-        foundingEvidence![path] = v;
-      else if (typeof v === "string" && /price|total|amount|discount|trial/i.test(path))
-        foundingEvidence![path] = v;
-      else if (v && typeof v === "object")
-        for (const [k, x] of Object.entries(v as Row)) walk(x, path ? `${path}.${k}` : k);
-    };
-    walk(retrieved, "");
     const codeOk = flat.includes(String(foundingDiscount).toUpperCase());
     const amountOk = /44100|441\.0|\"441\"/.test(flat);
     if (!codeOk && !amountOk) {
@@ -457,7 +445,6 @@ export async function createCheckout(
     plan: planKey,
     priceCents: terms.priceCents,
     ...(spot !== null ? { foundingSpot: spot } : {}),
-    ...(foundingEvidence ? { foundingEvidence } : {}),
     testMode: env.CREEM_API_KEY.startsWith("creem_test_"),
   });
 }
