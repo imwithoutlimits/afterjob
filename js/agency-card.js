@@ -12,6 +12,10 @@ const AJAgency = (() => {
   "use strict";
   const { esc, icon, fmtDate } = AJUI;
   const DEMO_KEY = "afterjob.agencyVerification.v1";
+  // Published Agency Group ID (README + wrangler GOOGLE_AGENCY_GROUP_ID).
+  // Demo/offline fallback only — live state always uses the server value,
+  // including null ("ID coming soon") if the admin has unset it.
+  const FALLBACK_AGENCY_GROUP_ID = "5899905556";
   let cachedState;
   let statePromise = null;
 
@@ -46,7 +50,7 @@ const AJAgency = (() => {
           return cachedState;
         }
       } catch { /* demo fallback below */ }
-      cachedState = { ...demoState(), agencyGroupId: await fetchPublicId(), live: false };
+      cachedState = { ...demoState(), agencyGroupId: (await fetchPublicId()) || FALLBACK_AGENCY_GROUP_ID, live: false };
       return cachedState;
     })();
     try { return await statePromise; } finally { statePromise = null; }
@@ -245,5 +249,9 @@ const AJAgency = (() => {
   return {
     placeholder: (context = "prompt") => `<div data-agency-card data-agency-context="${esc(context)}"></div>`,
     fetchState,
+    // Day-0 gate (js/day0-onboarding.js) reuses the exact claim/reset
+    // state machine + API instead of duplicating it.
+    postState,
+    FALLBACK_AGENCY_GROUP_ID,
   };
 })();
