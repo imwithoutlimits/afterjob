@@ -17,7 +17,7 @@ inbox/wins:
      Inter; light + dark; full-screen stacked on mobile.
    - Embedded walkthrough video slot (see drop-in below) with a graceful
      branded placeholder while the MP4 does not exist.
-   - Copy button for Agency Group ID **`5899905556`**, 4 numbered steps,
+   - Copy button for Agency Group ID **`5895086268`**, 4 numbered steps,
      optional profile name/link to speed verification, trust line
      ("You stay the owner… never your Google password").
    - **"I've added AfterJob"** → existing `AJAgency.postState({action:"claim"})`
@@ -84,7 +84,7 @@ flowchart TD
   with exactly this name; no code change. Until then the placeholder shows.
 - **Poster:** `assets/onboarding/gbp-access-walkthrough-poster.svg` (present).
 - Recommended: H.264 MP4, 1280×720, `+faststart`, burned-in captions,
-  ≤ ~8 MB. Content: copy `5899905556` → business.google.com → pick business
+  ≤ ~8 MB. Content: copy `5895086268` → business.google.com → pick business
   → Users / Managers → Add (agency/group) → paste → back → "I've added
   AfterJob". The SW deliberately never caches the MP4 in Cache Storage.
 
@@ -122,7 +122,7 @@ Known overlaps to resolve at merge (all small, all mechanical):
 | `package.json` | adds `test:push`, `test:entitlement` to chain | adds `test:day0` to chain | Union the chain. |
 | `migrations/` | `0008_push_subscriptions.sql` | none | **Renumber PR #37's to `0010_push_subscriptions.sql`** — `0008_dismissed_banners` and `0009_demo_cleared` already exist on the PR #40 base, so `0008` would be a duplicate prefix with ambiguous apply order. |
 | `js/views-settings.js`, `js/store.js`, `src/api.ts`, `src/push.ts` | modified/added by PR #37 | **untouched** | No conflict. Settings push button is left to PR #37. |
-| `js/agency-card.js` | untouched | exports `postState`; demo fallback ID `5899905556` | No conflict. Live ID still server-authoritative (incl. null). |
+| `js/agency-card.js` | untouched | exports `postState`; demo fallback ID `5895086268` | No conflict. Live ID still server-authoritative (incl. null). |
 
 ### VAPID secrets needed (PR #37, names only — see its `docs/PUSH-SETUP.md`)
 
@@ -139,7 +139,7 @@ permission still banked, silent subscribe retry later. Nothing errors.
 | Subscribe 402 (Starter) | "Push is a Pro feature" + local test; not re-asked on same plan; upgrade finishes setup silently. Trial/Pro/Growth unaffected. |
 | Server test push fails | Local SW `showNotification` test instead. |
 | Video MP4 absent | Poster placeholder + written steps. |
-| Agency API unreachable (demo/offline) | Demo agency state, published ID `5899905556`, claim goes pending locally. |
+| Agency API unreachable (demo/offline) | Demo agency state, published ID `5895086268`, claim goes pending locally. |
 
 ## Bugs found while building (flagged, fixed here where in scope)
 

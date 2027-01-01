@@ -130,7 +130,7 @@ AfterJob sells and works **before** Google API access lands; the API
 is an automation upgrade, not the product. Today, setup is
 done-for-you:
 
-1. The owner adds AfterJob's **Google Agency Group ID `5899905556`**
+1. The owner adds AfterJob's **Google Agency Group ID `5895086268`**
    in Google Business Profile Manager (the app shows it persistently
    with a copy button), or invites the AfterJob support email as a
    **Manager** — never Owner, never a shared password.

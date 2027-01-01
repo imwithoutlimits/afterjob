@@ -98,12 +98,12 @@ check("video slot references exact drop-in paths with placeholder fallback", () 
   assert.ok(day0.includes("assets/onboarding/gbp-access-walkthrough.mp4"));
   assert.ok(day0.includes("assets/onboarding/gbp-access-walkthrough-poster.svg"));
   assert.ok(day0.includes("Walkthrough video coming soon"));
-  assert.ok(read("assets/onboarding/gbp-access-walkthrough-poster.svg").includes("5899905556"));
+  assert.ok(read("assets/onboarding/gbp-access-walkthrough-poster.svg").includes("5895086268"));
 });
-check("Agency ID 5899905556 + existing agency claim API reused", () => {
-  assert.ok(day0.includes('"5899905556"'));
+check("Agency ID 5895086268 + existing agency claim API reused", () => {
+  assert.ok(day0.includes('"5895086268"'));
   assert.ok(day0.includes("AJAgency.postState"));
-  assert.ok(read("js/agency-card.js").includes("FALLBACK_AGENCY_GROUP_ID = \"5899905556\""));
+  assert.ok(read("js/agency-card.js").includes("FALLBACK_AGENCY_GROUP_ID = \"5895086268\""));
 });
 check("PR #37 push contract spoken, AJPush preferred when present", () => {
   for (const ep of ["/api/push/config", "/api/push/subscribe", "/api/push/test"]) {

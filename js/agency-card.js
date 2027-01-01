@@ -15,7 +15,7 @@ const AJAgency = (() => {
   // Published Agency Group ID (README + wrangler GOOGLE_AGENCY_GROUP_ID).
   // Demo/offline fallback only — live state always uses the server value,
   // including null ("ID coming soon") if the admin has unset it.
-  const FALLBACK_AGENCY_GROUP_ID = "5899905556";
+  const FALLBACK_AGENCY_GROUP_ID = "5895086268";
   let cachedState;
   let statePromise = null;
 
