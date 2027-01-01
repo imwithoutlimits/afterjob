@@ -358,6 +358,11 @@ async function bootLiveSession() {
     if (location.hostname === "admin.useafterjob.app" && !location.hash) {
       location.hash = "#/app/admin";
     }
+    // dashboard.useafterjob.app is the onboarded user's home: straight
+    // to login (guard forwards signed-in users to their inbox).
+    if (location.hostname === "dashboard.useafterjob.app" && !location.hash) {
+      location.hash = "#/login";
+    }
     AJRouter.render();
     updateBadges();
   };
@@ -399,6 +404,11 @@ async function bootLiveSession() {
       return null;
     }
     if (path === "onboarding") return onboarded ? "app/inbox" : null;
+    // Signed-up users never land on marketing again: apex home forwards
+    // onboarded users to their dashboard. ?home=1 is the escape hatch
+    // (e.g. checking the public site while signed in); prospects with
+    // no session always see the landing page.
+    if (path === "" && onboarded && !/[?&]home=1\b/.test(location.search)) return "app/inbox";
     if (path === "login" || path === "signup") {
       if (onboarded) return "app/inbox";
       if (authed) return "onboarding";

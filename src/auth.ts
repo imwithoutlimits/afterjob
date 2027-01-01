@@ -61,6 +61,7 @@ export function createAuth(env: Env, ctx?: ExecutionContext) {
       "https://useafterjob.app",
       "https://www.useafterjob.app",
       "https://admin.useafterjob.app",
+      "https://dashboard.useafterjob.app",
       "https://afterjob.buildingsaasapps.workers.dev",
     ],
     secret: env.BETTER_AUTH_SECRET,
