@@ -1,5 +1,5 @@
 import type { Env } from "./auth";
-import { planAllows } from "./entitlement";
+import { planAllowsPro } from "./entitlement";
 import { publishLocalPost, gbpPostingEnabled } from "./gbp";
 import { industryVocab } from "./industries";
 import { DEFAULT_POST_MODEL, claimAiSlot, runChat } from "./lib/ai-run";
@@ -48,7 +48,7 @@ export type GenerateResult =
 
 export async function generatePostDraft(env: Env, b: Row, opts: { kind?: PostKind } = {}, now = Date.now()): Promise<GenerateResult> {
   const businessId = String(b.id);
-  if (!planAllows(b, now)) return { ok: false, code: "plan", error: "Your trial has ended." };
+  if (!planAllowsPro(b, now)) return { ok: false, code: "plan", error: "Google post drafts are a Pro feature. Upgrade to Pro to generate them." };
   if (!env.AI) return { ok: false, code: "ai-unavailable", error: "AI is not enabled on this deployment." };
 
   const pending = await env.DB.prepare("SELECT COUNT(*) AS c FROM gbp_post WHERE business_id = ? AND status = 'draft'").bind(businessId).first<{ c: number }>();
@@ -118,10 +118,13 @@ export async function runWeeklyPostDrafts(env: Env, now = Date.now(), cap = 50):
 
 export type ApproveResult =
   | { ok: true; status: "posted" | "approved"; copyFallback: boolean; reason?: string }
-  | { ok: false; code: "not-found" | "bad-state" | "empty"; error: string };
+  | { ok: false; code: "not-found" | "bad-state" | "empty" | "plan"; error: string };
 
 /** Human approval. Publishes when Google is wired; otherwise leaves it approved for copy/paste. */
 export async function approvePost(env: Env, b: Row, postId: string, editedBody?: string, now = Date.now()): Promise<ApproveResult> {
+  // Pro feature at publish time too: a draft generated on trial/Pro must
+  // not publish after a downgrade to Starter or a cancellation.
+  if (!planAllowsPro(b, now)) return { ok: false, code: "plan", error: "Google post drafts are a Pro feature. Upgrade to Pro to approve them." };
   const post = await env.DB.prepare("SELECT * FROM gbp_post WHERE id = ? AND business_id = ?").bind(postId, b.id).first<Row>();
   if (!post) return { ok: false, code: "not-found", error: "Post not found." };
   if (post.status === "posted") return { ok: true, status: "posted", copyFallback: false };

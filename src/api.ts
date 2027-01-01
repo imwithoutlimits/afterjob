@@ -1,6 +1,8 @@
 import { createAuth, type Env } from "./auth";
 import { isIndustryId } from "./industries";
 import { agencyClaimedAt, agencyStateOut, normalizeAgencyStatus, resolveAgencyGroupId } from "./lib/agency";
+import { planAllowsPro } from "./entitlement";
+import { notifyLowReview, parseSubscription, sendToBusiness, vapidConfigured } from "./push";
 
 /**
  * AfterJob app-data API (step 5).
@@ -394,6 +396,11 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/api/me/settings" && request.method === "PUT") {
+    // SMS + push alerts are Pro: turning them ON is server-gated (the UI
+    // lock alone is bypassable with a direct PUT). Turning off always works.
+    if ((body.notifySmsNegative === true || body.notifyPush === true) && !planAllowsPro(business, Date.now())) {
+      return json({ error: "SMS and push alerts are a Pro feature. Upgrade to Pro to enable them." }, 402);
+    }
     await applyPatch(env, "settings", "business_id", businessId, SETTINGS_FIELDS, body);
     return json({ ok: true });
   }
@@ -447,7 +454,20 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     ).run();
     const row = await env.DB.prepare("SELECT * FROM review WHERE id = ?")
       .bind(reviewId).first<Row>();
-    return json({ review: row ? reviewOut(row) : null }, 201);
+    // ≤3★ => real Web Push to the owner's devices (Pro, muted-aware,
+    // no-op until VAPID secrets are set). Never blocks/fails the insert.
+    let push: unknown = { sent: 0, skipped: "rating" };
+    try {
+      push = await notifyLowReview(env, business, {
+        id: reviewId, rating,
+        author: typeof body.author === "string" ? body.author : "Google user",
+        text: typeof body.text === "string" ? body.text : "",
+      });
+    } catch (err) {
+      console.error("push notify failed", err instanceof Error ? err.message : "unknown");
+      push = { sent: 0, skipped: "error" };
+    }
+    return json({ review: row ? reviewOut(row) : null, push }, 201);
   }
 
   const reviewMatch = path.match(/^\/api\/reviews\/([^/]+)$/);
