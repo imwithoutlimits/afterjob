@@ -420,7 +420,9 @@ export async function createCheckout(
     // Numeric evidence for due-today verification (amounts only).
     foundingEvidence = {};
     const walk = (v: unknown, path: string) => {
-      if (typeof v === "number" && /price|total|amount|discount|trial/i.test(path))
+      if (typeof v === "number")
+        foundingEvidence![path] = v;
+      else if (typeof v === "string" && /price|total|amount|discount|trial/i.test(path))
         foundingEvidence![path] = v;
       else if (v && typeof v === "object")
         for (const [k, x] of Object.entries(v as Row)) walk(x, path ? `${path}.${k}` : k);
