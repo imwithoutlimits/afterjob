@@ -6,9 +6,12 @@ import { ensureBusiness } from "./api";
  *
  * Launch pricing (Abayomi, 2026-12-23): Starter $49 / Pro $99 / Growth
  * $199 per month, launch prices rising after go-live; annual = 2 months
- * free ($490/$990/$1,990). Founding band separate: Starter $29 / Pro $49
- * locked for life while subscribed (label "Founding Pro $49 locked —
- * launch price $99" so the two $49s never confuse). $999 lifetime scoped
+ * free ($490/$990/$1,990). Founding band separate (Abayomi, 2027-01-01):
+ * ONLY $999 Lifetime + $499 for year one, then $59/mo locked while
+ * subscribed. The old founding $29 Starter / $49 Pro monthly rates are
+ * REMOVED from sale; earlier $29/$49 promises to prospects who accept are
+ * honoured as grandfathered legacy plans (webhook-recognised below, never
+ * checkout-able, never shown on site). $999 lifetime scoped
  * to the review suite (Starter+Pro features), one location, fair-use;
  * Growth telephony is a founding add-on, not in lifetime.
  *   - Regular plans ($49/$99/$199, incl. annual): 14-day trial, CARD
@@ -16,7 +19,7 @@ import { ensureBusiness } from "./api";
  *     on the regular Creem subscription products
  *     (trial_period_days = 14); card required at checkout, no charge for
  *     14 days, cancel anytime before day 14.
- *   - Founding plans ($29/$49 locked for life, $999 lifetime): NO free
+ *   - Founding plans ($499 year one then $59/mo locked, $999 lifetime): NO free
  *     trial (Abayomi, 2026-12-24 — the discount is the deal). The Creem
  *     founding products have trial_period_days removed, so the first
  *     month is charged today at checkout. foundingTrialDays: 0 records
@@ -65,7 +68,7 @@ import { ensureBusiness } from "./api";
 export const FOUNDING_TERMS = {
   // Regular plans only: 14-day card-upfront trial (see header).
   trialDays: 14,
-  // Founding $29/$49/$999: no free trial — charged today, 30-day
+  // Founding $499->$59/mo and $999 lifetime: no free trial — charged today, 30-day
   // money-back guarantee still applies from that first charge.
   foundingTrialDays: 0,
   lifetimeSpotCap: 10,
@@ -76,19 +79,20 @@ export const FOUNDING_TERMS = {
     "starter-annual": { plan: "starter", priceCents: 49000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_STARTER_ANNUAL" },
     "pro-annual": { plan: "pro", priceCents: 99000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_PRO_ANNUAL" },
     "growth-annual": { plan: "growth", priceCents: 199000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_GROWTH_ANNUAL" },
-    "founding-starter": {
-      plan: "starter",
-      priceCents: 2900,
-      publicPriceCents: 4900,
-      billingType: "recurring",
-      envProductId: "CREEM_PRODUCT_FOUNDING_STARTER",
-    },
-    "founding-pro": {
+    // Founding $499 first year, then $59/mo locked (2027-01-01).
+    // ASSUMPTION flagged for Abayomi: Pro-tier scope, one location.
+    // Checkout stays gracefully disabled (503) until the Creem product
+    // exists and CREEM_PRODUCT_FOUNDING_499 is set as a Worker var.
+    // The Creem product itself must bill $499 for year one and $59/mo
+    // after — if Creem cannot do that in one subscription product, the
+    // month-12 switch needs a second product / manual migration.
+    "founding-499": {
       plan: "pro",
-      priceCents: 4900,
+      priceCents: 49900,
+      thenPriceCents: 5900,
       publicPriceCents: 9900,
       billingType: "recurring",
-      envProductId: "CREEM_PRODUCT_FOUNDING_PRO",
+      envProductId: "CREEM_PRODUCT_FOUNDING_499",
     },
     "lifetime-pro": {
       plan: "pro",
@@ -101,6 +105,32 @@ export const FOUNDING_TERMS = {
 } as const;
 
 export type PlanKey = keyof typeof FOUNDING_TERMS.plans;
+
+/**
+ * Grandfathered legacy founding plans ($29 Starter / $49 Pro, removed
+ * from sale 2027-01-01). Kept ONLY so webhook events for anyone who was
+ * promised/accepted those rates still grant/renew/revoke correctly.
+ * They are not in FOUNDING_TERMS.plans, so checkout rejects them.
+ */
+export const LEGACY_PLANS = {
+  "founding-starter": {
+    plan: "starter", priceCents: 2900, publicPriceCents: 4900,
+    billingType: "recurring", envProductId: "CREEM_PRODUCT_FOUNDING_STARTER",
+  },
+  "founding-pro": {
+    plan: "pro", priceCents: 4900, publicPriceCents: 9900,
+    billingType: "recurring", envProductId: "CREEM_PRODUCT_FOUNDING_PRO",
+  },
+} as const;
+
+export type LegacyPlanKey = keyof typeof LEGACY_PLANS;
+export type KnownPlanKey = PlanKey | LegacyPlanKey;
+
+function planTerms(key: KnownPlanKey) {
+  return key in FOUNDING_TERMS.plans
+    ? FOUNDING_TERMS.plans[key as PlanKey]
+    : LEGACY_PLANS[key as LegacyPlanKey];
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 const LIFETIME_RESERVATION_MS = 30 * 60 * 1000;
@@ -115,14 +145,22 @@ function isPlanKey(v: unknown): v is PlanKey {
   return typeof v === "string" && v in FOUNDING_TERMS.plans;
 }
 
-function productIdFor(env: Env, planKey: PlanKey): string | undefined {
-  const name = FOUNDING_TERMS.plans[planKey].envProductId;
+function isKnownPlanKey(v: unknown): v is KnownPlanKey {
+  return isPlanKey(v) || (typeof v === "string" && v in LEGACY_PLANS);
+}
+
+function productIdFor(env: Env, planKey: KnownPlanKey): string | undefined {
+  const name = planTerms(planKey).envProductId;
   return (env as unknown as Record<string, string | undefined>)[name];
 }
 
-function planKeyForProductId(env: Env, productId: unknown): PlanKey | null {
+function planKeyForProductId(env: Env, productId: unknown): KnownPlanKey | null {
   if (typeof productId !== "string") return null;
-  for (const key of Object.keys(FOUNDING_TERMS.plans) as PlanKey[]) {
+  const keys = [
+    ...Object.keys(FOUNDING_TERMS.plans),
+    ...Object.keys(LEGACY_PLANS),
+  ] as KnownPlanKey[];
+  for (const key of keys) {
     if (productIdFor(env, key) === productId) return key;
   }
   return null;
@@ -229,7 +267,7 @@ export async function lifetimeSpotsRemaining(env: Env, now = Date.now()): Promis
 async function setEntitlement(
   env: Env, businessId: string,
   fields: {
-    plan: string; billingStatus: string; planKey: PlanKey | null;
+    plan: string; billingStatus: string; planKey: KnownPlanKey | null;
     priceCents: number | null; foundingLifetime?: boolean;
     creemCustomerId?: string | null; creemSubscriptionId?: string | null;
     currentPeriodEndAt?: number | null; trialEndsAt?: number | null;
@@ -287,7 +325,15 @@ export async function createCheckout(
   }
   const productId = productIdFor(env, planKey);
   if (!productId) {
-    return json({ error: `Billing is not configured yet (${terms.envProductId} missing).` }, 503);
+    // Graceful disabled state: e.g. founding-499 before its Creem
+    // product exists / CREEM_PRODUCT_FOUNDING_499 is set. Existing
+    // checkouts are unaffected.
+    return json({
+      error: planKey === "founding-499"
+        ? "Founding $499 checkout is opening shortly — email support@useafterjob.app and we will hold your seat."
+        : `Billing is not configured yet (${terms.envProductId} missing).`,
+      notConfigured: true,
+    }, 503);
   }
   if (business.founding_lifetime) {
     return json({ error: "This business already holds a founding lifetime Pro spot." }, 409);
@@ -395,7 +441,7 @@ function extract(env: Env, eventType: string, obj: Row) {
   const product = (obj.product ?? subscription.product ?? {}) as Row;
   const customer = (obj.customer ?? subscription.customer ?? {}) as Row;
   const productId = str(obj.product_id) ?? str(product.id) ?? str(subscription.product_id);
-  const planKey = (isPlanKey(metadata.plan_key) ? metadata.plan_key : null)
+  const planKey = (isKnownPlanKey(metadata.plan_key) ? metadata.plan_key : null)
     ?? planKeyForProductId(env, productId);
   return {
     businessId: str(metadata.business_id) ?? str(metadata.businessId),
@@ -519,7 +565,7 @@ async function processEvent(
   if (!info.planKey || info.planKey === "lifetime-pro") {
     return "ignored:unknown-plan";
   }
-  const terms = FOUNDING_TERMS.plans[info.planKey];
+  const terms = planTerms(info.planKey);
 
   switch (eventType) {
     case "subscription.trialing":
@@ -603,6 +649,7 @@ export async function handleBilling(request: Request, env: Env): Promise<Respons
       trialDays: FOUNDING_TERMS.trialDays,
       testMode: env.CREEM_API_KEY?.startsWith("creem_test_") ?? null,
       configured: !!env.CREEM_API_KEY,
+      founding499Configured: !!env.CREEM_PRODUCT_FOUNDING_499,
     });
   }
 

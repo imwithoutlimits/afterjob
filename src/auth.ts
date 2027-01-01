@@ -24,6 +24,9 @@ export interface Env {
   CREEM_PRODUCT_STARTER_ANNUAL?: string;
   CREEM_PRODUCT_PRO_ANNUAL?: string;
   CREEM_PRODUCT_GROWTH_ANNUAL?: string;
+  CREEM_PRODUCT_FOUNDING_499?: string; // $499 yr1 -> $59/mo founding (2027-01-01); unset = checkout disabled
+  // Legacy $29/$49 founding product IDs: grandfathered webhook mapping
+  // only, never checkout-able. Keep set while any legacy sub is live.
   CREEM_PRODUCT_FOUNDING_STARTER?: string;
   CREEM_PRODUCT_FOUNDING_PRO?: string;
   CREEM_PRODUCT_LIFETIME_PRO?: string;

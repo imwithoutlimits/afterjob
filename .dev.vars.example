@@ -8,6 +8,8 @@ BETTER_AUTH_URL=http://localhost:8787
 # never committed. Product IDs come from the Creem dashboard (Products).
 CREEM_API_KEY=creem_test_replace_me
 CREEM_WEBHOOK_SECRET=replace-me
+CREEM_PRODUCT_FOUNDING_499=prod_replace_me
+# Legacy $29/$49 founding IDs: grandfathered webhook mapping only.
 CREEM_PRODUCT_FOUNDING_STARTER=prod_replace_me
 CREEM_PRODUCT_FOUNDING_PRO=prod_replace_me
 CREEM_PRODUCT_LIFETIME_PRO=prod_replace_me

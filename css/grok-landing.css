@@ -1348,6 +1348,12 @@ html[data-theme="dark"] .grok-landing {
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-4);
 }
+/* Founding band is two offers since 2027-01-01 ($499->$59/mo + $999 Lifetime). */
+.grok-landing .founding-grid-two {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 780px;
+  margin: 0 auto;
+}
 .grok-landing .founding-card {
   position: relative;
   display: flex;

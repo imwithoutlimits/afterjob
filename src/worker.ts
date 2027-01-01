@@ -103,7 +103,10 @@ export default {
         auth: "/api/auth/*",
         // Booleans only — no model names, keys or config detail.
         ai: !!env.AI,
-        billing: !!(env.CREEM_API_KEY && env.CREEM_PRODUCT_FOUNDING_STARTER),
+        billing: !!(env.CREEM_API_KEY && env.CREEM_PRODUCT_STARTER),
+        // Boolean only: lets the founding card show a graceful
+        // "opening shortly" state until the $499 Creem product is set.
+        founding499: !!env.CREEM_PRODUCT_FOUNDING_499,
         passwordResetEmail: !!env.RESEND_API_KEY,
       });
     }

@@ -63,6 +63,8 @@ function makeEnv(db, extra = {}) {
     CREEM_PRODUCT_STARTER_ANNUAL: "prod_launch_starter_annual",
     CREEM_PRODUCT_PRO_ANNUAL: "prod_launch_pro_annual",
     CREEM_PRODUCT_GROWTH_ANNUAL: "prod_launch_growth_annual",
+    CREEM_PRODUCT_FOUNDING_499: "prod_founding_499",
+    // Legacy grandfathered $29/$49 product IDs (webhook mapping only).
     CREEM_PRODUCT_FOUNDING_STARTER: "prod_starter",
     CREEM_PRODUCT_FOUNDING_PRO: "prod_pro",
     CREEM_PRODUCT_LIFETIME_PRO: "prod_lifetime",
@@ -116,8 +118,12 @@ async function test(name, fn) {
 console.log("Creem billing tests");
 
 await test("terms are exactly the confirmed founding terms", async () => {
-  assert.equal(FOUNDING_TERMS.plans["founding-starter"].priceCents, 2900);
-  assert.equal(FOUNDING_TERMS.plans["founding-pro"].priceCents, 4900);
+  // 2027-01-01: founding is ONLY $499 yr1 -> $59/mo + $999 Lifetime.
+  assert.equal(FOUNDING_TERMS.plans["founding-499"].priceCents, 49900);
+  assert.equal(FOUNDING_TERMS.plans["founding-499"].thenPriceCents, 5900);
+  assert.equal(FOUNDING_TERMS.plans["founding-499"].plan, "pro");
+  assert.equal(FOUNDING_TERMS.plans["founding-starter"], undefined);
+  assert.equal(FOUNDING_TERMS.plans["founding-pro"], undefined);
   assert.equal(FOUNDING_TERMS.plans["lifetime-pro"].priceCents, 99900);
   assert.equal(FOUNDING_TERMS.trialDays, 14); // regular plans
   assert.equal(FOUNDING_TERMS.foundingTrialDays, 0); // founding: no trial, charged today
@@ -137,8 +143,7 @@ await test("launch tiers: $49/$99/$199, annual 2 months free, founding separate"
     assert.equal(P[k+"-annual"].priceCents, P[k].priceCents * 10); // 2 months free
     assert.equal(P[k].billingType, "recurring");
   }
-  assert.equal(P["founding-starter"].publicPriceCents, 4900);
-  assert.equal(P["founding-pro"].publicPriceCents, 9900);
+  assert.equal(P["founding-499"].publicPriceCents, 9900);
 });
 
 await test("growth-annual checkout maps to its Creem product", async () => {
@@ -278,19 +283,19 @@ await test("checkout creation: test-mode URL, metadata, founding price; live gat
   };
   const env = makeEnv(db);
   const res = await createCheckout(env,
-    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "founding-pro" },
+    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "founding-499" },
     { fetchFn });
   assert.equal(res.status, 200);
   assert.equal(seenUrl, "https://test-api.creem.io/v1/checkouts");
-  assert.equal(seenBody.product_id, "prod_pro");
+  assert.equal(seenBody.product_id, "prod_founding_499");
   assert.equal(seenBody.metadata.business_id, "biz-1");
-  assert.equal(seenBody.metadata.plan_key, "founding-pro");
+  assert.equal(seenBody.metadata.plan_key, "founding-499");
 
   // Live key without owner approval: refused before any Creem call.
   const liveEnv = makeEnv(db, { CREEM_API_KEY: "creem_live_dummy" });
   let called = false;
   const res2 = await createCheckout(liveEnv,
-    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "founding-pro" },
+    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "founding-499" },
     { fetchFn: async () => { called = true; return Response.json({}); } });
   assert.equal(res2.status, 503);
   assert.equal(called, false);
@@ -303,6 +308,45 @@ await test("amount mismatch on lifetime order grants nothing", async () => {
   const res = await handleCreemWebhook(signedRequest(evt), env);
   assert.equal((await res.json()).result, "ignored:amount-mismatch");
   assert.equal(await lifetimeSpotsRemaining(env), 10);
+});
+
+await test("founding-499 checkout disabled gracefully until Creem product set", async () => {
+  const db = makeDb(); const biz = seedBusiness(db, 1);
+  const env = makeEnv(db, { CREEM_PRODUCT_FOUNDING_499: undefined });
+  let called = false;
+  const res = await createCheckout(env,
+    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "founding-499" },
+    { fetchFn: async () => { called = true; return Response.json({}); } });
+  assert.equal(res.status, 503);
+  assert.equal(called, false);
+  const body = await res.json();
+  assert.equal(body.notConfigured, true);
+  assert.match(body.error, /opening shortly/);
+  // Existing checkout unaffected by the missing founding product.
+  const res2 = await createCheckout(env,
+    { user: { id: "user-1", email: "owner1@example.test" }, business: biz, planKey: "pro" },
+    { fetchFn: async () => Response.json({ id: "ch_p", checkout_url: "https://checkout.creem.io/ch_p" }) });
+  assert.equal(res2.status, 200);
+});
+
+await test("legacy founding $49 webhook still grants (grandfathered)", async () => {
+  const db = makeDb(); const env = makeEnv(db); seedBusiness(db, 1);
+  const evt = {
+    id: "evt_legacy", eventType: "subscription.paid",
+    object: {
+      id: "sub_legacy", product: { id: "prod_pro" },
+      customer: { id: "cust_legacy" },
+      last_transaction: { id: "txn_legacy" },
+      metadata: { business_id: "biz-1", plan_key: "founding-pro" },
+    },
+  };
+  const res = await handleCreemWebhook(signedRequest(evt), env);
+  assert.equal(res.status, 200);
+  const biz = db.sqlite.prepare("SELECT * FROM business WHERE id='biz-1'").get();
+  assert.equal(biz.plan, "pro");
+  assert.equal(biz.billing_status, "active");
+  assert.equal(biz.billing_plan_key, "founding-pro");
+  assert.equal(biz.plan_price_cents, 4900);
 });
 
 console.log(`\nAll ${passed} billing tests passed.`);

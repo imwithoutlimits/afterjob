@@ -85,8 +85,9 @@ const AJViewsPublic = (() => {
   /* ---------- landing (#/) — Grok design graft (afterjob-grok) ----------
      Markup/demo/design from the afterjob-grok branch, scoped via
      css/grok-landing.css (.grok-landing). All copy, pricing, founding
-     terms and checkout wiring are main's: founding $29 / $999 center /
-     $49 above regular $49/$99/$199, founding no trial charged today,
+     terms and checkout wiring are main's: founding $499 year one then
+     $59/mo + $999 Lifetime above regular $49/$99/$199 (2027-01-01;
+     old founding $29/$49 monthly removed), founding no trial charged today,
      regular 14-day card-upfront trial, data-founding-checkout ->
      AJApi.createCheckout (signup + pending plan when signed out). */
 
@@ -232,8 +233,8 @@ const AJViewsPublic = (() => {
     ];
     const faq = [
       { q: "Does AfterJob auto-post replies or GBP posts?", a: "No. Every AI draft is a suggestion only. You must explicitly approve before anything is posted or sent. Human-in-the-loop is non-negotiable, on every plan." },
-      { q: "How does the trial work?", a: "Regular plans ($49/$99/$199) start with a 14-day trial: card required at signup, no charge for 14 days, cancel anytime before day 14 and pay nothing. Founding plans have no free trial — the discount is the deal — so the first month is charged today, covered by the 30-day money-back guarantee." },
-      { q: "What are the founding seats?", a: "The first 20 founding members lock their rate for life while subscribed: Starter at $29/mo or Pro at $49/mo, with done-for-you setup, backlog reply drafts, and a private founding group. A $999 one-time lifetime Pro seat is also available, capped at 10." },
+      { q: "How does the trial work?", a: "Regular plans ($49/$99/$199) start with a 14-day trial: card required at signup, no charge for 14 days, cancel anytime before day 14 and pay nothing. Founding plans have no free trial — the founding rate is the deal — so the first founding charge ($499 for year one, or $999 Lifetime) is charged today, covered by the 30-day money-back guarantee." },
+      { q: "What are the founding seats?", a: "The first 20 founding members choose: $499 for your first year, then $59/mo locked while subscribed — or a $999 one-time Lifetime seat, capped at 10. Both include done-for-you setup, backlog reply drafts, and a private founding group." },
       { q: "When do prices go up?", a: "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life while subscribed." },
       { q: "How does Lead Saver handle a missed call?", a: "On Growth, when Lead Saver is enabled on your number, a missed call triggers a text-back to the caller. The conversation collects the job, address, and urgency, and you get a clear lead card instead of a voicemail black hole. Nothing is sent to your customers without the rules you approve in setup." },
       { q: "How do review requests work — do you gate reviews?", a: "No gating, ever. After a job, your customer gets a text or email with a direct link to your public Google review page, and everyone is asked the same way. Requests respect quiet hours and a 60-day dedupe so nobody gets nagged, and you approve sends before they go out." },
@@ -245,7 +246,7 @@ const AJViewsPublic = (() => {
       { q: "What happens if Google Business Profile disconnects?", a: "The inbox stays readable and drafts still work; publishing pauses with a clear banner until you reconnect. You are never left guessing what went out." },
       { q: "What support do I get?", a: "Real support from the team building AfterJob — email support@useafterjob.app. Founding members also get a direct line, a private founding group, and priority on feature requests. We would rather fix your problem than send you a help-centre maze." },
       { q: "What industries are supported?", a: "17 verticals plus Other: HVAC, plumbing, electrical, roofing, solar, landscaping, pest, cleaning, painting, dental, med spa, chiro, salon, auto, vet, fitness, restaurant — and a flexible fallback for any review-driven local business." },
-      { q: "Why no \"was $99, now $49\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount on this page is arithmetic (annual = 10 months billed for 12)." },
+      { q: "Why no crossed-out \"was\" pricing?", a: "Because fake strikethroughs are a tax on trust — the one thing a review tool cannot afford to burn. Prices shown are the prices; the only discount arithmetic on this page is annual = 10 months billed for 12, and the founding rate above." },
     ];
 
     const html = `
@@ -317,22 +318,23 @@ const AJViewsPublic = (() => {
             <h2 id="founding-heading">Founding member pricing</h2>
             <p class="founding-lead">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. <strong>No free trial on founding — charged today</strong>, covered by the 30-day money-back guarantee. Done-for-you setup, backlog cleanup (up to 25 drafts) and the private founding group included.</p>
           </div>
-          <div class="founding-grid">
-            <article class="founding-card">
+          <div class="founding-grid founding-grid-two">
+            <article class="founding-card founding-card-featured">
+              <span class="founding-badge">Founding rate — locked</span>
               <div class="founding-card-top">
-                <h3>Founding Starter · lifetime rate</h3>
-                <div class="founding-price">$29<span>/mo forever</span></div>
-                <p class="founding-desc">Never miss or mishandle a review. Everything in Starter, at the founding rate.</p>
+                <h3>Founding Member · Pro</h3>
+                <div class="founding-price">$499<span> first year</span></div>
+                <p class="founding-desc">Then <strong>$59/mo locked</strong> while you stay subscribed. Everything in Pro (launch price $99/mo) — get more reviews, consistently, at the founding rate.</p>
               </div>
               <ul class="founding-features">
                 <li>${check} Review inbox &amp; AI drafts — you approve every one</li>
-                <li>${check} Instant negative alerts</li>
+                <li>${check} Automated review requests + weekly Google post drafts</li>
                 <li>${check} Done-for-you setup + backlog cleanup</li>
-                <li>${check} No free trial — $29 charged today</li>
+                <li>${check} No free trial — $499 charged today, then $59/mo after year one</li>
                 <li>${check} 30-day money-back guarantee</li>
               </ul>
-              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-starter">Claim Founding Starter — $29/mo</button>
-              <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
+              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-499">Claim Founding — $499 first year</button>
+              <p class="text-xs text-tertiary mt-2" style="text-align:center">Then $59/mo locked while subscribed · per location</p>
             </article>
 
             <article class="founding-card founding-card-lifetime founding-card-center">
@@ -340,7 +342,7 @@ const AJViewsPublic = (() => {
               <div class="founding-card-top">
                 <h3>Founding Lifetime Pro</h3>
                 <div class="founding-price">$999<span> one time</span></div>
-                <p class="founding-desc">Pay once. Never pay for reviews again. <strong>Founding Pro is $49/mo = $588 every year.</strong> Lifetime breaks even in about 20 months — then it is free, forever.</p>
+                <p class="founding-desc">Pay once. Never pay for reviews again. <strong>Founding is $499 for year one, then $59/mo.</strong> Lifetime pays for itself — then it is free, forever.</p>
               </div>
               <ul class="founding-features">
                 <li>${check} Starter + Pro review suite, one location, fair-use</li>
@@ -351,24 +353,6 @@ const AJViewsPublic = (() => {
               </ul>
               <button type="button" class="btn btn-primary btn-lifetime w-full" data-founding-checkout="lifetime">Claim Lifetime — $999 once</button>
               <p class="text-xs text-tertiary mt-2" style="text-align:center">10 spots only · Growth telephony is a founding add-on</p>
-            </article>
-
-            <article class="founding-card founding-card-featured">
-              <span class="founding-badge">Most popular</span>
-              <div class="founding-card-top">
-                <h3>Founding Pro · lifetime rate</h3>
-                <div class="founding-price">$49<span>/mo forever</span></div>
-                <p class="founding-desc">Get more reviews, consistently. Everything in Pro (launch price $99), locked at $49.</p>
-              </div>
-              <ul class="founding-features">
-                <li>${check} Everything in Starter, plus automated review requests</li>
-                <li>${check} Weekly Google post drafts</li>
-                <li>${check} Done-for-you setup + backlog cleanup</li>
-                <li>${check} No free trial — $49 charged today</li>
-                <li>${check} 30-day money-back guarantee</li>
-              </ul>
-              <button type="button" class="btn btn-primary w-full" data-founding-checkout="founding-pro">Claim Founding Pro — $49/mo</button>
-              <p class="text-xs text-tertiary mt-2" style="text-align:center">Locked for life while subscribed · per location</p>
             </article>
           </div>
           <p class="founding-footnote">After these 20 seats fill — or January 31, whichever comes first — founding rates close permanently. Standard pricing (Starter $49 · Pro $99 · Growth $199) is what everyone else sees.</p>
@@ -574,6 +558,10 @@ const AJViewsPublic = (() => {
         scope.querySelectorAll("[data-founding-checkout]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const plan = btn.dataset.foundingCheckout;
+            if (plan === "founding-499" && isLive() && AJApi.billingEnabled() && !AJApi.founding499Enabled()) {
+              AJUI.toast({ kind: "info", title: "Founding $499 checkout opening shortly", body: "Email support@useafterjob.app and we will hold your founding seat." });
+              return;
+            }
             const live = isLive() && AJApi.billingEnabled();
             if (!live || !AJStore.state.user) {
               try { sessionStorage.setItem("aj_pending_plan", plan); } catch (e) {}
@@ -1091,7 +1079,7 @@ const AJViewsPublic = (() => {
       <p>AfterJob never auto-posts a review reply. Every public reply requires your explicit approval, and you remain responsible for the content you approve. Where Google API posting is not yet enabled for your account, the flow is approve-and-copy into Google — the value (draft ready, nothing unanswered) is the same.</p>
       <h2>Plans and billing</h2>
       <p><strong>Regular plans:</strong> Starter $49/month, Pro $99/month, Growth $199/month; annual billing includes 2 months free ($490/$990/$1,990 per year). Regular plans start with a 14-day trial with full feature access: a payment card is required to start, no charge is made for 14 days, and you may cancel anytime before day 14 to avoid any charge.</p>
-      <p><strong>Founding plans:</strong> Founding Starter $29/month and Founding Pro $49/month, locked for life while you stay subscribed, plus an optional $999 lifetime Pro (10 spots) covering the review suite for one location on a fair-use basis; Growth telephony is a founding add-on, not included in lifetime. Founding plans have <strong>no free trial</strong> — the first charge is made today at checkout; the discount is the deal.</p>
+      <p><strong>Founding plans:</strong> $499 for your first year, then $59/month locked while you stay subscribed, or an optional $999 lifetime Pro (10 spots) covering the review suite for one location on a fair-use basis; Growth telephony is a founding add-on, not included in lifetime. Founding plans have <strong>no free trial</strong> — the first charge is made today at checkout; the founding rate is the deal.</p>
       <p><strong>Price rise:</strong> launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life.</p>
       <p><strong>Money-back guarantee:</strong> all plans, including founding — if you are not satisfied within 30 days of your first charge, contact us for a refund of that charge.</p>
       <p>Payments and invoicing run through Creem (creem.io) as merchant of record. Cancel any time; access continues to the end of the paid period. Founding locked rates end if the subscription lapses.</p>

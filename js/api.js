@@ -58,6 +58,7 @@ const AJApi = (() => {
   function getHealth() { return health; }
   function aiModel() { return "Workers AI"; }
   function billingEnabled() { return !!(health && health.billing); }
+  function founding499Enabled() { return !!(health && health.founding499); }
 
   /* ---------- auth (Better Auth) ---------- */
   async function signup({ name, email, password }) {
@@ -166,7 +167,7 @@ const AJApi = (() => {
 
   /* ---------- billing (Creem founding terms) ---------- */
   async function createCheckout(plan) {
-    const map = { "founding-starter": "founding-starter", "founding-pro": "founding-pro", lifetime: "lifetime-pro" }; // launch keys starter/pro/growth(+ -annual) pass through
+    const map = { "founding-499": "founding-499", lifetime: "lifetime-pro" }; // launch keys starter/pro/growth(+ -annual) pass through; legacy founding $29/$49 are not checkout-able
     const data = await req("POST", "/api/billing/checkout", { plan: map[plan] || plan });
     return { url: data.checkoutUrl };
   }
@@ -183,7 +184,7 @@ const AJApi = (() => {
   }
 
   return {
-    probe, getMode, getHealth, aiModel, billingEnabled,
+    probe, getMode, getHealth, aiModel, billingEnabled, founding499Enabled,
     signup, login, logout, fetchMe,
     loadState, syncState, draft, createCheckout, billingStatus, deleteAccount, clearDemo,
   };
