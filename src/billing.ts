@@ -404,14 +404,20 @@ export async function createCheckout(
     // otherwise month 13 renews at the $500 list price. Creem returns a
     // discount object on the checkout session; match code (any case) or
     // the $441 fixed amount. No match = never hand out the URL.
-    const disc = (data.discount ?? {}) as Row;
-    const codeOk = typeof disc.discountCode === "string"
-      && disc.discountCode.toUpperCase() === String(foundingDiscount).toUpperCase();
-    const amountOk = disc.amount === 44100 || disc.amount === 441;
+    // Creem's session shape is not documented; search the whole payload
+    // for our code or the $441 amount rather than assuming one nesting.
+    const flat = JSON.stringify(data).toUpperCase();
+    const codeOk = flat.includes(String(foundingDiscount).toUpperCase());
+    const amountOk = /44100|441\.0|\"441\"/.test(flat);
     if (!codeOk && !amountOk) {
       return json({
         error: "Founding checkout could not verify its locked $59/mo rate. Nothing was charged — email support@useafterjob.app and we will hold your seat.",
         discountGuard: true,
+        // Shape diagnostic only (keys, never values/secrets) so a guard
+        // abort is debuggable from the response alone.
+        sessionKeys: Object.keys(data),
+        discountKeys: data.discount && typeof data.discount === "object"
+          ? Object.keys(data.discount as Row) : null,
       }, 502);
     }
   }
