@@ -339,6 +339,18 @@ export async function createCheckout(
       notConfigured: true,
     }, 503);
   }
+  // Founding $499 mechanism: $500/mo list + 365-day paid trial $499 +
+  // unpublished $441-off FOREVER discount => $59/mo from month 13.
+  // Without the discount code a buyer would renew at $500/mo, so
+  // checkout refuses to start at all (never risk that renewal).
+  const foundingDiscount = planKey === "founding-499"
+    ? env.CREEM_FOUNDING_499_DISCOUNT_CODE : undefined;
+  if (planKey === "founding-499" && !foundingDiscount) {
+    return json({
+      error: "Founding $499 checkout is opening shortly — email support@useafterjob.app and we will hold your seat.",
+      notConfigured: true,
+    }, 503);
+  }
   if (business.founding_lifetime) {
     return json({ error: "This business already holds a founding Lifetime spot." }, 409);
   }
@@ -371,6 +383,7 @@ export async function createCheckout(
     },
     body: JSON.stringify({
       product_id: productId,
+      ...(foundingDiscount ? { discount_code: foundingDiscount } : {}),
       request_id: requestId,
       success_url: successUrl,
       customer: { email: user.email },
@@ -385,6 +398,22 @@ export async function createCheckout(
   const data = (await res.json().catch(() => ({}))) as Row;
   if (!res.ok || typeof data.checkout_url !== "string") {
     return json({ error: "Creem checkout could not be created.", detail: data }, 502);
+  }
+  if (planKey === "founding-499") {
+    // Abort guard: the created session must carry our forever discount,
+    // otherwise month 13 renews at the $500 list price. Creem returns a
+    // discount object on the checkout session; match code (any case) or
+    // the $441 fixed amount. No match = never hand out the URL.
+    const disc = (data.discount ?? {}) as Row;
+    const codeOk = typeof disc.discountCode === "string"
+      && disc.discountCode.toUpperCase() === String(foundingDiscount).toUpperCase();
+    const amountOk = disc.amount === 44100 || disc.amount === 441;
+    if (!codeOk && !amountOk) {
+      return json({
+        error: "Founding checkout could not verify its locked $59/mo rate. Nothing was charged — email support@useafterjob.app and we will hold your seat.",
+        discountGuard: true,
+      }, 502);
+    }
   }
 
   await env.DB.prepare(
@@ -653,7 +682,7 @@ export async function handleBilling(request: Request, env: Env): Promise<Respons
       trialDays: FOUNDING_TERMS.trialDays,
       testMode: env.CREEM_API_KEY?.startsWith("creem_test_") ?? null,
       configured: !!env.CREEM_API_KEY,
-      founding499Configured: !!env.CREEM_PRODUCT_FOUNDING_499,
+      founding499Configured: !!env.CREEM_PRODUCT_FOUNDING_499 && !!env.CREEM_FOUNDING_499_DISCOUNT_CODE,
     });
   }
 
