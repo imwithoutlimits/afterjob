@@ -641,6 +641,9 @@ const AJViewsPublic = (() => {
 
   function authCard({ mode }) {
     const isSignup = mode === "signup";
+    let pendingPlan = null;
+    try { pendingPlan = sessionStorage.getItem("aj_pending_plan"); } catch (e) {}
+    const foundingSignup = isSignup && (pendingPlan === "founding-499" || pendingPlan === "lifetime");
     const live = isLive();
     const hubPanel = isSignup ? "" : `
         <aside class="hub-brand" aria-hidden="true">
@@ -661,7 +664,7 @@ const AJViewsPublic = (() => {
         <div class="card auth-card${isSignup ? "" : " hub-card"}">
           ${isSignup ? "" : `<div class="hub-mobile-brand">${logo(30)}<span>AfterJob</span></div>`}
           <h1 class="auth-title">${isSignup ? "Create your account" : "Welcome back"}</h1>
-          <p class="auth-sub">${isSignup ? "Start your 14-day trial. Card required at checkout, no charge for 14 days — cancel anytime before day 14." : "Log in to your dashboard."}</p>
+          <p class="auth-sub">${foundingSignup ? (pendingPlan === "lifetime" ? "Claim your Founding Lifetime seat — $999 charged today at checkout, no free trial, 30-day money-back guarantee." : "Claim your founding seat — $499 charged today for year one, then $59/mo locked. No free trial on founding, 30-day money-back guarantee.") : isSignup ? "Start your 14-day trial. Card required at checkout, no charge for 14 days — cancel anytime before day 14." : "Log in to your dashboard."}</p>
           <form id="auth-form" novalidate>
             ${isSignup ? `
             <div class="field">
