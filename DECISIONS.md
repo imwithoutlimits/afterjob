@@ -319,3 +319,32 @@ fallback. Draft only — a human approves every reply; nothing auto-posts.
   their rate for life." Real mechanism + deadline + reason why; never
   cross out invented future prices; founding scarcity honest
   (20 spots, lifetime 10).
+
+
+---
+
+# Founding pricing change (2027-01-01, Abayomi)
+
+- Founding offer is ONLY **$999 Lifetime** (unchanged) + **$499 for
+  year one, then $59/mo locked** while subscribed.
+- Discounted per-month founding **$29 Starter / $49 Pro REMOVED** from
+  site and checkout. Earlier $29/$49 promises to prospects who accept
+  are honoured as grandfathered legacy plans (webhook-recognised in
+  `src/billing.ts` `LEGACY_PLANS`, never checkout-able, not on site).
+- **$499/$59 = Growth scope incl. Lead Saver** (confirmed
+  2027-01-01) — both founding doors are Growth; copy must not sell
+  one door against the other. Remaining assumptions:
+  no trial (charged today), 30-day money-back, founding close
+  January 31, 2027 or 20 spots.
+- **$999 Lifetime = Growth in full, Lead Saver included** (confirmed
+  2027-01-01), one location, fair-use. This supersedes the earlier
+  Pro-review-suite / Lead-Saver-add-on scope in code and copy; blog
+  posts already said Growth-in-full. Billing maps the internal
+  `lifetime-pro` key (historical Creem/env name, kept) to plan
+  `growth`; `src/entitlement.ts` planTier gives lifetime tier 3.
+  PR #37 must keep this mapping when it rebases (it mapped lifetime
+  to Pro with Lead Saver as add-on).
+- $499 checkout is wired to `CREEM_PRODUCT_FOUNDING_499` and stays
+  gracefully disabled until that Creem product exists and the var is
+  set. Regular $49/$99/$199, 14-day trial, annual 2 months free and
+  30-day money-back are unchanged.

@@ -58,8 +58,10 @@
     // Secrets (never here): N8N_SHARED_SECRET, TWILIO_AUTH_TOKEN,
     // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
     // Creem product IDs (not secret) are set as dashboard variables per
-    // docs/CREEM-SETUP.md: CREEM_PRODUCT_FOUNDING_STARTER ($29/mo founding),
-    // CREEM_PRODUCT_FOUNDING_PRO ($49/mo founding),
+    // docs/CREEM-SETUP.md: CREEM_PRODUCT_FOUNDING_499 ($499 yr1 -> $59/mo
+    // founding; unset = that checkout gracefully disabled),
+    // CREEM_PRODUCT_FOUNDING_STARTER/_PRO (legacy $29/$49, grandfathered
+    // webhook mapping only — keep while any legacy subscription is live),
     // CREEM_PRODUCT_LIFETIME_PRO ($999 one-time, 10 spots).
     // CREEM_API_KEY + CREEM_WEBHOOK_SECRET are dashboard SECRETS, never here.
     // CREEM_LIVE_PAYMENTS_APPROVED must stay unset until Abayomi's explicit

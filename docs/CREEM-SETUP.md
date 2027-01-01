@@ -7,17 +7,45 @@ exists under **FreshBread Publishing**, and billing runs in **Creem test
 mode only** until the live-payment gate at the bottom of this doc is opened
 by Abayomi personally. Creem only — never Stripe.
 
+## UPDATE 2027-01-01 — founding offer changed (read first)
+
+Founding is now ONLY **$499 for year one, then $59/mo locked**
+(Growth scope incl. Lead Saver, confirmed 2027-01-01) plus
+**$999 Lifetime** (also Growth). The
+founding $29 Starter / $49 Pro monthly products are **removed from
+sale**; do not create/share them. Earlier $29/$49 promises are
+honoured as grandfathered legacy subscriptions: keep their product
+IDs in `CREEM_PRODUCT_FOUNDING_STARTER` / `_FOUNDING_PRO` vars so
+webhooks still map, but checkout rejects those plan keys.
+
+**To activate the $499 checkout (owner clicks):**
+1. In Creem (live store), create the founding product so it bills
+   **$499 for the first year, then $59/month** after, **no trial**.
+   ⚠️ Verify Creem can do that price change inside one subscription
+   product. If it cannot, do NOT improvise a $499/yr-forever or
+   $59-from-day-one product — the month-12 switch will need a second
+   product / manual migration, to be decided before selling it.
+2. Copy its product ID and set Worker var
+   `CREEM_PRODUCT_FOUNDING_499` = that ID (Cloudflare dashboard →
+   Worker → Settings → Variables). Until this var is set, the site
+   shows a graceful "opening shortly" state and checkout returns 503
+   for this plan only; every other checkout keeps working.
+3. Test one founding checkout end-to-end before sharing the link.
+
+The setup steps further down predate this change and still mention
+the old $29/$49 products — treat those mentions as legacy-only.
+
 ## The exact terms encoded in code (`src/billing.ts`)
 
 | Offer | Price | Type | Notes |
 |---|---|---|---|
 | Starter / Pro / Growth (launch) | **$49 / $99 / $199/mo** | recurring | Annual $490/$990/$1,990 (2 months free). Tier names final 2026-12-24. |
-| Founding Starter | **$29/mo** | recurring | Locked for life. Launch price $49/mo. |
-| Founding Pro | **$49/mo** | recurring | Locked for life. Launch price $99/mo. |
+| Founding Member | **$499 first year, then $59/mo locked** | recurring | Growth scope incl. Lead Saver. Launch price $199/mo. No trial. |
+| ~~Founding Starter / Pro~~ | ~~$29 / $49/mo~~ | legacy | Removed from sale 2027-01-01; grandfathered webhook mapping only. |
 | Trial | **14 days, card upfront** | all subscription products | Card required at checkout, no charge for 14 days, cancel anytime before day 14 (Abayomi, 2026-12-24). Not 60 days. |
 | Money-back guarantee | **30 days** | from first charge | Refund of first charge on request; stacks after the trial. |
 | Price-rise trigger | — | — | "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life." No crossed-out invented future prices. |
-| Lifetime Pro | **$999 one-time** | one-time | **Max 10 spots**, one location, fair-use. Not $599. |
+| Lifetime (Growth) | **$999 one-time** | one-time | **Max 10 spots**, Growth in full incl. Lead Saver, one location, fair-use. Internal key/env keep historical `lifetime-pro` / `CREEM_PRODUCT_LIFETIME_PRO` names. |
 
 The 10-spot cap is enforced in the database (`founding_lifetime_spot`
 ledger, migration `0003_creem_billing.sql`): exactly 10 spot rows exist, a
@@ -111,7 +139,7 @@ secrets in `wrangler.jsonc`, `.dev.vars` committed to git, or chat.
 
 20. Open the deployed app, sign up / sign in with a test account.
 21. Start a Founding Pro checkout (Settings → Billing, or call
-    `AJApi.startCheckout("founding-pro")` in the browser console).
+    `AJApi.createCheckout("founding-499")` in the browser console).
     You should land on Creem's hosted checkout showing **$49/mo with a
     14-day free trial**.
 22. Pay with a Creem **test card** from the docs
@@ -146,7 +174,7 @@ When — and only when — Abayomi says "go live" in so many words:
     with the live values and the three product-ID variables with the live
     product IDs.
 30. Add variable `CREEM_LIVE_PAYMENTS_APPROVED` = `true`. Deploy.
-31. Make one real purchase yourself (cheapest path: Founding Starter
+31. Make one real purchase yourself (cheapest path: regular Starter trial, or Founding $499 once its product is set
     trial), confirm entitlement, then cancel/refund it in Creem.
 32. Only then share checkout links with founding owners.
 

@@ -13,7 +13,8 @@ const AJViewsAdmin = (() => {
     String((AJStore.state.user || {}).email || "").trim().toLowerCase() === ADMIN_EMAIL;
 
   const PLAN_LABEL = {
-    "founding-starter": "Founding Starter $29", "founding-pro": "Founding Pro $49",
+    "founding-499": "Founding $499/yr1 → $59/mo",
+    "founding-starter": "Founding Starter $29 (legacy)", "founding-pro": "Founding Pro $49 (legacy)",
     "lifetime-pro": "Lifetime $999", starter: "Starter $49", pro: "Pro $99",
     growth: "Growth $199", "starter-annual": "Starter annual", "pro-annual": "Pro annual",
     "growth-annual": "Growth annual",

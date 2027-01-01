@@ -16,7 +16,8 @@ function json(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-const FOUNDING_KEYS = ["founding-starter", "founding-pro"];
+// Current founding-499 + grandfathered legacy $29/$49 keys.
+const FOUNDING_KEYS = ["founding-499", "founding-starter", "founding-pro"];
 
 function memberOut(r: Row) {
   return {

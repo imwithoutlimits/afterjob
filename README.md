@@ -99,7 +99,7 @@ only when you say so.
   Google grants Business Profile API access. Drafts only until then —
   same human-approval rule as replies.
 
-### Lead Saver (Growth; founding add-on)
+### Lead Saver (Growth and Lifetime)
 
 - A missed call triggers an instant text-back; a short AI SMS
   conversation collects the job, address, and urgency — it never
@@ -156,9 +156,13 @@ guarantee** from the first charge.
 
 | Seat | Price | Terms |
 |---|---|---|
-| Founding Starter | **$29/mo, locked for life** | Everything in Starter. **No free trial — charged today** (the discount is the deal), 30-day money-back. |
-| Lifetime Pro | **$999 one time, 10 spots only** | Starter + Pro review suite, one location, fair-use. Pay once, never pay for reviews again. Growth telephony (Lead Saver) is a founding add-on, not included — phone usage has real per-message costs. No free trial; 30-day money-back. |
-| Founding Pro | **$49/mo, locked for life** (launch price $99) | Everything in Pro. No free trial — charged today, 30-day money-back. |
+| Founding Member | **$499 first year, then $59/mo locked** while subscribed | Everything in Growth, Lead Saver included (launch price $199/mo). **No free trial — $499 charged today** (the founding rate is the deal), 30-day money-back. |
+| Lifetime · Growth | **$999 one time, 10 spots only** | Growth in full, Lead Saver missed-call text-back included, one location, fair-use. Pay once, never pay again. No free trial; 30-day money-back. |
+
+> Changed 2027-01-01: the old founding $29 Starter / $49 Pro monthly
+> rates are removed from sale. Earlier $29/$49 promises to prospects
+> who accept are honoured as grandfathered legacy subscriptions
+> (webhook-recognised in `src/billing.ts`, not checkout-able, not on site).
 
 Founding seats include **done-for-you setup**, **backlog cleanup**
 (reply drafts for up to 25 unanswered reviews, each owner-approved),
@@ -190,8 +194,10 @@ https://useafterjob.app):
   inbox, AI drafts with offline fallback, settings, review-request
   page/QR, admin dashboard, agency-ID connect flow.
 - **Creem live payments**: catalog and webhooks live; a live
-  self-purchase was proven end-to-end and cancelled. Founding
-  $29/$49, lifetime $999, and regular $49/$99/$199 checkouts are real.
+  self-purchase was proven end-to-end and cancelled. Lifetime $999
+  and regular $49/$99/$199 checkouts are real; the founding $499
+  first-year checkout activates once its Creem product ID is set
+  (`CREEM_PRODUCT_FOUNDING_499`) — until then it is gracefully disabled.
 - D1 migrations `0001`–`0007` applied; Workers AI binding enabled.
 
 **Dark (built, deliberately off):**
@@ -296,7 +302,7 @@ Notes:
 | `RESEND_API_KEY` | Secret | Transactional email via Resend (password reset). |
 | `EMAIL_FROM` | Var (optional) | Sender override; defaults `AfterJob <support@useafterjob.app>`. |
 | `CREEM_PRODUCT_STARTER` / `_PRO` / `_GROWTH` (+ `_ANNUAL` variants) | Vars | Regular-plan Creem product IDs. |
-| `CREEM_PRODUCT_FOUNDING_STARTER` / `_FOUNDING_PRO` / `_LIFETIME_PRO` | Vars | Founding-band Creem product IDs. |
+| `CREEM_PRODUCT_FOUNDING_499` / `_LIFETIME_PRO` | Vars | Founding-band Creem product IDs ($499 yr1 → $59/mo; $999 lifetime). Legacy `_FOUNDING_STARTER` / `_FOUNDING_PRO` ($29/$49) stay set only for grandfathered webhook mapping. |
 | `CREEM_LIVE_PAYMENTS_APPROVED` | Var (gate) | Live keys are refused unless this is explicitly `true`. |
 | `GOOGLE_AGENCY_GROUP_ID` | Var | Public agency group ID owners copy into GBP Manager. |
 | `GBP_POSTING_ENABLED` | Var (flag) | `false` until GBP API access; drafts only. |
@@ -360,7 +366,7 @@ production; feature work lands by PR.
   approve-and-post from the inbox, programmatic agency verification,
   post publishing flag on.
 - Lead Saver pilot: Twilio numbers, A2P registration, n8n bridge,
-  per-account enablement on Growth / founding add-on.
+  per-account enablement on Growth / Lifetime.
 - Alert maturity: email → SMS → Web Push, queue-backed.
 - Multi-location support beyond the one-location MVP.
 
