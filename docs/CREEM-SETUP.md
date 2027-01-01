@@ -9,8 +9,9 @@ by Abayomi personally. Creem only — never Stripe.
 
 ## UPDATE 2027-01-01 — founding offer changed (read first)
 
-Founding is now ONLY **$499 for year one, then $59/mo locked** (Pro
-scope assumed — confirm) plus the unchanged **$999 Lifetime**. The
+Founding is now ONLY **$499 for year one, then $59/mo locked**
+(Growth scope incl. Lead Saver, confirmed 2027-01-01) plus
+**$999 Lifetime** (also Growth). The
 founding $29 Starter / $49 Pro monthly products are **removed from
 sale**; do not create/share them. Earlier $29/$49 promises are
 honoured as grandfathered legacy subscriptions: keep their product
@@ -39,7 +40,7 @@ the old $29/$49 products — treat those mentions as legacy-only.
 | Offer | Price | Type | Notes |
 |---|---|---|---|
 | Starter / Pro / Growth (launch) | **$49 / $99 / $199/mo** | recurring | Annual $490/$990/$1,990 (2 months free). Tier names final 2026-12-24. |
-| Founding Member | **$499 first year, then $59/mo locked** | recurring | Pro scope (assumed, confirm). Launch price $99/mo. No trial. |
+| Founding Member | **$499 first year, then $59/mo locked** | recurring | Growth scope incl. Lead Saver. Launch price $199/mo. No trial. |
 | ~~Founding Starter / Pro~~ | ~~$29 / $49/mo~~ | legacy | Removed from sale 2027-01-01; grandfathered webhook mapping only. |
 | Trial | **14 days, card upfront** | all subscription products | Card required at checkout, no charge for 14 days, cancel anytime before day 14 (Abayomi, 2026-12-24). Not 60 days. |
 | Money-back guarantee | **30 days** | from first charge | Refund of first charge on request; stacks after the trial. |

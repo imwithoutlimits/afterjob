@@ -156,7 +156,7 @@ guarantee** from the first charge.
 
 | Seat | Price | Terms |
 |---|---|---|
-| Founding Member | **$499 first year, then $59/mo locked** while subscribed | Everything in Pro (launch price $99/mo). **No free trial — $499 charged today** (the founding rate is the deal), 30-day money-back. |
+| Founding Member | **$499 first year, then $59/mo locked** while subscribed | Everything in Growth, Lead Saver included (launch price $199/mo). **No free trial — $499 charged today** (the founding rate is the deal), 30-day money-back. |
 | Lifetime · Growth | **$999 one time, 10 spots only** | Growth in full, Lead Saver missed-call text-back included, one location, fair-use. Pay once, never pay again. No free trial; 30-day money-back. |
 
 > Changed 2027-01-01: the old founding $29 Starter / $49 Pro monthly

@@ -80,17 +80,18 @@ export const FOUNDING_TERMS = {
     "pro-annual": { plan: "pro", priceCents: 99000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_PRO_ANNUAL" },
     "growth-annual": { plan: "growth", priceCents: 199000, publicPriceCents: null, billingType: "recurring", envProductId: "CREEM_PRODUCT_GROWTH_ANNUAL" },
     // Founding $499 first year, then $59/mo locked (2027-01-01).
-    // ASSUMPTION flagged for Abayomi: Pro-tier scope, one location.
+    // Growth scope incl. Lead Saver (Abayomi, confirmed 2027-01-01),
+    // one location — same access as Lifetime, different payment shape.
     // Checkout stays gracefully disabled (503) until the Creem product
     // exists and CREEM_PRODUCT_FOUNDING_499 is set as a Worker var.
     // The Creem product itself must bill $499 for year one and $59/mo
     // after — if Creem cannot do that in one subscription product, the
     // month-12 switch needs a second product / manual migration.
     "founding-499": {
-      plan: "pro",
+      plan: "growth",
       priceCents: 49900,
       thenPriceCents: 5900,
-      publicPriceCents: 9900,
+      publicPriceCents: 19900,
       billingType: "recurring",
       envProductId: "CREEM_PRODUCT_FOUNDING_499",
     },

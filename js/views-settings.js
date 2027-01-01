@@ -457,7 +457,7 @@ const AJViewsSettings = (() => {
   const PLAN_KEY_LABELS = {
     starter: "Starter", pro: "Pro", growth: "Growth",
     "starter-annual": "Starter (annual)", "pro-annual": "Pro (annual)", "growth-annual": "Growth (annual)",
-    "founding-499": "Pro (founding $499 first year, then $59/mo)",
+    "founding-499": "Growth (founding $499 first year, then $59/mo)",
     "founding-starter": "Starter (founding, legacy)", "founding-pro": "Pro (founding, legacy)",
     "lifetime-pro": "Lifetime · Growth incl. Lead Saver (founding)",
   };
@@ -516,7 +516,7 @@ const AJViewsSettings = (() => {
           </div>`;
         }).join("")}
       </div>
-      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Regular plans: 14-day trial, card required, no charge for 14 days, cancel anytime before day 14. Founding plans have no free trial — charged today. 30-day money-back guarantee from your first charge on every plan, founding included. Founding 20: $499 for your first year, then $59/mo locked while subscribed — or $999 Lifetime (10 spots). $999 Lifetime is Growth in full, Lead Saver missed-call text-back included, one location, fair-use. Nothing posts without your tap.</p>`;
+      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Regular plans: 14-day trial, card required, no charge for 14 days, cancel anytime before day 14. Founding plans have no free trial — charged today. 30-day money-back guarantee from your first charge on every plan, founding included. Founding 20: $499 for your first year, then $59/mo locked while subscribed — or $999 Lifetime (10 spots). Both founding doors are Growth in full, Lead Saver missed-call text-back included, one location, fair-use. Nothing posts without your tap.</p>`;
   }
 
   function wireBillingTab(root) {

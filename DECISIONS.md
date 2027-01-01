@@ -331,7 +331,9 @@ fallback. Draft only — a human approves every reply; nothing auto-posts.
   site and checkout. Earlier $29/$49 promises to prospects who accept
   are honoured as grandfathered legacy plans (webhook-recognised in
   `src/billing.ts` `LEGACY_PLANS`, never checkout-able, not on site).
-- Assumptions flagged for confirmation: $499/$59 = Pro-tier scope,
+- **$499/$59 = Growth scope incl. Lead Saver** (confirmed
+  2027-01-01) — both founding doors are Growth; copy must not sell
+  one door against the other. Remaining assumptions:
   no trial (charged today), 30-day money-back, founding close
   January 31, 2027 or 20 spots.
 - **$999 Lifetime = Growth in full, Lead Saver included** (confirmed

@@ -121,7 +121,7 @@ await test("terms are exactly the confirmed founding terms", async () => {
   // 2027-01-01: founding is ONLY $499 yr1 -> $59/mo + $999 Lifetime.
   assert.equal(FOUNDING_TERMS.plans["founding-499"].priceCents, 49900);
   assert.equal(FOUNDING_TERMS.plans["founding-499"].thenPriceCents, 5900);
-  assert.equal(FOUNDING_TERMS.plans["founding-499"].plan, "pro");
+  assert.equal(FOUNDING_TERMS.plans["founding-499"].plan, "growth"); // $499->$59 = Growth (2027-01-01)
   assert.equal(FOUNDING_TERMS.plans["founding-starter"], undefined);
   assert.equal(FOUNDING_TERMS.plans["founding-pro"], undefined);
   assert.equal(FOUNDING_TERMS.plans["lifetime-pro"].priceCents, 99900);
@@ -144,7 +144,7 @@ await test("launch tiers: $49/$99/$199, annual 2 months free, founding separate"
     assert.equal(P[k+"-annual"].priceCents, P[k].priceCents * 10); // 2 months free
     assert.equal(P[k].billingType, "recurring");
   }
-  assert.equal(P["founding-499"].publicPriceCents, 9900);
+  assert.equal(P["founding-499"].publicPriceCents, 19900); // Growth launch price
 });
 
 await test("growth-annual checkout maps to its Creem product", async () => {

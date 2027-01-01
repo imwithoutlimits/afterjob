@@ -15,11 +15,13 @@ t("lifetime flag alone (legacy row, plan pro) still Growth", () => {
   assert.equal(planTier(b, now), 3);
   assert.equal(planAllowsLeadSaver(b, now), true);
 });
-t("founding-499 Pro: Pro features, no Lead Saver", () => {
-  const b = { plan: "pro", billing_plan_key: "founding-499" };
-  assert.equal(planTier(b, now), 2);
+t("founding-499 is Growth incl. Lead Saver", () => {
+  const b = { plan: "growth", billing_plan_key: "founding-499" };
+  assert.equal(planTier(b, now), 3);
   assert.equal(planAllowsPro(b, now), true);
-  assert.equal(planAllowsLeadSaver(b, now), false);
+  assert.equal(planAllowsLeadSaver(b, now), true);
+  // Even a stale row still labelled pro keeps Growth via plan key.
+  assert.equal(planTier({ plan: "pro", billing_plan_key: "founding-499" }, now), 3);
 });
 t("starter/pro/growth tiers", () => {
   assert.equal(planTier({ plan: "starter" }, now), 1);

@@ -3,7 +3,9 @@
  * Growth recovers leads (Lead Saver). Founding $999 Lifetime = Growth
  * in full, Lead Saver included, one location, fair-use (Abayomi,
  * confirmed 2027-01-01) — it is NOT Pro-only and Lead Saver is not an
- * add-on for lifetime holders. Founding $499/yr1 -> $59/mo = Pro.
+ * add-on for lifetime holders. Founding $499/yr1 -> $59/mo = Growth too.
+ * Both founding doors are Growth incl. Lead Saver; they differ only
+ * in payment shape, never sold against each other.
  * Live trial keeps full access (promised on the pricing page).
  *
  * PR #37 coordination: that branch's planTier mapped lifetime to Pro
@@ -15,6 +17,7 @@ export type Tier = 0 | 1 | 2 | 3; // none | starter | pro | growth
 
 export function planTier(business: Record<string, unknown>, now: number): Tier {
   if (business.founding_lifetime) return 3;
+  if (String(business.billing_plan_key || "") === "founding-499") return 3;
   const plan = String(business.plan || "trial");
   if (plan === "growth") return 3;
   if (plan === "pro") return 2;
