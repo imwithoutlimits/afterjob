@@ -4,7 +4,7 @@
 - **Poster:** `gbp-access-walkthrough-poster.png` — 1920×1080
 - **Voice:** Deepgram Aura-2, model `aura-2-thalia-en` (already-connected connector; no new spend beyond that TTS)
 - **Design:** AfterJob navy `#0F1B2D`, amber `#F59E0B`, blue `#2563EB`, Inter-like sans (Noto Sans). Mock UI cards are clearly labelled "Illustration — not a Google screenshot" on every frame.
-- **Agency Group ID shown/spoken:** 5899905556 (spoken digit by digit)
+- **Agency Group ID shown/spoken:** 5895086268 (spoken digit by digit)
 
 ## Label verification (checked 2027-01-01)
 
@@ -31,7 +31,7 @@ selecting the matching group is the standard agency-invite flow.
 - **Narration:** "Step two. Tap More, the three dots, then Business Profile settings, then People and access. On some accounts, this may say Users and access, or Managers."
 
 ### 0:39.1–1:04.1 — Step 3: Add + Agency Group ID
-- **On screen:** STEP 3 • ADD AFTERJOB / "Tap Add, then enter our Agency Group ID" / **5899905556** / "Copy it exactly — 10 digits" / mock card: "+ Add" (or "Invite new users"), ID field 5899905556, "AfterJob group — Select it if Google shows it"
+- **On screen:** STEP 3 • ADD AFTERJOB / "Tap Add, then enter our Agency Group ID" / **5895086268** / "Copy it exactly — 10 digits" / mock card: "+ Add" (or "Invite new users"), ID field 5895086268, "AfterJob group — Select it if Google shows it"
 - **Narration:** "Step three. Tap Add at the top left. It may say Invite new users, or show a plus sign. Then enter our Agency Group ID: five, eight, nine, nine, nine, zero, five, five, five, six. Wait a moment, and select the matching AfterJob group if Google shows it."
 
 ### 1:04.1–1:18.6 — Step 4: Manager + Invite

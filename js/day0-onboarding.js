@@ -5,7 +5,7 @@
    dashboard — before inbox/wins — is the Google access step:
 
      1. GBP / agency-access gate (walkthrough video slot, copy
-        Agency Group ID 5899905556, "I've added AfterJob" ->
+        Agency Group ID 5895086268, "I've added AfterJob" ->
         pending_verification via the existing AJAgency state/API,
         or "Skip for now" -> no-access wins variant; the ask
         repeats next sessions until added/verified, with relief
@@ -42,7 +42,7 @@ const AJDay0 = (() => {
 
   const VIDEO_SRC = "assets/onboarding/gbp-access-walkthrough.mp4";
   const POSTER_SRC = "assets/onboarding/gbp-access-walkthrough-poster.svg";
-  const FALLBACK_AGENCY_GROUP_ID = "5899905556";
+  const FALLBACK_AGENCY_GROUP_ID = "5895086268";
   const ADMIN_EMAIL = "buildingsaasapps@gmail.com";
   const LOCAL_KEY = "afterjob.day0.v1";
   const SESSION_KEY = "afterjob.day0.session.v1";
