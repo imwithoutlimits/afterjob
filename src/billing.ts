@@ -406,7 +406,16 @@ export async function createCheckout(
     // the $441 fixed amount. No match = never hand out the URL.
     // Creem's session shape is not documented; search the whole payload
     // for our code or the $441 amount rather than assuming one nesting.
-    const flat = JSON.stringify(data).toUpperCase();
+    let retrieved: Row = {};
+    if (typeof data.id === "string") {
+      try {
+        const gr = await fetchFn(
+          `${creemBaseUrl(env.CREEM_API_KEY)}/checkouts?checkout_id=${encodeURIComponent(data.id)}`,
+          { headers: { "x-api-key": env.CREEM_API_KEY } });
+        retrieved = (await gr.json().catch(() => ({}))) as Row;
+      } catch { /* guard below aborts on no evidence */ }
+    }
+    const flat = (JSON.stringify(data) + JSON.stringify(retrieved)).toUpperCase();
     const codeOk = flat.includes(String(foundingDiscount).toUpperCase());
     const amountOk = /44100|441\.0|\"441\"/.test(flat);
     if (!codeOk && !amountOk) {
@@ -416,8 +425,9 @@ export async function createCheckout(
         // Shape diagnostic only (keys, never values/secrets) so a guard
         // abort is debuggable from the response alone.
         sessionKeys: Object.keys(data),
-        discountKeys: data.discount && typeof data.discount === "object"
-          ? Object.keys(data.discount as Row) : null,
+        discountKeys: retrieved.discount && typeof retrieved.discount === "object"
+          ? Object.keys(retrieved.discount as Row) : null,
+        retrievedKeys: Object.keys(retrieved),
       }, 502);
     }
   }
