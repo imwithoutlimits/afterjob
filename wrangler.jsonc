@@ -12,7 +12,8 @@
   "routes": [
     { "pattern": "useafterjob.app", "custom_domain": true },
     { "pattern": "www.useafterjob.app", "custom_domain": true },
-    { "pattern": "admin.useafterjob.app", "custom_domain": true }
+    { "pattern": "admin.useafterjob.app", "custom_domain": true },
+    { "pattern": "dashboard.useafterjob.app", "custom_domain": true }
   ],
   "preview_urls": true,
   // Dashboard-set variables (e.g. Creem product IDs per docs/CREEM-SETUP.md)
@@ -55,7 +56,8 @@
     // Google Agency Group ID (public — every owner copies it into GBP Manager)
     "GOOGLE_AGENCY_GROUP_ID": "5895086268"
     // Secrets (never here): N8N_SHARED_SECRET, TWILIO_AUTH_TOKEN,
-    // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
+    // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+    // VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (docs/PUSH-SETUP.md).
     // Creem product IDs (not secret) are set as dashboard variables per
     // docs/CREEM-SETUP.md: CREEM_PRODUCT_FOUNDING_499 ($499 yr1 -> $59/mo
     // founding; unset = that checkout gracefully disabled),
