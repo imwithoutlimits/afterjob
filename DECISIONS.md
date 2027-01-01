@@ -334,6 +334,14 @@ fallback. Draft only — a human approves every reply; nothing auto-posts.
 - Assumptions flagged for confirmation: $499/$59 = Pro-tier scope,
   no trial (charged today), 30-day money-back, founding close
   January 31, 2027 or 20 spots.
+- **$999 Lifetime = Growth in full, Lead Saver included** (confirmed
+  2027-01-01), one location, fair-use. This supersedes the earlier
+  Pro-review-suite / Lead-Saver-add-on scope in code and copy; blog
+  posts already said Growth-in-full. Billing maps the internal
+  `lifetime-pro` key (historical Creem/env name, kept) to plan
+  `growth`; `src/entitlement.ts` planTier gives lifetime tier 3.
+  PR #37 must keep this mapping when it rebases (it mapped lifetime
+  to Pro with Lead Saver as add-on).
 - $499 checkout is wired to `CREEM_PRODUCT_FOUNDING_499` and stays
   gracefully disabled until that Creem product exists and the var is
   set. Regular $49/$99/$199, 14-day trial, annual 2 months free and

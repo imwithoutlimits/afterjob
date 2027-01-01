@@ -125,6 +125,7 @@ await test("terms are exactly the confirmed founding terms", async () => {
   assert.equal(FOUNDING_TERMS.plans["founding-starter"], undefined);
   assert.equal(FOUNDING_TERMS.plans["founding-pro"], undefined);
   assert.equal(FOUNDING_TERMS.plans["lifetime-pro"].priceCents, 99900);
+  assert.equal(FOUNDING_TERMS.plans["lifetime-pro"].plan, "growth"); // Lifetime = Growth incl. Lead Saver (2027-01-01)
   assert.equal(FOUNDING_TERMS.trialDays, 14); // regular plans
   assert.equal(FOUNDING_TERMS.foundingTrialDays, 0); // founding: no trial, charged today
   assert.equal(FOUNDING_TERMS.lifetimeSpotCap, 10);
@@ -159,12 +160,12 @@ await test("growth-annual checkout maps to its Creem product", async () => {
   assert.equal(seenBody.metadata.plan_key, "growth-annual");
 });
 
-await test("happy path: lifetime checkout grants Pro + spot 1", async () => {
+await test("happy path: lifetime checkout grants Growth (incl. Lead Saver) + spot 1", async () => {
   const db = makeDb(); const env = makeEnv(db); seedBusiness(db, 1);
   const res = await handleCreemWebhook(signedRequest(lifetimeCheckoutEvent("biz-1", "evt_1", "ord_1")), env);
   assert.equal(res.status, 200);
   const biz = db.sqlite.prepare("SELECT * FROM business WHERE id='biz-1'").get();
-  assert.equal(biz.plan, "pro");
+  assert.equal(biz.plan, "growth"); // Lifetime = Growth incl. Lead Saver (2027-01-01)
   assert.equal(biz.billing_status, "lifetime");
   assert.equal(biz.founding_lifetime, 1);
   assert.equal(await lifetimeSpotsRemaining(env), 9);

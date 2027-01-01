@@ -459,7 +459,7 @@ const AJViewsSettings = (() => {
     "starter-annual": "Starter (annual)", "pro-annual": "Pro (annual)", "growth-annual": "Growth (annual)",
     "founding-499": "Pro (founding $499 first year, then $59/mo)",
     "founding-starter": "Starter (founding, legacy)", "founding-pro": "Pro (founding, legacy)",
-    "lifetime-pro": "Lifetime Pro (founding)",
+    "lifetime-pro": "Lifetime · Growth incl. Lead Saver (founding)",
   };
   function billingTab() {
     const u = AJStore.state.user || {};
@@ -498,7 +498,7 @@ const AJViewsSettings = (() => {
       <div class="billing-cycle" role="group" aria-label="Billing cycle">
         <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
         <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
-        <button type="button" class="chip" data-cycle="lifetime">Lifetime (review suite) <span class="chip-note">$999 · 10 spots</span></button>
+        <button type="button" class="chip" data-cycle="lifetime">Lifetime (Growth) <span class="chip-note">$999 · 10 spots</span></button>
       </div>
 
       <div class="pricing-grid settings-pricing">
@@ -516,7 +516,7 @@ const AJViewsSettings = (() => {
           </div>`;
         }).join("")}
       </div>
-      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Regular plans: 14-day trial, card required, no charge for 14 days, cancel anytime before day 14. Founding plans have no free trial — charged today. 30-day money-back guarantee from your first charge on every plan, founding included. Founding 20: $499 for your first year, then $59/mo locked while subscribed — or $999 Lifetime (10 spots). $999 lifetime covers the review suite (Starter + Pro features), one location, fair-use; Growth missed-call telephony is a founding add-on. Nothing posts without your tap.</p>`;
+      <p class="muted small">Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life. Regular plans: 14-day trial, card required, no charge for 14 days, cancel anytime before day 14. Founding plans have no free trial — charged today. 30-day money-back guarantee from your first charge on every plan, founding included. Founding 20: $499 for your first year, then $59/mo locked while subscribed — or $999 Lifetime (10 spots). $999 Lifetime is Growth in full, Lead Saver missed-call text-back included, one location, fair-use. Nothing posts without your tap.</p>`;
   }
 
   function wireBillingTab(root) {
@@ -528,7 +528,7 @@ const AJViewsSettings = (() => {
         root.querySelectorAll("[data-price]").forEach((el) => {
           const p = el.dataset.price;
           el.innerHTML = cycle === "lifetime"
-            ? `$999<span> once · review suite for life</span>`
+            ? `$999<span> once · Growth for life</span>`
             : cycle === "annual"
               ? `$${PLANS[p].annual.toLocaleString()}<span>/yr · 2 months free</span>`
               : `$${PLANS[p].monthly}<span>/mo launch price</span>`;

@@ -99,7 +99,7 @@ only when you say so.
   Google grants Business Profile API access. Drafts only until then —
   same human-approval rule as replies.
 
-### Lead Saver (Growth; founding add-on)
+### Lead Saver (Growth and Lifetime)
 
 - A missed call triggers an instant text-back; a short AI SMS
   conversation collects the job, address, and urgency — it never
@@ -157,7 +157,7 @@ guarantee** from the first charge.
 | Seat | Price | Terms |
 |---|---|---|
 | Founding Member | **$499 first year, then $59/mo locked** while subscribed | Everything in Pro (launch price $99/mo). **No free trial — $499 charged today** (the founding rate is the deal), 30-day money-back. |
-| Lifetime Pro | **$999 one time, 10 spots only** | Starter + Pro review suite, one location, fair-use. Pay once, never pay for reviews again. Growth telephony (Lead Saver) is a founding add-on, not included — phone usage has real per-message costs. No free trial; 30-day money-back. |
+| Lifetime · Growth | **$999 one time, 10 spots only** | Growth in full, Lead Saver missed-call text-back included, one location, fair-use. Pay once, never pay again. No free trial; 30-day money-back. |
 
 > Changed 2027-01-01: the old founding $29 Starter / $49 Pro monthly
 > rates are removed from sale. Earlier $29/$49 promises to prospects
@@ -366,7 +366,7 @@ production; feature work lands by PR.
   approve-and-post from the inbox, programmatic agency verification,
   post publishing flag on.
 - Lead Saver pilot: Twilio numbers, A2P registration, n8n bridge,
-  per-account enablement on Growth / founding add-on.
+  per-account enablement on Growth / Lifetime.
 - Alert maturity: email → SMS → Web Push, queue-backed.
 - Multi-location support beyond the one-location MVP.
 

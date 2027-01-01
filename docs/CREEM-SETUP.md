@@ -44,7 +44,7 @@ the old $29/$49 products — treat those mentions as legacy-only.
 | Trial | **14 days, card upfront** | all subscription products | Card required at checkout, no charge for 14 days, cancel anytime before day 14 (Abayomi, 2026-12-24). Not 60 days. |
 | Money-back guarantee | **30 days** | from first charge | Refund of first charge on request; stacks after the trial. |
 | Price-rise trigger | — | — | "Launch pricing is for the founding cohort. When the 20 founding spots fill — or January 31, whichever comes first — prices go up for everyone after. Founding members keep their rate for life." No crossed-out invented future prices. |
-| Lifetime Pro | **$999 one-time** | one-time | **Max 10 spots**, one location, fair-use. Not $599. |
+| Lifetime (Growth) | **$999 one-time** | one-time | **Max 10 spots**, Growth in full incl. Lead Saver, one location, fair-use. Internal key/env keep historical `lifetime-pro` / `CREEM_PRODUCT_LIFETIME_PRO` names. |
 
 The 10-spot cap is enforced in the database (`founding_lifetime_spot`
 ledger, migration `0003_creem_billing.sql`): exactly 10 spot rows exist, a

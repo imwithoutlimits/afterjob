@@ -11,9 +11,9 @@ import { ensureBusiness } from "./api";
  * subscribed. The old founding $29 Starter / $49 Pro monthly rates are
  * REMOVED from sale; earlier $29/$49 promises to prospects who accept are
  * honoured as grandfathered legacy plans (webhook-recognised below, never
- * checkout-able, never shown on site). $999 lifetime scoped
- * to the review suite (Starter+Pro features), one location, fair-use;
- * Growth telephony is a founding add-on, not in lifetime.
+ * checkout-able, never shown on site). $999 Lifetime = Growth in
+ * full, Lead Saver included (Abayomi, confirmed 2027-01-01),
+ * one location, fair-use.
  *   - Regular plans ($49/$99/$199, incl. annual): 14-day trial, CARD
  *     UPFRONT (Abayomi, 2026-12-24: business owners): trial configured
  *     on the regular Creem subscription products
@@ -33,7 +33,7 @@ import { ensureBusiness } from "./api";
  *     When the 20 founding spots fill — or January 31, whichever comes
  *     first — prices go up for everyone after. Founding members keep
  *     their rate for life." Never cross out invented future prices.
- *   - Optional lifetime Pro: $999 one-time, MAX 10 spots, one location,
+ *   - Optional Lifetime (Growth): $999 one-time, MAX 10 spots, one location,
  *     fair-use. The cap is enforced by the founding_lifetime_spot ledger
  *     (migration 0003): exactly 10 spot rows exist, each claimed by one
  *     atomic conditional UPDATE, so an 11th claim cannot succeed.
@@ -94,8 +94,11 @@ export const FOUNDING_TERMS = {
       billingType: "recurring",
       envProductId: "CREEM_PRODUCT_FOUNDING_499",
     },
+    // Internal key/env name keep the historical "lifetime-pro" spelling
+    // (Creem product + Worker var already exist under it); scope is
+    // Growth incl. Lead Saver (2027-01-01).
     "lifetime-pro": {
-      plan: "pro",
+      plan: "growth",
       priceCents: 99900,
       publicPriceCents: null,
       billingType: "onetime",
@@ -336,7 +339,7 @@ export async function createCheckout(
     }, 503);
   }
   if (business.founding_lifetime) {
-    return json({ error: "This business already holds a founding lifetime Pro spot." }, 409);
+    return json({ error: "This business already holds a founding Lifetime spot." }, 409);
   }
 
   // Lifetime: reserve a spot BEFORE taking money. Full cap = no checkout,
@@ -528,7 +531,7 @@ async function processEvent(
   if (!business) return "ignored:unknown-business";
   const businessId = info.businessId;
 
-  // A lifetime holder never loses Pro to a subscription event.
+  // A lifetime holder never loses Growth to a subscription event.
   const isLifetime = !!business.founding_lifetime;
 
   if (eventType === "checkout.completed") {
@@ -555,7 +558,7 @@ async function processEvent(
       return "waitlisted:cap-reached-refund-due";
     }
     await setEntitlement(env, businessId, {
-      plan: "pro", billingStatus: "lifetime", planKey: "lifetime-pro",
+      plan: "growth", billingStatus: "lifetime", planKey: "lifetime-pro",
       priceCents: FOUNDING_TERMS.plans["lifetime-pro"].priceCents,
       foundingLifetime: true, creemCustomerId: info.customerId,
     });
