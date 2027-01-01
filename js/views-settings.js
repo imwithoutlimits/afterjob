@@ -529,6 +529,7 @@ const AJViewsSettings = (() => {
       <div class="billing-cycle" role="group" aria-label="Billing cycle">
         <button type="button" class="chip chip-active" data-cycle="monthly">Monthly</button>
         <button type="button" class="chip" data-cycle="annual">Annual <span class="chip-note">2 months free</span></button>
+        <button type="button" class="chip" data-cycle="founding">Founding (Growth) <span class="chip-note">$499 first year, then $59/mo</span></button>
         <button type="button" class="chip" data-cycle="lifetime">Lifetime (Growth) <span class="chip-note">$999 · 10 spots</span></button>
       </div>
 
@@ -558,7 +559,9 @@ const AJViewsSettings = (() => {
         root.querySelectorAll("[data-cycle]").forEach((b) => b.classList.toggle("chip-active", b === btn));
         root.querySelectorAll("[data-price]").forEach((el) => {
           const p = el.dataset.price;
-          el.innerHTML = cycle === "lifetime"
+          el.innerHTML = cycle === "founding"
+            ? `$499<span> first year · then $59/mo locked · Growth</span>`
+            : cycle === "lifetime"
             ? `$999<span> once · Growth for life</span>`
             : cycle === "annual"
               ? `$${PLANS[p].annual.toLocaleString()}<span>/yr · 2 months free</span>`
@@ -572,11 +575,11 @@ const AJViewsSettings = (() => {
         const p = btn.dataset.upgrade;
         const live = AJStore.getMode() === "live" && AJApi.billingEnabled();
         if (!live) {
-          const amount = cycle === "lifetime" ? 999 : cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
+          const amount = cycle === "founding" ? 499 : cycle === "lifetime" ? 999 : cycle === "annual" ? PLANS[p].annual : PLANS[p].monthly;
           const m = AJUI.modal(`
-            <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "lifetime" ? "Lifetime" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
+            <div class="oauth-head">${icon("dollar", 20)} <span>${cycle === "founding" ? "Founding" : cycle === "lifetime" ? "Lifetime" : "Monthly"} checkout — ${PLANS[p].label}</span></div>
             <div class="checkout-summary">
-              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount.toLocaleString()}${cycle === "lifetime" ? " once" : cycle === "annual" ? "/yr" : "/mo"}</strong></div>
+              <div><span>AfterJob ${PLANS[p].label}</span><strong>$${amount.toLocaleString()}${cycle === "founding" ? " first year, then $59/mo" : cycle === "lifetime" ? " once" : cycle === "annual" ? "/yr" : "/mo"}</strong></div>
               ${cycle === "annual" ? '<div class="muted small">Includes 2 months free.</div>' : ""}
             </div>
             <p class="demo-note">Demo checkout — no payment call is made. In live mode this opens a Creem.io checkout: card required, no charge for 14 days on trial plans, cancel anytime before day 14, 30-day money-back guarantee from your first charge.</p>
@@ -598,7 +601,7 @@ const AJViewsSettings = (() => {
         btn.disabled = true;
         btn.textContent = "Opening checkout…";
         try {
-          const res = await AJApi.createCheckout(cycle === "lifetime" ? "lifetime" : cycle === "annual" ? p + "-annual" : p);
+          const res = await AJApi.createCheckout(cycle === "founding" ? "founding-499" : cycle === "lifetime" ? "lifetime" : cycle === "annual" ? p + "-annual" : p);
           if (res && res.url) {
             window.location.href = res.url;
             return;
