@@ -40,6 +40,11 @@ export interface Env {
   GBP_POSTING_ENABLED?: string;   // "true" only after Google access is approved
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  // Web Push VAPID (src/push.ts, docs/PUSH-SETUP.md). Worker secrets;
+  // unset = push cleanly disabled, never an error.
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string; // mailto:support@useafterjob.app
   GOOGLE_AGENCY_GROUP_ID?: string; // 10-digit agency/group ID owners add in GBP Manager
   RESEND_API_KEY?: string; // Cloudflare secret; password-reset email via Resend
   EMAIL_FROM?: string; // optional sender override; defaults support@useafterjob.app
@@ -65,6 +70,7 @@ export function createAuth(env: Env, ctx?: ExecutionContext) {
       "https://useafterjob.app",
       "https://www.useafterjob.app",
       "https://admin.useafterjob.app",
+      "https://dashboard.useafterjob.app",
       "https://afterjob.buildingsaasapps.workers.dev",
     ],
     secret: env.BETTER_AUTH_SECRET,
