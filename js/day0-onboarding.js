@@ -316,6 +316,7 @@ const AJDay0 = (() => {
   /* ---------- overlay plumbing ---------- */
 
   let overlayOpen = false;
+  let closeOverlay = null;
   let evaluating = false;
 
   function openOverlay(html, { labelledBy, onDismiss }) {
@@ -358,6 +359,7 @@ const AJDay0 = (() => {
       const target = panel.querySelector("[data-day0-autofocus]") || panel.querySelector("button");
       if (target) target.focus({ preventScroll: true });
     });
+    closeOverlay = close;
     return { host, panel, close };
   }
 
@@ -855,6 +857,14 @@ const AJDay0 = (() => {
     debounce = setTimeout(evaluate, 350);
   };
   window.addEventListener("hashchange", schedule);
+  // Admin confirmed agency access: gate + walkthrough video have
+  // served their purpose — disappear immediately, no reload needed.
+  window.addEventListener("aj-agency-verified", () => {
+    const strip = document.getElementById("day0-wins-strip");
+    if (strip) strip.remove();
+    if (overlayOpen && closeOverlay) closeOverlay();
+    track("day0-gate-auto-hidden-verified", {});
+  });
   const appHost = document.getElementById("app");
   if (appHost && "MutationObserver" in window) {
     new MutationObserver(schedule).observe(appHost, { childList: true });

@@ -17,6 +17,7 @@ const AJAgency = (() => {
   // including null ("ID coming soon") if the admin has unset it.
   const FALLBACK_AGENCY_GROUP_ID = "5895086268";
   let cachedState;
+  let lastStatus = null;
   let statePromise = null;
 
   const demoState = () => {
@@ -47,6 +48,7 @@ const AJAgency = (() => {
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
           cachedState = { ...data, live: true };
+          lastStatus = cachedState.status;
           return cachedState;
         }
       } catch { /* demo fallback below */ }
@@ -235,6 +237,33 @@ const AJAgency = (() => {
     });
   }
 
+  // Live confirmation: agency state was cached forever, so an admin
+  // verify never reached an open dashboard. Re-check (forced) while
+  // unverified; on verified, prompt cards empty themselves in render()
+  // and Day-0 closes its gate/video via this event. Pending/no-access
+  // keep their card + status.
+  const shouldPoll = (status) => status !== "verified";
+  async function refresh() {
+    const state = await fetchState(true);
+    const cards = document.querySelectorAll("[data-agency-card]");
+    cards.forEach((node) => { node.dataset.ready = "1"; render(node, state); });
+    if (state.status === "verified" && lastStatus !== "verified") {
+      window.dispatchEvent(new CustomEvent("aj-agency-verified", { detail: state }));
+    }
+    lastStatus = state.status;
+    return state;
+  }
+  setInterval(() => {
+    if (document.hidden || !shouldPoll(lastStatus)) return;
+    refresh().catch(() => {});
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && shouldPoll(lastStatus)) refresh().catch(() => {});
+  });
+  window.addEventListener("focus", () => {
+    if (shouldPoll(lastStatus)) refresh().catch(() => {});
+  });
+
   async function hydrate(el) {
     if (el.dataset.ready) return;
     el.dataset.ready = "1";
@@ -249,6 +278,8 @@ const AJAgency = (() => {
   return {
     placeholder: (context = "prompt") => `<div data-agency-card data-agency-context="${esc(context)}"></div>`,
     fetchState,
+    refresh,
+    shouldPoll,
     // Day-0 gate (js/day0-onboarding.js) reuses the exact claim/reset
     // state machine + API instead of duplicating it.
     postState,
