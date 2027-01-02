@@ -134,4 +134,15 @@ check("sheet is Allow / Not now, gate is Skip for now + I've added", () => {
   assert.ok(day0.includes("I've added AfterJob"));
 });
 
+check("verified auto-hides gate/video live, pending keeps status", () => {
+  const agency = read("js/agency-card.js");
+  assert.ok(agency.includes('shouldPoll = (status) => status !== "verified"'));
+  assert.ok(agency.includes("fetchState(true)"));
+  assert.ok(agency.includes('"aj-agency-verified"'));
+  assert.ok(agency.includes('state.status === "verified" && context !== "settings"'));
+  assert.ok(agency.includes("pendingHtml(state)"));
+  assert.ok(day0.includes('"aj-agency-verified"'));
+  assert.ok(day0.includes("closeOverlay()"));
+  assert.ok(day0.includes('agencyStatus === "verified"'));
+});
 console.log(`\n${passed} day0 checks passed`);
